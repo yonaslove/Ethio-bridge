@@ -139,16 +139,23 @@ public class FileUploadController {
 
     @GetMapping("/{filename:.+}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Resource> downloadFile(@PathVariable String filename, Authentication auth) {
+    public ResponseEntity<Resource> downloadFile(@PathVariable String filename,
+                                                 @RequestParam(value = "download", defaultValue = "false") boolean download,
+                                                 Authentication auth) {
         verifyOwnershipOrAdmin(filename, auth);
         Path filePath = resolveAndVerifyPath(filename);
-        return serveResource(filePath, filename);
+        return serveResource(filePath, filename, download);
+    }
+
+    public ResponseEntity<Resource> downloadFile(String filename, Authentication auth) {
+        return downloadFile(filename, false, auth);
     }
 
     @GetMapping("/signed/{filename:.+}")
     public ResponseEntity<Resource> downloadSignedFile(@PathVariable String filename,
                                                        @RequestParam("expires") long expires,
-                                                       @RequestParam("sig") String sig) {
+                                                       @RequestParam("sig") String sig,
+                                                       @RequestParam(value = "download", defaultValue = "false") boolean download) {
         if (System.currentTimeMillis() > expires) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Signed document link has expired");
         }
@@ -159,7 +166,11 @@ public class FileUploadController {
         }
 
         Path filePath = resolveAndVerifyPath(filename);
-        return serveResource(filePath, filename);
+        return serveResource(filePath, filename, download);
+    }
+
+    public ResponseEntity<Resource> downloadSignedFile(String filename, long expires, String sig) {
+        return downloadSignedFile(filename, expires, sig, false);
     }
 
     @GetMapping("/signed-url")
@@ -248,6 +259,10 @@ public class FileUploadController {
     }
 
     private ResponseEntity<Resource> serveResource(Path filePath, String filename) {
+        return serveResource(filePath, filename, false);
+    }
+
+    private ResponseEntity<Resource> serveResource(Path filePath, String filename, boolean forceDownload) {
         try {
             Resource resource = new UrlResource(filePath.toUri());
             String contentType = Files.probeContentType(filePath);
@@ -256,7 +271,8 @@ public class FileUploadController {
                 contentType = detectContentTypeFromExtension(ext);
             }
 
-            boolean isDownloadable = filename.toLowerCase().endsWith(".exe")
+            boolean isDownloadable = forceDownload
+                    || filename.toLowerCase().endsWith(".exe")
                     || filename.toLowerCase().endsWith(".zip")
                     || filename.toLowerCase().endsWith(".rar")
                     || filename.toLowerCase().endsWith(".7z")

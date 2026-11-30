@@ -95,9 +95,12 @@ import { environment } from '../../../environments/environment';
 
                   <!-- Deliverable Box if delivered or has notes -->
                   <div class="m-delivery-box" *ngIf="m.deliveryNotes">
-                    <div class="delivery-box-header">
-                      <span>📦 <strong>{{ i18n.translate('Submitted Deliverable for Review:', 'የቀረበው የስራ ውጤት:') }}</strong></span>
-                      <small *ngIf="m.deliveredAt">{{ m.deliveredAt | date:'medium' }}</small>
+                    <div class="delivery-box-header" [class.delivery-released-header]="m.status === 'RELEASED'">
+                      <span>
+                        <strong *ngIf="m.status !== 'RELEASED'">📦 {{ i18n.translate('Submitted Deliverable for Review:', 'የቀረበው የስራ ውጤት:') }}</strong>
+                        <strong *ngIf="m.status === 'RELEASED'" style="color: #15803D;">🎉 {{ i18n.translate('Approved Deliverables & Released Assets (Escrow Funds Released ✓):', 'የተረከቧቸው እና ክፍያ የተለቀቀባቸው የስራ ውጤቶች:') }}</strong>
+                      </span>
+                      <small *ngIf="m.releasedAt || m.deliveredAt">{{ (m.releasedAt || m.deliveredAt) | date:'medium' }}</small>
                     </div>
                     <ng-container *ngIf="parseDeliveryNotes(m.deliveryNotes) as deliv">
                       <p class="delivery-notes" *ngIf="deliv.notes">{{ deliv.notes }}</p>
@@ -108,24 +111,48 @@ import { environment } from '../../../environments/environment';
                         </a>
                       </div>
 
-                      <!-- Deliverable media items preview -->
+                      <!-- Deliverable media items preview & download -->
                       <div class="deliv-media-list" *ngIf="deliv.attachments && deliv.attachments.length > 0">
+                        <div class="deliv-assets-bar">
+                          <span class="assets-count">📎 <strong>{{ deliv.attachments.length }} {{ i18n.translate('Deliverable file(s) available:', 'የስራ ማስረጃ ፋይሎች:') }}</strong></span>
+                          <button type="button" class="btn btn-xs btn-download-all" (click)="downloadAllDeliverables(deliv.attachments)">
+                            📥 {{ i18n.translate('Download All Files (' + deliv.attachments.length + ')', 'ሁሉንም ፋይሎች አውርድ (' + deliv.attachments.length + ')') }}
+                          </button>
+                        </div>
+
                         <ng-container *ngFor="let att of deliv.attachments">
                           <!-- Image -->
-                          <div *ngIf="att.category === 'IMAGE'" class="deliv-img-thumb" (click)="openImagePreview(getDeliverableFileUrl(att))">
-                            <img [src]="getDeliverableFileUrl(att)" [alt]="att.name" loading="lazy" />
-                            <span class="deliv-chip-name">🖼️ {{ att.name }}</span>
+                          <div *ngIf="att.category === 'IMAGE'" class="deliv-img-thumb-container">
+                            <div class="deliv-img-thumb" (click)="openImagePreview(getDeliverableFileUrl(att))">
+                              <img [src]="getDeliverableFileUrl(att)" [alt]="att.name" loading="lazy" />
+                              <span class="deliv-chip-name">🖼️ {{ att.name }}</span>
+                            </div>
+                            <div class="deliv-inline-actions">
+                              <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-cyan">
+                                📥 {{ i18n.translate('Download Image', 'ምስል አውርድ') }}
+                              </a>
+                            </div>
                           </div>
 
                           <!-- Video -->
                           <div *ngIf="att.category === 'VIDEO'" class="deliv-video-box">
-                            <div class="media-title-bar">🎥 {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></div>
+                            <div class="media-title-bar">
+                              <span>🎥 {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></span>
+                              <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-cyan">
+                                📥 {{ i18n.translate('Download Video', 'ቪዲዮ አውርድ') }}
+                              </a>
+                            </div>
                             <video controls preload="metadata" class="deliv-video-player" [src]="getDeliverableFileUrl(att)"></video>
                           </div>
 
                           <!-- Audio / Voice -->
                           <div *ngIf="att.category === 'AUDIO'" class="deliv-audio-box">
-                            <div class="media-title-bar">🎙️ {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></div>
+                            <div class="media-title-bar">
+                              <span>🎙️ {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></span>
+                              <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-amber">
+                                📥 {{ i18n.translate('Download Audio', 'ድምፅ አውርድ') }}
+                              </a>
+                            </div>
                             <audio controls class="deliv-audio-player" [src]="getDeliverableFileUrl(att)"></audio>
                           </div>
 
@@ -138,7 +165,7 @@ import { environment } from '../../../environments/environment';
                                 <small class="file-desc">{{ i18n.translate('Executable / Binary', 'የኮምፒውተር ፕሮግራም') }} • {{ formatBytes(att.size) }}</small>
                               </div>
                             </div>
-                            <a [href]="getDeliverableFileUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-exe">
+                            <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-exe">
                               📥 {{ i18n.translate('Download Executable (.exe)', 'ሶፍትዌሩን አውርድ (.exe)') }}
                             </a>
                           </div>
@@ -152,7 +179,7 @@ import { environment } from '../../../environments/environment';
                                 <small class="file-desc">{{ i18n.translate('Archive / Code Package', 'የተጨመቀ ዚፕ ፋይል') }} • {{ formatBytes(att.size) }}</small>
                               </div>
                             </div>
-                            <a [href]="getDeliverableFileUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-archive">
+                            <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-archive">
                               📥 {{ i18n.translate('Download Archive (.zip)', 'ዚፕ ፋይል አውርድ') }}
                             </a>
                           </div>
@@ -166,9 +193,14 @@ import { environment } from '../../../environments/environment';
                                 <small class="file-desc">{{ att.category }} • {{ formatBytes(att.size) }}</small>
                               </div>
                             </div>
-                            <a [href]="getDeliverableFileUrl(att)" target="_blank" class="btn btn-sm btn-view-doc">
-                              ↗ {{ i18n.translate('Open Document', 'ሰነዱን ክፈት') }}
-                            </a>
+                            <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                              <a [href]="getDeliverableFileUrl(att)" target="_blank" class="btn btn-sm btn-view-doc">
+                                ↗ {{ i18n.translate('Open', 'ክፈት') }}
+                              </a>
+                              <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
+                                📥 {{ i18n.translate('Download', 'አውርድ') }}
+                              </a>
+                            </div>
                           </div>
 
                           <!-- Generic File -->
@@ -180,7 +212,7 @@ import { environment } from '../../../environments/environment';
                                 <small class="file-desc">{{ formatBytes(att.size) }}</small>
                               </div>
                             </div>
-                            <a [href]="getDeliverableFileUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
+                            <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
                               📥 {{ i18n.translate('Download File', 'ፋይሉን አውርድ') }}
                             </a>
                           </div>
@@ -259,9 +291,17 @@ import { environment } from '../../../environments/environment';
 
                   <!-- State: RELEASED -->
                   <ng-container *ngIf="m.status === 'RELEASED'">
-                    <span class="badge-released">
-                      {{ i18n.translate('✓ Released', '✓ ተለቋል') }}
-                    </span>
+                    <div style="display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-end;">
+                      <span class="badge-released">
+                        {{ i18n.translate('✓ Released', '✓ ተለቋል') }}
+                      </span>
+                      <button *ngIf="m.deliveryNotes"
+                              (click)="openViewDeliverablesModal(m, c)"
+                              class="btn btn-outline-cyan btn-xs"
+                              style="display: inline-flex; align-items: center; gap: 0.25rem;">
+                        📥 {{ i18n.translate('Download Files', 'ፋይሎችን አውርድ') }}
+                      </button>
+                    </div>
                   </ng-container>
 
                   <!-- Both: Dispute -->
@@ -397,6 +437,14 @@ import { environment } from '../../../environments/environment';
                     🎙️ {{ i18n.translate('Record Voice Note', 'የድምፅ መልእክት ቅረፅ') }}
                   </button>
 
+                  <!-- Direct Audio / Voice file upload fallback -->
+                  <input #audioFileInput type="file" (change)="onAudioFileSelected($event)"
+                         accept="audio/*,.mp3,.wav,.ogg,.m4a,.webm,.aac,.flac"
+                         style="display: none;" />
+                  <button *ngIf="!isRecordingVoice" type="button" class="btn btn-outline-purple btn-sm" (click)="audioFileInput.click()" [disabled]="uploadingDeliverables">
+                    🎵 {{ i18n.translate('Upload Voice / Audio File', 'የተቀረፀ ድምፅ ስቀል') }}
+                  </button>
+
                   <!-- Live Recording UI -->
                   <div *ngIf="isRecordingVoice" class="recording-live-bar">
                     <span class="recording-pulse-dot"></span>
@@ -407,6 +455,19 @@ import { environment } from '../../../environments/environment';
                     <button type="button" class="btn btn-outline-danger btn-xs" (click)="cancelVoiceRecording()">
                       ✕ {{ i18n.translate('Discard', 'ይቅር') }}
                     </button>
+                  </div>
+                </div>
+
+                <!-- Microphone Permission Error & Guide Banner -->
+                <div *ngIf="micPermissionError" class="mic-permission-help">
+                  <div class="mic-help-header">
+                    <span>⚠️ <strong>{{ i18n.translate('Microphone Access Notice', 'የማይክሮፎን ፈቃድ ማስታወቂያ') }}</strong></span>
+                    <button type="button" class="btn-close-sm" (click)="micPermissionError = ''">&times;</button>
+                  </div>
+                  <p class="mic-help-body">{{ micPermissionError }}</p>
+                  <div class="mic-help-steps">
+                    <span>1. {{ i18n.translate('To record live: Click the 🎚️ Settings / Lock icon in your browser URL bar (left of ethiobridge.onrender.com) and set Microphone to "Allow".', 'በቀጥታ ለመቅረፅ፡ በብሮውዘሩ URL አሞሌ በስተግራ ያለውን የቅንብሮች ምልክት ተጭነው ማይክሮፎንን "Allow" ያድርጉ።') }}</span>
+                    <span>2. {{ i18n.translate('Or click "🎵 Upload Voice / Audio File" above to directly attach a recorded voice file (.m4a, .mp3, .wav).', 'ወይም ከላይ ያለውን "🎵 የተቀረፀ ድምፅ ስቀል" ቁልፍ በመጫን ማንኛውንም የድምፅ ፋይል (.m4a, .mp3, .wav) በቀጥታ ያያይዙ።') }}</span>
                   </div>
                 </div>
 
@@ -449,16 +510,20 @@ import { environment } from '../../../environments/environment';
         </div>
       </div>
 
-      <!-- Seeker Inspect & Release Modal -->
+      <!-- Seeker Inspect & Release Modal / Completed Deliverables Download Modal -->
       <div *ngIf="inspectReleaseMilestone" class="modal-backdrop">
         <div class="modal-window deliver-modal-window">
           <div class="modal-header">
-            <h3>{{ i18n.translate('Inspect Deliverables & Release Payout', 'የቀረበውን ስራ መርምረው ክፍያ ይልቀቁ') }}</h3>
+            <h3 *ngIf="inspectReleaseMilestone.status !== 'RELEASED'">{{ i18n.translate('Inspect Deliverables & Release Payout', 'የቀረበውን ስራ መርምረው ክፍያ ይልቀቁ') }}</h3>
+            <h3 *ngIf="inspectReleaseMilestone.status === 'RELEASED'">🎉 {{ i18n.translate('Completed Deliverables & Downloads (Escrow Released ✓)', 'የተጠናቀቁ የስራ ውጤቶች እና ማውረጃዎች (ክፍያ ተለቋል ✓)') }}</h3>
             <button (click)="inspectReleaseMilestone = null" class="btn-close">&times;</button>
           </div>
           <div class="modal-body">
             <div class="delivery-review-card" *ngIf="parseDeliveryNotes(inspectReleaseMilestone.deliveryNotes) as deliv">
-              <div class="review-title">📦 {{ i18n.translate('Provider Deliverable Submission', 'የቀረበው የስራ ውጤት') }}</div>
+              <div class="review-title">
+                <span *ngIf="inspectReleaseMilestone.status !== 'RELEASED'">📦 {{ i18n.translate('Provider Deliverable Submission', 'የቀረበው የስራ ውጤት') }}</span>
+                <span *ngIf="inspectReleaseMilestone.status === 'RELEASED'" style="color: #15803D;">🎉 {{ i18n.translate('Approved Deliverables (Permanent Access)', 'የፀደቁ የስራ ማስረጃዎች') }}</span>
+              </div>
               
               <!-- Work Notes Summary -->
               <div class="review-notes" *ngIf="deliv.notes">{{ deliv.notes }}</div>
@@ -470,28 +535,48 @@ import { environment } from '../../../environments/environment';
                 </a>
               </div>
 
-              <!-- Deliverable media items preview -->
+              <!-- Deliverable media items preview & download -->
               <div class="deliv-media-list" *ngIf="deliv.attachments && deliv.attachments.length > 0">
                 <div class="review-attachments-header">
-                  📎 <strong>{{ i18n.translate('Submitted Files & Assets (' + deliv.attachments.length + '):', 'የቀረቡ የስራ ማስረጃ ፋይሎች (' + deliv.attachments.length + '):') }}</strong>
+                  <span>📎 <strong>{{ i18n.translate('Deliverable Files & Assets (' + deliv.attachments.length + '):', 'የቀረቡ የስራ ማስረጃ ፋይሎች (' + deliv.attachments.length + '):') }}</strong></span>
+                  <button type="button" class="btn btn-xs btn-download-all" (click)="downloadAllDeliverables(deliv.attachments)">
+                    📥 {{ i18n.translate('Download All Files (' + deliv.attachments.length + ')', 'ሁሉንም ፋይሎች አውርድ (' + deliv.attachments.length + ')') }}
+                  </button>
                 </div>
 
                 <ng-container *ngFor="let att of deliv.attachments">
                   <!-- Image -->
-                  <div *ngIf="att.category === 'IMAGE'" class="deliv-img-thumb" (click)="openImagePreview(getDeliverableFileUrl(att))">
-                    <img [src]="getDeliverableFileUrl(att)" [alt]="att.name" loading="lazy" />
-                    <span class="deliv-chip-name">🖼️ {{ att.name }}</span>
+                  <div *ngIf="att.category === 'IMAGE'" class="deliv-img-thumb-container">
+                    <div class="deliv-img-thumb" (click)="openImagePreview(getDeliverableFileUrl(att))">
+                      <img [src]="getDeliverableFileUrl(att)" [alt]="att.name" loading="lazy" />
+                      <span class="deliv-chip-name">🖼️ {{ att.name }}</span>
+                    </div>
+                    <div class="deliv-inline-actions">
+                      <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-cyan">
+                        📥 {{ i18n.translate('Download Image', 'ምስል አውርድ') }}
+                      </a>
+                    </div>
                   </div>
 
                   <!-- Video -->
                   <div *ngIf="att.category === 'VIDEO'" class="deliv-video-box">
-                    <div class="media-title-bar">🎥 {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></div>
+                    <div class="media-title-bar">
+                      <span>🎥 {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></span>
+                      <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-cyan">
+                        📥 {{ i18n.translate('Download Video', 'ቪዲዮ አውርድ') }}
+                      </a>
+                    </div>
                     <video controls preload="metadata" class="deliv-video-player" [src]="getDeliverableFileUrl(att)"></video>
                   </div>
 
                   <!-- Audio / Voice -->
                   <div *ngIf="att.category === 'AUDIO'" class="deliv-audio-box">
-                    <div class="media-title-bar">🎙️ {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></div>
+                    <div class="media-title-bar">
+                      <span>🎙️ {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></span>
+                      <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-amber">
+                        📥 {{ i18n.translate('Download Audio', 'ድምፅ አውርድ') }}
+                      </a>
+                    </div>
                     <audio controls class="deliv-audio-player" [src]="getDeliverableFileUrl(att)"></audio>
                   </div>
 
@@ -504,7 +589,7 @@ import { environment } from '../../../environments/environment';
                         <small class="file-desc">{{ i18n.translate('Executable / Binary', 'የኮምፒውተር ፕሮግራም') }} • {{ formatBytes(att.size) }}</small>
                       </div>
                     </div>
-                    <a [href]="getDeliverableFileUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-exe">
+                    <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-exe">
                       📥 {{ i18n.translate('Download Executable (.exe)', 'ሶፍትዌሩን አውርድ (.exe)') }}
                     </a>
                   </div>
@@ -518,7 +603,7 @@ import { environment } from '../../../environments/environment';
                         <small class="file-desc">{{ i18n.translate('Archive / Code Package', 'የተጨመቀ ዚፕ ፋይል') }} • {{ formatBytes(att.size) }}</small>
                       </div>
                     </div>
-                    <a [href]="getDeliverableFileUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-archive">
+                    <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-archive">
                       📥 {{ i18n.translate('Download Archive (.zip)', 'ዚፕ ፋይል አውርድ') }}
                     </a>
                   </div>
@@ -532,9 +617,14 @@ import { environment } from '../../../environments/environment';
                         <small class="file-desc">{{ att.category }} • {{ formatBytes(att.size) }}</small>
                       </div>
                     </div>
-                    <a [href]="getDeliverableFileUrl(att)" target="_blank" class="btn btn-sm btn-view-doc">
-                      ↗ {{ i18n.translate('Open Document', 'ሰነዱን ክፈት') }}
-                    </a>
+                    <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                      <a [href]="getDeliverableFileUrl(att)" target="_blank" class="btn btn-sm btn-view-doc">
+                        ↗ {{ i18n.translate('Open', 'ክፈት') }}
+                      </a>
+                      <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
+                        📥 {{ i18n.translate('Download', 'አውርድ') }}
+                      </a>
+                    </div>
                   </div>
 
                   <!-- Generic File -->
@@ -546,7 +636,7 @@ import { environment } from '../../../environments/environment';
                         <small class="file-desc">{{ formatBytes(att.size) }}</small>
                       </div>
                     </div>
-                    <a [href]="getDeliverableFileUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
+                    <a [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
                       📥 {{ i18n.translate('Download File', 'ፋይሉን አውርድ') }}
                     </a>
                   </div>
@@ -577,12 +667,21 @@ import { environment } from '../../../environments/environment';
               </div>
             </div>
 
-            <div class="escrow-notice" style="margin-top: 1rem;">
+            <div class="escrow-notice" style="margin-top: 1rem;" *ngIf="inspectReleaseMilestone.status !== 'RELEASED'">
               ⚖️ <strong>{{ i18n.translate('Professional Upwork-Style Escrow Settlement:', 'ህጋዊ የዋስትና ክፍያ ማጠናቀቂያ:') }}</strong>
               {{ i18n.translate('Releasing funds marks this deliverable as successfully fulfilled and automatically transfers payout to provider account via the Chapa / Telebirr rail.', 'ክፍያ ሲለቁ ስራው በአግባቡ መጠናቀቁ ተረጋግጦ የተጣራው ገንዘብ በቻፓ ወይም በቴሌብር ወደ ባለሙያው ሂሳብ ይተላለፋል።') }}
             </div>
+            <div class="escrow-notice" style="margin-top: 1rem; background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0;" *ngIf="inspectReleaseMilestone.status === 'RELEASED'">
+              ✓ <strong>{{ i18n.translate('Escrow Funds Settled:', 'የዋስትና ክፍያው ተጠናቋል:') }}</strong>
+              {{ i18n.translate('The funds for this milestone have been successfully released to the provider. You maintain permanent lifetime access to inspect and download all deliverables above.', 'ለዚህ ደረጃ የተያዘው ገንዘብ ለባለሙያው በተሳካ ሁኔታ ተላልፏል። ከላይ የቀረቡትን ሁሉንም የስራ ፋይሎች በማንኛውም ጊዜ ማውረድ እና መጠቀም ይችላሉ።') }}
+            </div>
           </div>
-          <div class="modal-footer">
+          <div class="modal-footer" *ngIf="inspectReleaseMilestone.status === 'RELEASED'">
+            <button (click)="inspectReleaseMilestone = null" class="btn btn-primary">
+              {{ i18n.translate('Close', 'ዝጋ') }}
+            </button>
+          </div>
+          <div class="modal-footer" *ngIf="inspectReleaseMilestone.status !== 'RELEASED'">
             <button (click)="openRevisionModal(inspectReleaseMilestone, inspectReleaseContract)" class="btn btn-outline" [disabled]="releasingPayout">
               {{ i18n.translate('Request Revisions ↺', 'ማሻሻያ ይጠይቁ ↺') }}
             </button>
@@ -1553,6 +1652,99 @@ import { environment } from '../../../environments/environment';
     .btn-outline-amber:hover {
       background: #FEF3C7;
     }
+    .btn-outline-purple {
+      border: 1px solid #7C3AED;
+      color: #7C3AED;
+      background: transparent;
+      font-weight: 600;
+    }
+    .btn-outline-purple:hover {
+      background: #F5F3FF;
+    }
+    .mic-permission-help {
+      background: #FFFBEB;
+      border: 1px solid #FCD34D;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin-top: 0.65rem;
+      text-align: left;
+    }
+    .mic-help-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: #92400E;
+      margin-bottom: 0.35rem;
+    }
+    .btn-close-sm {
+      background: none;
+      border: none;
+      font-size: 1.15rem;
+      cursor: pointer;
+      color: #92400E;
+      line-height: 1;
+    }
+    .mic-help-body {
+      font-size: 0.78rem;
+      color: #B45309;
+      margin: 0 0 0.4rem 0;
+      line-height: 1.4;
+    }
+    .mic-help-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.74rem;
+      color: #78350F;
+      background: rgba(255, 255, 255, 0.75);
+      padding: 0.5rem;
+      border-radius: 6px;
+    }
+    .delivery-released-header {
+      border-bottom: 1px solid #BBF7D0;
+      padding-bottom: 0.35rem;
+    }
+    .deliv-assets-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+      margin-bottom: 0.65rem;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .assets-count {
+      font-size: 0.8rem;
+      color: #166534;
+    }
+    .btn-download-all {
+      background: #16A34A;
+      color: #fff !important;
+      font-weight: 700;
+      border: none;
+      border-radius: 4px;
+      padding: 0.25rem 0.65rem;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(22, 163, 74, 0.3);
+    }
+    .btn-download-all:hover {
+      background: #15803D;
+    }
+    .deliv-img-thumb-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      max-width: 320px;
+    }
+    .deliv-inline-actions {
+      display: flex;
+      gap: 0.35rem;
+    }
   `]
 })
 export class ContractsComponent implements OnInit {
@@ -1589,6 +1781,7 @@ export class ContractsComponent implements OnInit {
   private recordingInterval: any = null;
 
   previewImageUrl: string | null = null;
+  micPermissionError = '';
 
   inspectReleaseMilestone: any = null;
   inspectReleaseContract: any = null;
@@ -1947,7 +2140,45 @@ export class ContractsComponent implements OnInit {
     this.deliveryNotes = '';
     this.deliveryLink = '';
     this.deliverableAttachments = [];
+    this.micPermissionError = '';
     this.cancelVoiceRecording();
+  }
+
+  onAudioFileSelected(event: any): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+    const file = input.files[0];
+    input.value = '';
+    this.micPermissionError = '';
+    this.uploadSingleDeliverableFile(file, true);
+  }
+
+  openViewDeliverablesModal(milestone: any, contract: any): void {
+    this.inspectReleaseMilestone = milestone;
+    this.inspectReleaseContract = contract;
+  }
+
+  getDeliverableDownloadUrl(attachment: any): string {
+    const base = this.getDeliverableFileUrl(attachment);
+    if (!base) return '';
+    return base.includes('?') ? `${base}&download=true` : `${base}?download=true`;
+  }
+
+  downloadAllDeliverables(attachments: any[]): void {
+    if (!attachments || attachments.length === 0) return;
+    this.toastService.info(`Starting download of ${attachments.length} file(s)...`, 'Download Started');
+    attachments.forEach((att, idx) => {
+      setTimeout(() => {
+        const url = this.getDeliverableDownloadUrl(att);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = att.name || 'deliverable';
+        a.target = '_blank';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }, idx * 400);
+    });
   }
 
   onDeliverableFilesSelected(event: any): void {
@@ -2004,18 +2235,46 @@ export class ContractsComponent implements OnInit {
   }
 
   async startVoiceRecording(): Promise<void> {
+    this.micPermissionError = '';
     try {
       if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        this.toastService.error('Audio recording is not supported on this browser/device.', 'Voice Note');
+        this.micPermissionError = this.i18n.translate(
+          'Live microphone recording is not supported in this browser. Please use "Upload Voice / Audio File" to attach your recording.',
+          'ይህ ብሮውዘር የቀጥታ ድምፅ መቅረፅን አይደግፍም። እባክዎ "የተቀረፀ ድምፅ ስቀል" የሚለውን ቁልፍ በመጠቀም የድምፅ ፋይል ያያይዙ።'
+        );
         return;
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      this.audioChunks = [];
+      let stream: MediaStream;
       try {
-        this.mediaRecorder = new (window as any).MediaRecorder(stream, { mimeType: 'audio/webm' });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e1: any) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          });
+        } catch (e2) {
+          throw e1;
+        }
+      }
+
+      this.audioChunks = [];
+      const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/aac'];
+      let selectedMime = '';
+      const MR = (window as any).MediaRecorder;
+      if (MR && MR.isTypeSupported) {
+        for (const t of types) {
+          if (MR.isTypeSupported(t)) {
+            selectedMime = t;
+            break;
+          }
+        }
+      }
+
+      try {
+        this.mediaRecorder = selectedMime ? new MR(stream, { mimeType: selectedMime }) : new MR(stream);
       } catch (e) {
-        this.mediaRecorder = new (window as any).MediaRecorder(stream);
+        this.mediaRecorder = new MR(stream);
       }
 
       this.mediaRecorder.ondataavailable = (event: any) => {
@@ -2025,14 +2284,16 @@ export class ContractsComponent implements OnInit {
       };
 
       this.mediaRecorder.onstop = () => {
-        const mime = this.mediaRecorder.mimeType || 'audio/webm';
+        const mime = this.mediaRecorder?.mimeType || selectedMime || 'audio/webm';
         const audioBlob = new Blob(this.audioChunks, { type: mime });
-        const ext = mime.includes('ogg') ? 'ogg' : 'webm';
+        const ext = mime.includes('ogg') ? 'ogg' : (mime.includes('mp4') ? 'm4a' : 'webm');
         const voiceFileName = `voice-note-${Date.now()}.${ext}`;
         const voiceFile = new File([audioBlob], voiceFileName, { type: mime });
         this.uploadSingleDeliverableFile(voiceFile, true);
 
-        stream.getTracks().forEach((track: any) => track.stop());
+        try {
+          stream.getTracks().forEach((track: any) => track.stop());
+        } catch (e) {}
       };
 
       this.mediaRecorder.start(250);
@@ -2044,9 +2305,28 @@ export class ContractsComponent implements OnInit {
       }, 1000);
 
     } catch (err: any) {
-      console.error('Microphone access denied:', err);
-      this.toastService.error('Could not access microphone. Please check permissions.', 'Voice Note');
+      console.warn('Microphone access denied:', err);
       this.isRecordingVoice = false;
+      const errName = err?.name || '';
+      if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+        this.micPermissionError = this.i18n.translate(
+          'Microphone permission was blocked by your browser. Click the Site Settings/Lock icon in your browser URL bar (left of ethiobridge.onrender.com), set Microphone to "Allow", and reload.',
+          'የማይክሮፎን ፈቃድ በብሮውዘሩ ተዘግቷል። በአድራሻው (URL) አሞሌ በስተግራ ያለውን የቅንብሮች ምልክት ተጭነው ማይክሮፎንን "Allow" ያድርጉ።'
+        );
+        this.toastService.error('Microphone blocked by browser. You can also upload an audio file directly.', 'Microphone Blocked');
+      } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+        this.micPermissionError = this.i18n.translate(
+          'No microphone hardware was detected on your computer. Please connect a microphone or use "Upload Voice / Audio File" above to attach a recording.',
+          'በኮምፒውተርዎ ላይ ማይክሮፎን አልተገኘም። እባክዎ ማይክሮፎን ያገናኙ ወይም ከላይ ባለው ቁልፍ የድምፅ ፋይል በቀጥታ ይስቀሉ።'
+        );
+        this.toastService.warning('No microphone found on this device. You can upload an audio file.', 'No Microphone');
+      } else {
+        this.micPermissionError = this.i18n.translate(
+          'Could not access microphone: ' + (err.message || errName) + '. You can attach an audio file directly using the button above.',
+          'ማይክሮፎን ማግኘት አልተቻለም። ከላይ ባለው ቁልፍ የድምፅ ፋይል በቀጥታ ማያያዝ ይችላሉ።'
+        );
+        this.toastService.error('Could not access microphone. You can upload an audio file directly.', 'Voice Note');
+      }
     }
   }
 
