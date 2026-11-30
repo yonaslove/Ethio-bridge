@@ -30,9 +30,11 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
           <div class="role-selection-section" id="role-selection-section">
             <div class="section-label-header">
               <label class="section-label">{{ i18n.translate('1. Choose Your Primary Responsibility', '1. ዋና ኃላፊነትዎን ይምረጡ') }}</label>
-              <div *ngIf="preselectedSource" class="preselected-indicator">
+              <div class="preselected-indicator" [ngClass]="'indicator-' + selectedRole.toLowerCase()">
                 <span class="indicator-dot"></span>
-                <span>{{ preselectedSource === 'SEEKER' ? i18n.translate('✓ Client & Employer Mode Selected', '✓ የአሰሪ / ደንበኛ ምርጫ ተመርጧል') : i18n.translate('✓ Provider & Freelancer Mode Selected', '✓ የባለሙያ / ፍሪላንሰር ምርጫ ተመርጧል') }}</span>
+                <span *ngIf="selectedRole === 'SEEKER'">{{ i18n.translate('✓ Client & Employer Mode Selected', '✓ የአሰሪ / ደንበኛ ምርጫ ተመርጧል') }}</span>
+                <span *ngIf="selectedRole === 'PROVIDER'">{{ i18n.translate('✓ Provider & Freelancer Mode Selected', '✓ የባለሙያ / ፍሪላንሰር ምርጫ ተመርጧል') }}</span>
+                <span *ngIf="selectedRole === 'DUAL'">{{ i18n.translate('✓ Dual Role Mode Selected', '✓ የሁለቱም ሚናዎች ምርጫ ተመርጧል') }}</span>
               </div>
             </div>
             <div class="role-cards-grid">
@@ -40,7 +42,7 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
               <div
                 class="role-card"
                 [class.selected]="selectedRole === 'PROVIDER'"
-                (click)="selectedRole = 'PROVIDER'"
+                (click)="chooseRole('PROVIDER')"
               >
                 <div class="role-card-header">
                   <span class="role-icon">🛠️</span>
@@ -57,7 +59,7 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
               <div
                 class="role-card"
                 [class.selected]="selectedRole === 'SEEKER'"
-                (click)="selectedRole = 'SEEKER'"
+                (click)="chooseRole('SEEKER')"
               >
                 <div class="role-card-header">
                   <span class="role-icon">🏢</span>
@@ -74,7 +76,7 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
               <div
                 class="role-card"
                 [class.selected]="selectedRole === 'DUAL'"
-                (click)="selectedRole = 'DUAL'"
+                (click)="chooseRole('DUAL')"
               >
                 <div class="role-card-header">
                   <span class="role-icon">🔄</span>
@@ -563,20 +565,41 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
     .preselected-indicator {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
+      gap: 0.45rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: all 0.25s ease;
+      animation: pulseGlow 1.5s ease-in-out infinite alternate;
+    }
+    .indicator-provider {
       background: #ECFDF5;
       color: #065F46;
       border: 1px solid #A7F3D0;
-      padding: 0.3rem 0.75rem;
-      border-radius: 9999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      animation: pulseGlow 1.5s ease-in-out infinite alternate;
+    }
+    .indicator-provider .indicator-dot {
+      background: #10B981;
+    }
+    .indicator-seeker {
+      background: #ECFEFF;
+      color: #0E7F8F;
+      border: 1px solid #A5F3FC;
+    }
+    .indicator-seeker .indicator-dot {
+      background: #0E7F8F;
+    }
+    .indicator-dual {
+      background: #F5F3FF;
+      color: #6D28D9;
+      border: 1px solid #DDD6FE;
+    }
+    .indicator-dual .indicator-dot {
+      background: #8B5CF6;
     }
     .indicator-dot {
       width: 8px;
       height: 8px;
-      background: #10B981;
       border-radius: 50%;
     }
     @keyframes pulseGlow {
@@ -1160,6 +1183,17 @@ export class RegisterComponent implements OnInit {
     this.apiService.getSkills().subscribe({
       next: (skills) => this.availableSkills = skills,
       error: () => {}
+    });
+  }
+
+  chooseRole(role: 'SEEKER' | 'PROVIDER' | 'DUAL'): void {
+    this.selectedRole = role;
+    this.preselectedSource = role;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { role },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
     });
   }
 
