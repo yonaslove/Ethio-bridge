@@ -7,6 +7,7 @@ import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n.service';
 import { ToastService } from '../../services/toast.service';
 import { ContractItem } from '../../models/models';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-contracts',
@@ -98,7 +99,94 @@ import { ContractItem } from '../../models/models';
                       <span>📦 <strong>{{ i18n.translate('Submitted Deliverable for Review:', 'የቀረበው የስራ ውጤት:') }}</strong></span>
                       <small *ngIf="m.deliveredAt">{{ m.deliveredAt | date:'medium' }}</small>
                     </div>
-                    <p class="delivery-notes">{{ m.deliveryNotes }}</p>
+                    <ng-container *ngIf="parseDeliveryNotes(m.deliveryNotes) as deliv">
+                      <p class="delivery-notes" *ngIf="deliv.notes">{{ deliv.notes }}</p>
+
+                      <div class="deliv-link-row" *ngIf="deliv.link">
+                        <a [href]="deliv.link" target="_blank" rel="noopener noreferrer" class="deliverable-url-btn">
+                          🔗 {{ i18n.translate('Open Deliverable URL / Repository:', 'የስራ ማስረጃ ሊንክ:') }} <span>{{ deliv.link }}</span> ↗
+                        </a>
+                      </div>
+
+                      <!-- Deliverable media items preview -->
+                      <div class="deliv-media-list" *ngIf="deliv.attachments && deliv.attachments.length > 0">
+                        <ng-container *ngFor="let att of deliv.attachments">
+                          <!-- Image -->
+                          <div *ngIf="att.category === 'IMAGE'" class="deliv-img-thumb" (click)="openImagePreview(getDeliverableFileUrl(att))">
+                            <img [src]="getDeliverableFileUrl(att)" [alt]="att.name" loading="lazy" />
+                            <span class="deliv-chip-name">🖼️ {{ att.name }}</span>
+                          </div>
+
+                          <!-- Video -->
+                          <div *ngIf="att.category === 'VIDEO'" class="deliv-video-box">
+                            <div class="media-title-bar">🎥 {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></div>
+                            <video controls preload="metadata" class="deliv-video-player" [src]="getDeliverableFileUrl(att)"></video>
+                          </div>
+
+                          <!-- Audio / Voice -->
+                          <div *ngIf="att.category === 'AUDIO'" class="deliv-audio-box">
+                            <div class="media-title-bar">🎙️ {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></div>
+                            <audio controls class="deliv-audio-player" [src]="getDeliverableFileUrl(att)"></audio>
+                          </div>
+
+                          <!-- Executable (.exe, .apk, .bin) -->
+                          <div *ngIf="att.category === 'EXECUTABLE'" class="deliv-download-card exe-card">
+                            <div class="file-meta">
+                              <span class="file-icon">💻</span>
+                              <div>
+                                <span class="file-title">{{ att.name }}</span>
+                                <small class="file-desc">{{ i18n.translate('Executable / Binary', 'የኮምፒውተር ፕሮግራም') }} • {{ formatBytes(att.size) }}</small>
+                              </div>
+                            </div>
+                            <a [href]="getDeliverableFileUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-exe">
+                              📥 {{ i18n.translate('Download Executable (.exe)', 'ሶፍትዌሩን አውርድ (.exe)') }}
+                            </a>
+                          </div>
+
+                          <!-- Archive (.zip, .rar, .7z) -->
+                          <div *ngIf="att.category === 'ARCHIVE'" class="deliv-download-card archive-card">
+                            <div class="file-meta">
+                              <span class="file-icon">📦</span>
+                              <div>
+                                <span class="file-title">{{ att.name }}</span>
+                                <small class="file-desc">{{ i18n.translate('Archive / Code Package', 'የተጨመቀ ዚፕ ፋይል') }} • {{ formatBytes(att.size) }}</small>
+                              </div>
+                            </div>
+                            <a [href]="getDeliverableFileUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-archive">
+                              📥 {{ i18n.translate('Download Archive (.zip)', 'ዚፕ ፋይል አውርድ') }}
+                            </a>
+                          </div>
+
+                          <!-- Document / PDF -->
+                          <div *ngIf="att.category === 'PDF' || att.category === 'DOCUMENT'" class="deliv-download-card doc-card">
+                            <div class="file-meta">
+                              <span class="file-icon">{{ att.category === 'PDF' ? '📄' : '📝' }}</span>
+                              <div>
+                                <span class="file-title">{{ att.name }}</span>
+                                <small class="file-desc">{{ att.category }} • {{ formatBytes(att.size) }}</small>
+                              </div>
+                            </div>
+                            <a [href]="getDeliverableFileUrl(att)" target="_blank" class="btn btn-sm btn-view-doc">
+                              ↗ {{ i18n.translate('Open Document', 'ሰነዱን ክፈት') }}
+                            </a>
+                          </div>
+
+                          <!-- Generic File -->
+                          <div *ngIf="att.category !== 'IMAGE' && att.category !== 'VIDEO' && att.category !== 'AUDIO' && att.category !== 'EXECUTABLE' && att.category !== 'ARCHIVE' && att.category !== 'PDF' && att.category !== 'DOCUMENT'" class="deliv-download-card generic-card">
+                            <div class="file-meta">
+                              <span class="file-icon">📎</span>
+                              <div>
+                                <span class="file-title">{{ att.name }}</span>
+                                <small class="file-desc">{{ formatBytes(att.size) }}</small>
+                              </div>
+                            </div>
+                            <a [href]="getDeliverableFileUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
+                              📥 {{ i18n.translate('Download File', 'ፋይሉን አውርድ') }}
+                            </a>
+                          </div>
+                        </ng-container>
+                      </div>
+                    </ng-container>
                   </div>
 
                   <!-- 10% Platform Take Rate Financial Breakdown (Upwork Model) -->
@@ -254,7 +342,7 @@ import { ContractItem } from '../../models/models';
 
       <!-- Provider Submit Deliverables Modal -->
       <div *ngIf="deliverModalMilestone" class="modal-backdrop">
-        <div class="modal-window">
+        <div class="modal-window deliver-modal-window">
           <div class="modal-header">
             <h3>{{ i18n.translate('Submit Milestone Deliverable', 'የስራውን ውጤት ያስረክቡ') }}</h3>
             <button (click)="deliverModalMilestone = null" class="btn-close">&times;</button>
@@ -277,7 +365,7 @@ import { ContractItem } from '../../models/models';
 
             <div class="form-group" style="margin-top: 1rem;">
               <label class="form-label">{{ i18n.translate('Completion Summary / Work Notes *', 'የተከናወነው ስራ ማጠቃለያ *') }}</label>
-              <textarea [(ngModel)]="deliveryNotes" rows="4" class="form-control"
+              <textarea [(ngModel)]="deliveryNotes" rows="3" class="form-control"
                         [placeholder]="i18n.translate('Describe what was built, features completed, and instructions for the seeker to review...', 'የተጠናቀቀውን ስራ ዝርዝር እና አሰሪው የሚመለከትበትን ሁኔታ ያብራሩ...')"></textarea>
             </div>
 
@@ -287,6 +375,66 @@ import { ContractItem } from '../../models/models';
                      [placeholder]="i18n.translate('e.g. https://github.com/... or Figma / Google Drive link', 'ለምሳሌ https://github.com/... ወይም የፊግማ ሊንክ')" />
             </div>
 
+            <!-- Deliverable Files Upload Dropzone (Supports Images, Videos, Voice, PDF/Docs, EXE, ZIP) -->
+            <div class="form-group deliverable-upload-section">
+              <label class="form-label deliverable-section-label">
+                <span>📎 <strong>{{ i18n.translate('Attach Deliverables & Proof of Work', 'የስራ ማስረጃ ፋይሎችን ያያይዙ') }}</strong></span>
+                <span class="file-limit-pill">{{ i18n.translate('Up to 100 MB per file', 'እስከ 100 ሜባ በፋይል') }}</span>
+              </label>
+
+              <!-- Upload Drag/Drop Box & Action Bar -->
+              <div class="deliverable-dropzone">
+                <input #fileInput type="file" multiple (change)="onDeliverableFilesSelected($event)"
+                       accept=".png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.webm,.mov,.mkv,.avi,.mp3,.wav,.ogg,.m4a,.pdf,.docx,.doc,.txt,.csv,.xlsx,.exe,.zip,.rar,.7z,.tar,.gz,.apk,.jar,.bin"
+                       style="display: none;" />
+
+                <div class="dropzone-buttons">
+                  <button type="button" class="btn btn-outline-cyan btn-sm" (click)="fileInput.click()" [disabled]="uploadingDeliverables || isRecordingVoice">
+                    📁 {{ i18n.translate('Browse Files (Image, Video, PDF, EXE, ZIP)', 'ፋይል ምረጥ (ምስል፣ ቪዲዮ፣ ፒዲኤፍ፣ EXE...)') }}
+                  </button>
+
+                  <button *ngIf="!isRecordingVoice" type="button" class="btn btn-outline-amber btn-sm" (click)="startVoiceRecording()" [disabled]="uploadingDeliverables">
+                    🎙️ {{ i18n.translate('Record Voice Note', 'የድምፅ መልእክት ቅረፅ') }}
+                  </button>
+
+                  <!-- Live Recording UI -->
+                  <div *ngIf="isRecordingVoice" class="recording-live-bar">
+                    <span class="recording-pulse-dot"></span>
+                    <span class="recording-timer">● REC {{ formatRecordingTime(recordingSeconds) }}</span>
+                    <button type="button" class="btn btn-success btn-xs" (click)="stopVoiceRecording()">
+                      ✓ {{ i18n.translate('Attach', 'ያያይዙ') }}
+                    </button>
+                    <button type="button" class="btn btn-outline-danger btn-xs" (click)="cancelVoiceRecording()">
+                      ✕ {{ i18n.translate('Discard', 'ይቅር') }}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="dropzone-hint">
+                  {{ i18n.translate('Supported: 🖼️ Images (PNG, JPG, SVG) • 🎥 Videos (MP4, WebM) • 🎙️ Voice Notes • 📄 Documents (PDF, DOCX) • ⚙️ Executables & Code (.exe, .zip, .apk)', 'የሚደገፉ: 🖼️ ምስሎች • 🎥 ቪዲዮዎች • 🎙️ የድምፅ ማብራሪያ • 📄 ፒዲኤፍ/ሰነዶች • ⚙️ የኮምፒውተር ፕሮግራሞች (.exe, .zip)') }}
+                </div>
+              </div>
+
+              <!-- Uploading progress spinner -->
+              <div *ngIf="uploadingDeliverables" class="deliverable-upload-spinner">
+                <span class="spinner-dot"></span>
+                <span>{{ uploadProgressText || i18n.translate('Uploading deliverable file...', 'ፋይሉ በመጫን ላይ ነው...') }}</span>
+              </div>
+
+              <!-- List of attached deliverables -->
+              <div *ngIf="deliverableAttachments.length > 0" class="deliverable-attachments-list">
+                <div *ngFor="let att of deliverableAttachments; let i = index" class="deliverable-att-item">
+                  <div class="att-info">
+                    <span class="att-icon">{{ getFileIcon(att.category, att.name) }}</span>
+                    <span class="att-name" [title]="att.name">{{ att.name }}</span>
+                    <span class="att-badge" [ngClass]="'badge-' + att.category.toLowerCase()">{{ att.category }}</span>
+                    <span class="att-size" *ngIf="att.size">{{ formatBytes(att.size) }}</span>
+                  </div>
+                  <button type="button" class="btn-remove-att" (click)="removeDeliverableAttachment(i)" title="Remove file">&times;</button>
+                </div>
+              </div>
+            </div>
+
             <div class="escrow-notice">
               🛡️ <strong>{{ i18n.translate('Upwork Escrow Protection:', 'የስራ ዋስትና ከለላ:') }}</strong>
               {{ i18n.translate('The seeker must inspect and approve this delivery to release the escrow payout of ' + ((deliverModalMilestone.amount * 0.90) | number:'1.2-2') + ' ETB.', 'አሰሪው ስራዎን መርምሮ ሲያፀድቅ የተጣራ ክፍያ ' + ((deliverModalMilestone.amount * 0.90) | number:'1.2-2') + ' ብር ወዲያውኑ ይለቀቃል።') }}
@@ -294,7 +442,7 @@ import { ContractItem } from '../../models/models';
           </div>
           <div class="modal-footer">
             <button (click)="deliverModalMilestone = null" class="btn btn-outline" [disabled]="submittingDelivery">{{ i18n.translate('Cancel', 'ይቅር') }}</button>
-            <button (click)="confirmDelivery()" class="btn btn-primary" [disabled]="submittingDelivery || !deliveryNotes.trim()">
+            <button (click)="confirmDelivery()" class="btn btn-primary" [disabled]="submittingDelivery || uploadingDeliverables || (!deliveryNotes.trim() && deliverableAttachments.length === 0)">
               {{ submittingDelivery ? i18n.translate('Submitting...', 'በማስረከብ ላይ...') : i18n.translate('Submit Work for Inspection 📤', 'ስራውን አስረክብ 📤') }}
             </button>
           </div>
@@ -303,15 +451,108 @@ import { ContractItem } from '../../models/models';
 
       <!-- Seeker Inspect & Release Modal -->
       <div *ngIf="inspectReleaseMilestone" class="modal-backdrop">
-        <div class="modal-window">
+        <div class="modal-window deliver-modal-window">
           <div class="modal-header">
             <h3>{{ i18n.translate('Inspect Deliverables & Release Payout', 'የቀረበውን ስራ መርምረው ክፍያ ይልቀቁ') }}</h3>
             <button (click)="inspectReleaseMilestone = null" class="btn-close">&times;</button>
           </div>
           <div class="modal-body">
-            <div class="delivery-review-card">
+            <div class="delivery-review-card" *ngIf="parseDeliveryNotes(inspectReleaseMilestone.deliveryNotes) as deliv">
               <div class="review-title">📦 {{ i18n.translate('Provider Deliverable Submission', 'የቀረበው የስራ ውጤት') }}</div>
-              <div class="review-notes">{{ inspectReleaseMilestone.deliveryNotes || 'Work submitted by provider.' }}</div>
+              
+              <!-- Work Notes Summary -->
+              <div class="review-notes" *ngIf="deliv.notes">{{ deliv.notes }}</div>
+
+              <!-- External URL Link -->
+              <div class="deliv-link-row" *ngIf="deliv.link">
+                <a [href]="deliv.link" target="_blank" rel="noopener noreferrer" class="deliverable-url-btn">
+                  🔗 {{ i18n.translate('Open Deliverable URL / Repository:', 'የስራ ማስረጃ ሊንክ:') }} <span>{{ deliv.link }}</span> ↗
+                </a>
+              </div>
+
+              <!-- Deliverable media items preview -->
+              <div class="deliv-media-list" *ngIf="deliv.attachments && deliv.attachments.length > 0">
+                <div class="review-attachments-header">
+                  📎 <strong>{{ i18n.translate('Submitted Files & Assets (' + deliv.attachments.length + '):', 'የቀረቡ የስራ ማስረጃ ፋይሎች (' + deliv.attachments.length + '):') }}</strong>
+                </div>
+
+                <ng-container *ngFor="let att of deliv.attachments">
+                  <!-- Image -->
+                  <div *ngIf="att.category === 'IMAGE'" class="deliv-img-thumb" (click)="openImagePreview(getDeliverableFileUrl(att))">
+                    <img [src]="getDeliverableFileUrl(att)" [alt]="att.name" loading="lazy" />
+                    <span class="deliv-chip-name">🖼️ {{ att.name }}</span>
+                  </div>
+
+                  <!-- Video -->
+                  <div *ngIf="att.category === 'VIDEO'" class="deliv-video-box">
+                    <div class="media-title-bar">🎥 {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></div>
+                    <video controls preload="metadata" class="deliv-video-player" [src]="getDeliverableFileUrl(att)"></video>
+                  </div>
+
+                  <!-- Audio / Voice -->
+                  <div *ngIf="att.category === 'AUDIO'" class="deliv-audio-box">
+                    <div class="media-title-bar">🎙️ {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></div>
+                    <audio controls class="deliv-audio-player" [src]="getDeliverableFileUrl(att)"></audio>
+                  </div>
+
+                  <!-- Executable (.exe, .apk, .bin) -->
+                  <div *ngIf="att.category === 'EXECUTABLE'" class="deliv-download-card exe-card">
+                    <div class="file-meta">
+                      <span class="file-icon">💻</span>
+                      <div>
+                        <span class="file-title">{{ att.name }}</span>
+                        <small class="file-desc">{{ i18n.translate('Executable / Binary', 'የኮምፒውተር ፕሮግራም') }} • {{ formatBytes(att.size) }}</small>
+                      </div>
+                    </div>
+                    <a [href]="getDeliverableFileUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-exe">
+                      📥 {{ i18n.translate('Download Executable (.exe)', 'ሶፍትዌሩን አውርድ (.exe)') }}
+                    </a>
+                  </div>
+
+                  <!-- Archive (.zip, .rar, .7z) -->
+                  <div *ngIf="att.category === 'ARCHIVE'" class="deliv-download-card archive-card">
+                    <div class="file-meta">
+                      <span class="file-icon">📦</span>
+                      <div>
+                        <span class="file-title">{{ att.name }}</span>
+                        <small class="file-desc">{{ i18n.translate('Archive / Code Package', 'የተጨመቀ ዚፕ ፋይል') }} • {{ formatBytes(att.size) }}</small>
+                      </div>
+                    </div>
+                    <a [href]="getDeliverableFileUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-archive">
+                      📥 {{ i18n.translate('Download Archive (.zip)', 'ዚፕ ፋይል አውርድ') }}
+                    </a>
+                  </div>
+
+                  <!-- Document / PDF -->
+                  <div *ngIf="att.category === 'PDF' || att.category === 'DOCUMENT'" class="deliv-download-card doc-card">
+                    <div class="file-meta">
+                      <span class="file-icon">{{ att.category === 'PDF' ? '📄' : '📝' }}</span>
+                      <div>
+                        <span class="file-title">{{ att.name }}</span>
+                        <small class="file-desc">{{ att.category }} • {{ formatBytes(att.size) }}</small>
+                      </div>
+                    </div>
+                    <a [href]="getDeliverableFileUrl(att)" target="_blank" class="btn btn-sm btn-view-doc">
+                      ↗ {{ i18n.translate('Open Document', 'ሰነዱን ክፈት') }}
+                    </a>
+                  </div>
+
+                  <!-- Generic File -->
+                  <div *ngIf="att.category !== 'IMAGE' && att.category !== 'VIDEO' && att.category !== 'AUDIO' && att.category !== 'EXECUTABLE' && att.category !== 'ARCHIVE' && att.category !== 'PDF' && att.category !== 'DOCUMENT'" class="deliv-download-card generic-card">
+                    <div class="file-meta">
+                      <span class="file-icon">📎</span>
+                      <div>
+                        <span class="file-title">{{ att.name }}</span>
+                        <small class="file-desc">{{ formatBytes(att.size) }}</small>
+                      </div>
+                    </div>
+                    <a [href]="getDeliverableFileUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
+                      📥 {{ i18n.translate('Download File', 'ፋይሉን አውርድ') }}
+                    </a>
+                  </div>
+                </ng-container>
+              </div>
+
               <div class="review-meta" *ngIf="inspectReleaseMilestone.deliveredAt">
                 {{ i18n.translate('Delivered on:', 'የቀረበበት ቀን:') }} {{ inspectReleaseMilestone.deliveredAt | date:'medium' }}
               </div>
@@ -485,6 +726,17 @@ import { ContractItem } from '../../models/models';
             <button type="button" class="btn btn-primary" (click)="submitCreateContract()" [disabled]="creatingContract || !newContractForm.providerUserId || !newContractForm.title.trim() || !newContractForm.totalAmount">
               {{ creatingContract ? i18n.translate('Creating Contract...', 'ውሉን በመፍጠር ላይ...') : i18n.translate('Create & Draft Contract 📜', 'ውል ፍጠርና አዘጋጅ 📜') }}
             </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fullscreen Image Preview Lightbox Modal -->
+      <div *ngIf="previewImageUrl" class="modal-backdrop" (click)="closeImagePreview()">
+        <div class="image-lightbox-window" (click)="$event.stopPropagation()">
+          <button (click)="closeImagePreview()" class="btn-close-lightbox">&times;</button>
+          <img [src]="previewImageUrl" alt="Deliverable Preview" class="lightbox-img" />
+          <div class="lightbox-toolbar">
+            <a [href]="previewImageUrl" target="_blank" class="btn btn-outline-cyan btn-sm">↗ {{ i18n.translate('Open Full Resolution in New Tab', 'በአዲስ ታብ ሙሉ ምስሉን ክፈት') }}</a>
           </div>
         </div>
       </div>
@@ -915,6 +1167,392 @@ import { ContractItem } from '../../models/models';
       box-shadow: 0 4px 10px rgba(0, 166, 81, 0.4);
       transform: translateY(-1px);
     }
+
+    /* Deliverable Attachments & Media Styles */
+    .deliver-modal-window {
+      max-width: 660px;
+      width: 94%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .deliverable-upload-section {
+      margin-top: 1rem;
+    }
+    .deliverable-section-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+      font-size: 0.88rem;
+    }
+    .file-limit-pill {
+      background: #E0F2FE;
+      color: #0369A1;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+    }
+    .deliverable-dropzone {
+      border: 2px dashed #CBD5E1;
+      background: #F8FAFC;
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+    .deliverable-dropzone:hover {
+      border-color: var(--color-cyan);
+      background: #F0FDF4;
+    }
+    .dropzone-buttons {
+      display: flex;
+      gap: 0.6rem;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 0.5rem;
+    }
+    .dropzone-hint {
+      font-size: 0.74rem;
+      color: #64748B;
+      line-height: 1.4;
+    }
+    .recording-live-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #FEF2F2;
+      border: 1px solid #FCA5A5;
+      padding: 0.25rem 0.65rem;
+      border-radius: 20px;
+    }
+    .recording-pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #EF4444;
+      animation: pulseDot 1s infinite alternate;
+    }
+    @keyframes pulseDot {
+      from { opacity: 0.4; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1.1); }
+    }
+    .recording-timer {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #DC2626;
+    }
+    .btn-xs {
+      padding: 0.2rem 0.5rem;
+      font-size: 0.72rem;
+      border-radius: 4px;
+    }
+    .deliverable-upload-spinner {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--color-cyan);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.5rem 0;
+    }
+    .spinner-dot {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #0E7F8F;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spinDot 0.8s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spinDot {
+      to { transform: rotate(360deg); }
+    }
+    .deliverable-attachments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-top: 0.75rem;
+    }
+    .deliverable-att-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      padding: 0.45rem 0.75rem;
+      border-radius: 6px;
+    }
+    .att-info {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      overflow: hidden;
+    }
+    .att-name {
+      font-weight: 600;
+      color: #1E293B;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .att-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .badge-image { background: #E0F2FE; color: #0284C7; }
+    .badge-video { background: #EDE9FE; color: #7C3AED; }
+    .badge-audio { background: #FEF3C7; color: #D97706; }
+    .badge-executable { background: #DCFCE7; color: #15803D; font-weight: 900; }
+    .badge-archive { background: #FCE7F3; color: #BE185D; }
+    .badge-pdf, .badge-document { background: #FEE2E2; color: #B91C1C; }
+    .badge-file, .badge-other { background: #F1F5F9; color: #475569; }
+    .att-size {
+      font-size: 0.72rem;
+      color: #64748B;
+    }
+    .btn-remove-att {
+      background: none;
+      border: none;
+      color: #94A3B8;
+      font-size: 1.15rem;
+      cursor: pointer;
+      padding: 0 0.3rem;
+      line-height: 1;
+    }
+    .btn-remove-att:hover {
+      color: #EF4444;
+    }
+    .deliv-link-row {
+      margin: 0.5rem 0;
+    }
+    .deliverable-url-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #F0FDF4;
+      border: 1px solid #86EFAC;
+      color: #15803D;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .deliverable-url-btn:hover {
+      background: #DCFCE7;
+      text-decoration: none;
+    }
+    .deliv-media-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+    .deliv-img-thumb {
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #E2E8F0;
+      max-width: 320px;
+      cursor: pointer;
+      position: relative;
+      background: #111827;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    }
+    .deliv-img-thumb img {
+      width: 100%;
+      height: auto;
+      max-height: 220px;
+      object-fit: contain;
+      display: block;
+    }
+    .deliv-chip-name {
+      display: block;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 0.25rem 0.55rem;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .deliv-video-box, .deliv-audio-box {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 0.65rem;
+    }
+    .media-title-bar {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 0.35rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .att-sz {
+      font-weight: normal;
+      color: #64748B;
+      font-size: 0.72rem;
+    }
+    .deliv-video-player {
+      width: 100%;
+      max-height: 280px;
+      border-radius: 6px;
+      background: #000;
+    }
+    .deliv-audio-player {
+      width: 100%;
+      height: 38px;
+      margin-top: 0.2rem;
+    }
+    .deliv-download-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .exe-card { background: #F0FDF4; border-color: #86EFAC; }
+    .archive-card { background: #FDF4FF; border-color: #F0ABFC; }
+    .doc-card { background: #FFF1F2; border-color: #FECDD3; }
+    .generic-card { background: #F8FAFC; border-color: #E2E8F0; }
+    .file-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .file-icon {
+      font-size: 1.6rem;
+    }
+    .file-title {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #1E293B;
+      display: block;
+    }
+    .file-desc {
+      font-size: 0.75rem;
+      color: #64748B;
+    }
+    .btn-download-exe {
+      background: #16A34A;
+      color: #fff !important;
+      font-weight: 700;
+      border: none;
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      text-decoration: none;
+      box-shadow: 0 2px 4px rgba(22, 163, 74, 0.25);
+    }
+    .btn-download-exe:hover {
+      background: #15803D;
+      transform: translateY(-1px);
+      text-decoration: none;
+    }
+    .btn-download-archive {
+      background: #A21CAF;
+      color: #fff !important;
+      font-weight: 700;
+      border: none;
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      text-decoration: none;
+    }
+    .btn-download-archive:hover {
+      background: #86198F;
+      text-decoration: none;
+    }
+    .btn-view-doc {
+      background: #E11D48;
+      color: #fff !important;
+      font-weight: 700;
+      border: none;
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      text-decoration: none;
+    }
+    .btn-view-doc:hover {
+      background: #BE123C;
+      text-decoration: none;
+    }
+    .btn-download-file {
+      background: #475569;
+      color: #fff !important;
+      font-weight: 700;
+      border: none;
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      text-decoration: none;
+    }
+    .review-attachments-header {
+      font-size: 0.85rem;
+      color: #1E293B;
+      margin-top: 0.85rem;
+      margin-bottom: 0.4rem;
+    }
+    .image-lightbox-window {
+      max-width: 90vw;
+      max-height: 90vh;
+      background: #000;
+      border-radius: 8px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1rem 1rem 1rem;
+    }
+    .lightbox-img {
+      max-width: 85vw;
+      max-height: 75vh;
+      object-fit: contain;
+    }
+    .btn-close-lightbox {
+      position: absolute;
+      top: 0.4rem;
+      right: 0.75rem;
+      color: #fff;
+      background: none;
+      border: none;
+      font-size: 2rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .lightbox-toolbar {
+      margin-top: 0.75rem;
+    }
+    .btn-outline-cyan {
+      border: 1px solid var(--color-cyan);
+      color: var(--color-cyan);
+      background: transparent;
+      font-weight: 600;
+    }
+    .btn-outline-cyan:hover {
+      background: rgba(28, 184, 205, 0.1);
+    }
+    .btn-outline-amber {
+      border: 1px solid #D97706;
+      color: #D97706;
+      background: transparent;
+      font-weight: 600;
+    }
+    .btn-outline-amber:hover {
+      background: #FEF3C7;
+    }
   `]
 })
 export class ContractsComponent implements OnInit {
@@ -930,6 +1568,27 @@ export class ContractsComponent implements OnInit {
   deliveryNotes = '';
   deliveryLink = '';
   submittingDelivery = false;
+
+  deliverableAttachments: Array<{
+    name: string;
+    url: string;
+    signedUrl?: string;
+    category: string;
+    size: number;
+    type: string;
+    uploading?: boolean;
+    error?: string;
+  }> = [];
+  uploadingDeliverables = false;
+  uploadProgressText = '';
+
+  isRecordingVoice = false;
+  recordingSeconds = 0;
+  private mediaRecorder: any = null;
+  private audioChunks: any[] = [];
+  private recordingInterval: any = null;
+
+  previewImageUrl: string | null = null;
 
   inspectReleaseMilestone: any = null;
   inspectReleaseContract: any = null;
@@ -1287,15 +1946,266 @@ export class ContractsComponent implements OnInit {
     this.deliverModalContract = contract;
     this.deliveryNotes = '';
     this.deliveryLink = '';
+    this.deliverableAttachments = [];
+    this.cancelVoiceRecording();
+  }
+
+  onDeliverableFilesSelected(event: any): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    const files = Array.from(input.files);
+    input.value = '';
+
+    for (const file of files) {
+      if (file.size > 100 * 1024 * 1024) {
+        this.toastService.error(`File "${file.name}" exceeds 100 MB limit.`, 'File Too Large');
+        continue;
+      }
+      this.uploadSingleDeliverableFile(file);
+    }
+  }
+
+  uploadSingleDeliverableFile(file: File, isVoice = false): void {
+    this.uploadingDeliverables = true;
+    this.uploadProgressText = `Uploading ${file.name}...`;
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('category', 'DELIVERABLE');
+
+    this.apiService.uploadFile(formData).subscribe({
+      next: (res) => {
+        this.uploadingDeliverables = false;
+        this.uploadProgressText = '';
+        const detectedCategory = res?.category || this.detectFileCategory(file.name);
+        this.deliverableAttachments.push({
+          name: file.name,
+          url: res.fileUrl || res.url,
+          signedUrl: res.signedUrl,
+          category: detectedCategory,
+          size: file.size || res.size || 0,
+          type: file.type || res.contentType || ''
+        });
+        this.toastService.success(`Attached ${file.name} (${this.formatBytes(file.size)})`, 'File Attached');
+      },
+      error: (err) => {
+        this.uploadingDeliverables = false;
+        this.uploadProgressText = '';
+        this.toastService.error(`Failed to upload "${file.name}": ${err?.error?.message || 'Upload error'}`);
+      }
+    });
+  }
+
+  removeDeliverableAttachment(index: number): void {
+    if (index >= 0 && index < this.deliverableAttachments.length) {
+      this.deliverableAttachments.splice(index, 1);
+    }
+  }
+
+  async startVoiceRecording(): Promise<void> {
+    try {
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        this.toastService.error('Audio recording is not supported on this browser/device.', 'Voice Note');
+        return;
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      this.audioChunks = [];
+      try {
+        this.mediaRecorder = new (window as any).MediaRecorder(stream, { mimeType: 'audio/webm' });
+      } catch (e) {
+        this.mediaRecorder = new (window as any).MediaRecorder(stream);
+      }
+
+      this.mediaRecorder.ondataavailable = (event: any) => {
+        if (event.data && event.data.size > 0) {
+          this.audioChunks.push(event.data);
+        }
+      };
+
+      this.mediaRecorder.onstop = () => {
+        const mime = this.mediaRecorder.mimeType || 'audio/webm';
+        const audioBlob = new Blob(this.audioChunks, { type: mime });
+        const ext = mime.includes('ogg') ? 'ogg' : 'webm';
+        const voiceFileName = `voice-note-${Date.now()}.${ext}`;
+        const voiceFile = new File([audioBlob], voiceFileName, { type: mime });
+        this.uploadSingleDeliverableFile(voiceFile, true);
+
+        stream.getTracks().forEach((track: any) => track.stop());
+      };
+
+      this.mediaRecorder.start(250);
+      this.isRecordingVoice = true;
+      this.recordingSeconds = 0;
+      if (this.recordingInterval) clearInterval(this.recordingInterval);
+      this.recordingInterval = setInterval(() => {
+        this.recordingSeconds++;
+      }, 1000);
+
+    } catch (err: any) {
+      console.error('Microphone access denied:', err);
+      this.toastService.error('Could not access microphone. Please check permissions.', 'Voice Note');
+      this.isRecordingVoice = false;
+    }
+  }
+
+  stopVoiceRecording(): void {
+    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+      this.mediaRecorder.stop();
+    }
+    this.isRecordingVoice = false;
+    if (this.recordingInterval) {
+      clearInterval(this.recordingInterval);
+      this.recordingInterval = null;
+    }
+  }
+
+  cancelVoiceRecording(): void {
+    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+      try {
+        if (this.mediaRecorder.stream) {
+          this.mediaRecorder.stream.getTracks().forEach((track: any) => track.stop());
+        }
+      } catch (e) {}
+      this.mediaRecorder.stop();
+    }
+    this.audioChunks = [];
+    this.isRecordingVoice = false;
+    if (this.recordingInterval) {
+      clearInterval(this.recordingInterval);
+      this.recordingInterval = null;
+    }
+  }
+
+  formatRecordingTime(seconds: number): string {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  }
+
+  detectFileCategory(filename: string): string {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'].includes(ext)) return 'IMAGE';
+    if (['mp4', 'webm', 'mov', 'mkv', 'avi'].includes(ext)) return 'VIDEO';
+    if (['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(ext)) return 'AUDIO';
+    if (ext === 'pdf') return 'PDF';
+    if (['doc', 'docx', 'txt', 'csv', 'xlsx', 'xls', 'ppt', 'pptx'].includes(ext)) return 'DOCUMENT';
+    if (['exe', 'apk', 'bin', 'msi', 'jar'].includes(ext)) return 'EXECUTABLE';
+    if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return 'ARCHIVE';
+    return 'FILE';
+  }
+
+  getFileIcon(category: string, filename = ''): string {
+    switch (category) {
+      case 'IMAGE': return '🖼️';
+      case 'VIDEO': return '🎥';
+      case 'AUDIO': return '🎙️';
+      case 'PDF': return '📄';
+      case 'DOCUMENT': return '📝';
+      case 'EXECUTABLE': return '💻';
+      case 'ARCHIVE': return '📦';
+      default: return '📎';
+    }
+  }
+
+  formatBytes(bytes: number): string {
+    if (!bytes || bytes <= 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
+  parseDeliveryNotes(notes: string | null | undefined): { notes: string; link: string; attachments: any[] } {
+    if (!notes) return { notes: '', link: '', attachments: [] };
+
+    const payloadMatch = notes.match(/__DELIVERY_PAYLOAD__([\s\S]*?)__END_DELIVERY_PAYLOAD__/);
+    if (payloadMatch && payloadMatch[1]) {
+      try {
+        const parsed = JSON.parse(payloadMatch[1]);
+        return {
+          notes: parsed.notes || '',
+          link: parsed.link || '',
+          attachments: Array.isArray(parsed.attachments) ? parsed.attachments : []
+        };
+      } catch (e) {}
+    }
+
+    if (notes.trim().startsWith('{') && notes.trim().endsWith('}')) {
+      try {
+        const parsed = JSON.parse(notes.trim());
+        if (parsed.notes !== undefined || parsed.attachments !== undefined) {
+          return {
+            notes: parsed.notes || '',
+            link: parsed.link || '',
+            attachments: Array.isArray(parsed.attachments) ? parsed.attachments : []
+          };
+        }
+      } catch (e) {}
+    }
+
+    let cleanNotes = notes;
+    let link = '';
+    const linkMatch = cleanNotes.match(/🔗 Deliverable URL(?: \/ Repository)?:?\s*(\S+)/);
+    if (linkMatch) {
+      link = linkMatch[1];
+      cleanNotes = cleanNotes.replace(/🔗 Deliverable URL(?: \/ Repository)?:?\s*\S+/, '').trim();
+    }
+
+    return {
+      notes: cleanNotes,
+      link: link,
+      attachments: []
+    };
+  }
+
+  getDeliverableFileUrl(attachment: any): string {
+    if (!attachment) return '';
+    const raw = attachment.signedUrl || attachment.url || '';
+    if (!raw) return '';
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      return raw;
+    }
+    const origin = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
+    if (raw.startsWith('/')) {
+      return `${origin}${raw}`;
+    }
+    return `${environment.apiUrl}/${raw}`;
+  }
+
+  openImagePreview(url: string): void {
+    this.previewImageUrl = url;
+  }
+
+  closeImagePreview(): void {
+    this.previewImageUrl = null;
   }
 
   confirmDelivery(): void {
-    if (!this.deliverModalMilestone || !this.deliveryNotes.trim()) return;
+    if (!this.deliverModalMilestone || (!this.deliveryNotes.trim() && this.deliverableAttachments.length === 0)) return;
     this.submittingDelivery = true;
 
-    const fullNotes = this.deliveryLink.trim()
-      ? `${this.deliveryNotes.trim()}\n\n🔗 Deliverable URL / Repository: ${this.deliveryLink.trim()}`
-      : this.deliveryNotes.trim();
+    const payload = {
+      notes: this.deliveryNotes.trim(),
+      link: this.deliveryLink.trim(),
+      attachments: this.deliverableAttachments.map(a => ({
+        name: a.name,
+        url: a.url,
+        signedUrl: a.signedUrl || a.url,
+        category: a.category,
+        size: a.size,
+        type: a.type
+      }))
+    };
+
+    let fullNotes = `__DELIVERY_PAYLOAD__${JSON.stringify(payload)}__END_DELIVERY_PAYLOAD__\n\n${this.deliveryNotes.trim()}`;
+    if (this.deliveryLink.trim()) {
+      fullNotes += `\n\n🔗 Deliverable URL / Repository: ${this.deliveryLink.trim()}`;
+    }
+    if (this.deliverableAttachments.length > 0) {
+      fullNotes += `\n\n📦 ${this.deliverableAttachments.length} file(s) attached: ${this.deliverableAttachments.map(a => a.name).join(', ')}`;
+    }
 
     this.apiService.deliverMilestone(this.deliverModalMilestone.id, fullNotes).subscribe({
       next: (updated) => {
@@ -1303,6 +2213,7 @@ export class ContractsComponent implements OnInit {
         this.deliverModalMilestone.deliveredAt = updated.deliveredAt;
         this.deliverModalMilestone.deliveryNotes = updated.deliveryNotes;
         this.submittingDelivery = false;
+        this.deliverableAttachments = [];
         this.toastService.success(
           'Deliverable submitted successfully! Seeker has been notified to inspect and release escrow payout.',
           'Work Submitted'

@@ -310,6 +310,12 @@ public class SecurityAndP0BlockersTest {
         m1.setAmount(BigDecimal.valueOf(8000.00));
         m1.setStatus("FUNDED");
 
+        AppUser admin = new AppUser();
+        admin.setId(adminId);
+        admin.setEmail("admin@ethiobridge.et");
+        admin.setRoles(Set.of("ADMIN"));
+        when(appUserRepository.findById(adminId)).thenReturn(Optional.of(admin));
+
         when(disputeRepository.findById(disputeId)).thenReturn(Optional.of(dispute));
         when(disputeRepository.save(any(Dispute.class))).thenAnswer(i -> i.getArgument(0));
         when(contractRepository.findById(contractId)).thenReturn(Optional.of(contract));
@@ -321,9 +327,9 @@ public class SecurityAndP0BlockersTest {
         Dispute resolved = contractService.resolveDispute(adminId, disputeId, "SETTLED", "Arbitration decision: 100% refund", "REFUND_SEEKER");
 
         assertNotNull(resolved);
-        assertEquals("SETTLED", resolved.getStatus());
+        assertEquals("RESOLVED_SEEKER", resolved.getStatus());
         assertEquals("REFUNDED", m1.getStatus());
-        assertEquals("RESOLVED_REFUNDED", contract.getStatus());
+        assertEquals("CANCELLED", contract.getStatus());
     }
 
     // =========================================================================
