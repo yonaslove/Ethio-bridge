@@ -151,10 +151,22 @@ public class VerificationService {
         return verif;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public UserVerification getVerificationStatus(UUID userId) {
         UserVerification verif = verificationRepository.findTopByUserIdOrderByCreatedAtDesc(userId).orElse(null);
         if (verif != null) {
+            // Auto-promote existing high-confidence PENDING verifications (score >= 80)
+            if ("PENDING".equals(verif.getStatus()) && verif.getAiScore() != null && verif.getAiScore().doubleValue() >= 80.0) {
+                verif.setStatus("VERIFIED");
+                verif.setVerifiedAt(OffsetDateTime.now());
+                verif.setAiVerdict("RECOMMENDED_APPROVE");
+                verificationRepository.save(verif);
+                userRepository.findById(verif.getUserId()).ifPresent(u -> {
+                    u.setVerified(true);
+                    u.setPhoneVerified(true);
+                    userRepository.save(u);
+                });
+            }
             userRepository.findById(verif.getUserId()).ifPresent(u -> populateUserDetails(verif, u));
         }
         return verif;
@@ -357,7 +369,13 @@ public class VerificationService {
             verif.setRejectionReason("AI Document Inspection Failed: " + inspection.primaryFailureReason());
         } else if (score >= 80.0) {
             verif.setAiVerdict("RECOMMENDED_APPROVE");
-            analysis.append("\n✦ AI Decision: HIGH CONFIDENCE - Recommend Admin Approval.");
+            analysis.append("\n✦ AI Decision: HIGH CONFIDENCE - Automatically Approved by AI Verification Engine.");
+            verif.setStatus("VERIFIED");
+            verif.setVerifiedAt(OffsetDateTime.now());
+            verif.setRejectionReason(null);
+            user.setVerified(true);
+            user.setPhoneVerified(true);
+            userRepository.save(user);
         } else if (score >= 50.0) {
             verif.setAiVerdict("MANUAL_REVIEW_NEEDED");
             analysis.append("\n✦ AI Decision: MEDIUM CONFIDENCE - Manual inspector review recommended.");

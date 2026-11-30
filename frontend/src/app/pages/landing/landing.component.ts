@@ -248,15 +248,20 @@ import { Listing, User } from '../../models/models';
           </div>
 
           <div class="listings-grid">
-            <div *ngFor="let l of recentListings" class="card listing-item-card">
+            <div *ngFor="let l of recentListings" class="card listing-item-card" [class.card-featured]="isListingFeatured(l)">
               <div class="listing-top">
-                <span class="badge" [ngClass]="{
-                  'badge-job': l.listingType === 'JOB',
-                  'badge-freelance': l.listingType === 'FREELANCE_PROJECT',
-                  'badge-local': l.listingType === 'LOCAL_SERVICE_REQUEST'
-                }">
-                  {{ l.listingType === 'JOB' ? i18n.translate('Job', 'መደበኛ ስራ') : l.listingType === 'FREELANCE_PROJECT' ? i18n.translate('Freelance', 'ፍሪላንስ') : i18n.translate('Local Service', 'የአካባቢ አገልግሎት') }}
-                </span>
+                <div class="flex items-center gap-2">
+                  <span *ngIf="isListingFeatured(l)" class="badge-featured">
+                    ⭐ {{ i18n.translate('FEATURED', 'ልዩ') }}
+                  </span>
+                  <span class="badge" [ngClass]="{
+                    'badge-job': l.listingType === 'JOB',
+                    'badge-freelance': l.listingType === 'FREELANCE_PROJECT',
+                    'badge-local': l.listingType === 'LOCAL_SERVICE_REQUEST'
+                  }">
+                    {{ l.listingType === 'JOB' ? i18n.translate('Job', 'መደበኛ ስራ') : l.listingType === 'FREELANCE_PROJECT' ? i18n.translate('Freelance', 'ፍሪላንስ') : i18n.translate('Local Service', 'የአካባቢ አገልግሎት') }}
+                  </span>
+                </div>
                 <span class="badge badge-status-open">{{ l.status }}</span>
               </div>
               <h3 class="listing-card-title">
@@ -587,6 +592,20 @@ import { Listing, User } from '../../models/models';
       flex-direction: column;
       gap: 0.75rem;
     }
+    .card-featured {
+      border: 2px solid #F59E0B !important;
+      background: linear-gradient(180deg, #FFFDF5 0%, #FFFFFF 100%) !important;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.15) !important;
+    }
+    .badge-featured {
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+      color: #FFFFFF;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+    }
     .listing-top {
       display: flex;
       justify-content: space-between;
@@ -702,6 +721,16 @@ export class LandingComponent implements OnInit {
       },
       error: () => {}
     });
+  }
+
+  isListingFeatured(l: any): boolean {
+    if (!l) return false;
+    const isFeat = !!(l.isFeatured || l.featured);
+    if (!isFeat) return false;
+    if (l.featuredUntil) {
+      return new Date(l.featuredUntil).getTime() > Date.now();
+    }
+    return true;
   }
 
   onDetailsClick(l: Listing): void {

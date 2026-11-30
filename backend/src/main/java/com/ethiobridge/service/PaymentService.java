@@ -43,6 +43,9 @@ public class PaymentService {
     private final EscrowLedgerService escrowLedgerService;
     private final ObjectMapper objectMapper;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ListingRepository listingRepository;
+
     @Value("${CHAPA_SECRET_KEY:}")
     private String chapaSecretKey;
 
@@ -224,6 +227,11 @@ public class PaymentService {
             returnUrl = baseUrl + "/profile/provider?chapa_pro=1&tx_ref=" + ref + "&rail=" + method;
             title = "EthioBridge Pro";
             desc = "Pro Talent 30-Day Subscription (299 ETB) via " + railLabel;
+        } else if (purpose != null && purpose.startsWith("FEATURED_LISTING:")) {
+            String listingIdStr = purpose.substring("FEATURED_LISTING:".length()).trim();
+            returnUrl = baseUrl + "/listings/my?chapa_promoted=1&listing_id=" + listingIdStr + "&tx_ref=" + ref + "&rail=" + method;
+            title = "Promote Listing";
+            desc = "14-Day Featured Job Promotion (500 ETB) via " + railLabel;
         } else if (milestoneId != null) {
             returnUrl = baseUrl + "/contracts?chapa_milestone=1&tx_ref=" + ref + "&milestone_id=" + milestoneId + "&rail=" + method;
             title = "EB Escrow";
@@ -523,7 +531,48 @@ public class PaymentService {
             result.put("newBalance", savedProfile.getConnectsBalance());
         }
 
-        // 3. Escrow milestone funding fulfillment:
+        // 3. Featured Job Listing Promotion fulfillment:
+        if (initialPurpose != null && initialPurpose.contains("FEATURED_LISTING:")) {
+            try {
+                String idStr = initialPurpose.substring(initialPurpose.indexOf("FEATURED_LISTING:") + "FEATURED_LISTING:".length()).trim();
+                UUID listingId = UUID.fromString(idStr.split("[\\s|]+")[0]);
+                if (listingRepository != null) {
+                    listingRepository.findById(listingId).ifPresent(listing -> {
+                        listing.setFeatured(true);
+                        listing.setFeaturedUntil(OffsetDateTime.now().plusDays(14));
+                        listingRepository.save(listing);
+
+                        PlatformRevenue rev = new PlatformRevenue(
+                                "FEATURED_LISTING",
+                                listing.getId(),
+                                tx.getUserId(),
+                                tx.getAmount(),
+                                tx.getAmount(),
+                                BigDecimal.ZERO,
+                                "CHAPA",
+                                txRef,
+                                "14-Day Featured Job Promotion for \"" + listing.getTitle() + "\""
+                        );
+                        revenueRepository.save(rev);
+
+                        notificationService.sendNotification(
+                                tx.getUserId(),
+                                "Listing Promoted to ⭐ FEATURED",
+                                "Your listing \"" + listing.getTitle() + "\" is now highlighted at the top of the marketplace for 14 days.",
+                                "LISTING",
+                                "/listings/" + listing.getId()
+                        );
+                        result.put("isFeatured", true);
+                        result.put("featuredUntil", listing.getFeaturedUntil());
+                        result.put("listingId", listing.getId());
+                    });
+                }
+            } catch (Exception ex) {
+                log.warn("Failed to process FEATURED_LISTING fulfillment for ref {}: {}", txRef, ex.getMessage());
+            }
+        }
+
+        // 4. Escrow milestone funding fulfillment:
         if (tx.getMilestoneId() != null) {
             milestoneRepository.findById(tx.getMilestoneId()).ifPresent(m -> {
                 if ("PENDING".equalsIgnoreCase(m.getStatus())) {
@@ -751,6 +800,10 @@ public class PaymentService {
 
     public void setEnvironment(org.springframework.core.env.Environment environment) {
         this.environment = environment;
+    }
+
+    public void setListingRepository(ListingRepository listingRepository) {
+        this.listingRepository = listingRepository;
     }
 
     public Map<String, Object> verifyChapaPayment(String txRef) {

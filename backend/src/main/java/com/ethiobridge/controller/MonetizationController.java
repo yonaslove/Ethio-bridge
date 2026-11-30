@@ -60,12 +60,34 @@ public class MonetizationController {
     @PostMapping("/listings/{id}/feature")
     public ResponseEntity<Map<String, Object>> featureListing(
             Authentication authentication,
+            @RequestHeader(value = "Origin", required = false) String origin,
+            @RequestHeader(value = "Referer", required = false) String referer,
             @PathVariable UUID id,
             @RequestBody(required = false) Map<String, Object> body) {
         AppUser user = userService.getOrCreateCurrentUser(authentication);
         String paymentMethod = body != null && body.get("paymentMethod") != null ? (String) body.get("paymentMethod") : "TELEBIRR";
 
-        Map<String, Object> response = monetizationService.promoteListingToFeatured(user.getId(), id, paymentMethod);
+        String clientBaseUrl = (origin != null && !origin.isBlank()) ? origin : null;
+        if (clientBaseUrl == null && referer != null && !referer.isBlank()) {
+            try {
+                java.net.URI uri = java.net.URI.create(referer);
+                clientBaseUrl = uri.getScheme() + "://" + uri.getAuthority();
+            } catch (Exception ignored) {}
+        }
+        if (clientBaseUrl == null && body != null && body.get("clientUrl") != null) {
+            clientBaseUrl = body.get("clientUrl").toString();
+        }
+
+        Map<String, Object> response = monetizationService.promoteListingToFeatured(user.getId(), id, paymentMethod, clientBaseUrl);
+        return ResponseEntity.ok(response);
+    }
+
+    @RequestMapping(value = "/listings/promote/verify/{txRef}", method = {RequestMethod.GET, RequestMethod.POST})
+    public ResponseEntity<Map<String, Object>> verifyListingPromotion(
+            Authentication authentication,
+            @PathVariable String txRef) {
+        AppUser user = userService.getOrCreateCurrentUser(authentication);
+        Map<String, Object> response = monetizationService.verifyListingPromotion(user.getId(), txRef);
         return ResponseEntity.ok(response);
     }
 

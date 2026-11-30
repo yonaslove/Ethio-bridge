@@ -114,10 +114,10 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
         </div>
 
         <div *ngIf="!loading && listings.length > 0" class="listings-grid">
-          <div *ngFor="let l of listings" class="card listing-card" [class.card-featured]="l.isFeatured">
+          <div *ngFor="let l of listings" class="card listing-card" [class.card-featured]="isListingFeatured(l)">
             <div class="listing-card-top">
               <div class="flex items-center gap-2">
-                <span *ngIf="l.isFeatured" class="badge-featured">
+                <span *ngIf="isListingFeatured(l)" class="badge-featured">
                   ⭐ {{ i18n.translate('FEATURED', 'ልዩ') }}
                 </span>
                 <span class="badge" [ngClass]="{
@@ -726,5 +726,15 @@ export class ListingsBrowseComponent implements OnInit {
       next: (thread) => this.router.navigate(['/messages'], { queryParams: { threadId: thread.id } }),
       error: () => this.router.navigate(['/messages'])
     });
+  }
+
+  isListingFeatured(l: any): boolean {
+    if (!l) return false;
+    const isFeat = !!(l.isFeatured || l.featured);
+    if (!isFeat) return false;
+    if (l.featuredUntil) {
+      return new Date(l.featuredUntil).getTime() > Date.now();
+    }
+    return true;
   }
 }

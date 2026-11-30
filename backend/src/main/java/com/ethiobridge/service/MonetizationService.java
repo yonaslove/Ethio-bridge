@@ -96,7 +96,7 @@ public class MonetizationService {
         return paymentService.verifyChapaPayment(txRef);
     }
 
-    public Map<String, Object> promoteListingToFeatured(UUID seekerUserId, UUID listingId, String paymentMethod) {
+    public Map<String, Object> promoteListingToFeatured(UUID seekerUserId, UUID listingId, String paymentMethod, String clientBaseUrl) {
         Listing listing = listingRepository.findById(listingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing not found"));
 
@@ -105,46 +105,25 @@ public class MonetizationService {
         }
 
         BigDecimal price = new BigDecimal("500.00");
-        String refPrefix = paymentMethod.toUpperCase().contains("CHAPA") ? "CHP-FEAT-" :
-                paymentMethod.toUpperCase().contains("TELEBIRR") ? "TB-FEAT-" : "CBE-FEAT-";
-        String ref = refPrefix + System.currentTimeMillis();
+        String purpose = "FEATURED_LISTING:" + listingId;
+        String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod.toUpperCase() : "CHAPA";
 
-        PlatformRevenue revenue = new PlatformRevenue(
-                "FEATURED_LISTING",
-                listing.getId(),
-                seekerUserId,
-                price,
-                price, // 100% platform revenue
-                BigDecimal.ZERO,
-                paymentMethod.toUpperCase(),
-                ref,
-                "14-Day Featured Job Promotion for \"" + listing.getTitle() + "\""
-        );
-        revenueRepository.save(revenue);
+        Map<String, Object> checkout = paymentService.initializeCheckout(null, null, seekerUserId, price, purpose, method, clientBaseUrl);
+        Map<String, Object> resp = new HashMap<>(checkout);
+        resp.put("status", "PENDING_PAYMENT");
+        resp.put("listingId", listingId);
+        resp.put("price", price);
+        resp.put("paymentMethod", method);
+        resp.put("message", "Payment initiated. Please complete checkout on the secure gateway to feature your listing.");
+        return resp;
+    }
 
-        listing.setFeatured(true);
-        listing.setFeaturedUntil(OffsetDateTime.now().plusDays(14));
-        listingRepository.save(listing);
+    public Map<String, Object> promoteListingToFeatured(UUID seekerUserId, UUID listingId, String paymentMethod) {
+        return promoteListingToFeatured(seekerUserId, listingId, paymentMethod, null);
+    }
 
-        auditLogService.log(seekerUserId, "PROMOTE_LISTING", "Listing", listing.getId().toString(),
-                "Promoted to Featured for 14 days via " + paymentMethod + ". Ref: " + ref, null);
-
-        notificationService.sendNotification(
-                seekerUserId,
-                "Listing Promoted to ⭐ FEATURED",
-                "Your listing \"" + listing.getTitle() + "\" is now highlighted at the top of the marketplace for 14 days.",
-                "LISTING",
-                "/listings/" + listing.getId()
-        );
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("success", true);
-        result.put("listingId", listing.getId());
-        result.put("isFeatured", true);
-        result.put("featuredUntil", listing.getFeaturedUntil());
-        result.put("amountPaid", price);
-        result.put("referenceId", ref);
-        return result;
+    public Map<String, Object> verifyListingPromotion(UUID seekerUserId, String txRef) {
+        return paymentService.verifyChapaPayment(txRef);
     }
 
     public Map<String, Object> subscribeToPro(UUID providerUserId, String paymentMethod) {

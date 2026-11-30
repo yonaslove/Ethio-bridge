@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
@@ -43,11 +43,16 @@ import { Listing } from '../../models/models';
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let l of listings">
+            <tr *ngFor="let l of listings" [class.row-featured]="isListingFeatured(l)">
               <td>
-                <a [routerLink]="['/listings', l.id]" class="listing-link">
-                  <strong>{{ l.title }}</strong>
-                </a>
+                <div class="title-with-badge">
+                  <a [routerLink]="['/listings', l.id]" class="listing-link">
+                    <strong>{{ l.title }}</strong>
+                  </a>
+                  <span *ngIf="isListingFeatured(l)" class="badge-featured-mini" title="Featured at top of marketplace until {{ l.featuredUntil | date:'mediumDate' }}">
+                    ⭐ FEATURED
+                  </span>
+                </div>
               </td>
               <td>
                 <span class="badge" [ngClass]="{
@@ -75,8 +80,11 @@ import { Listing } from '../../models/models';
                   <a [routerLink]="['/listings', l.id, 'applications']" class="btn btn-secondary btn-sm">
                     Applications
                   </a>
+                  <span *ngIf="isListingFeatured(l)" class="badge-promoted-tag" title="Active until {{ l.featuredUntil | date:'mediumDate' }}">
+                    ⭐ Promoted (14 Days)
+                  </span>
                   <button
-                    *ngIf="l.status === 'OPEN' && !l.isFeatured"
+                    *ngIf="l.status === 'OPEN' && !isListingFeatured(l)"
                     (click)="promoteToFeatured(l)"
                     class="btn btn-sm btn-featured-promote"
                     title="Pin to top of marketplace for 14 days">
@@ -142,6 +150,10 @@ import { Listing } from '../../models/models';
                 <label class="method-pill" [class.selected]="selectedPaymentMethod === 'TELEBIRR'">
                   <input type="radio" [(ngModel)]="selectedPaymentMethod" value="TELEBIRR" />
                   <span>Telebirr</span>
+                </label>
+                <label class="method-pill" [class.selected]="selectedPaymentMethod === 'CBE_BIRR'">
+                  <input type="radio" [(ngModel)]="selectedPaymentMethod" value="CBE_BIRR" />
+                  <span>CBE Birr</span>
                 </label>
                 <label class="method-pill" [class.selected]="selectedPaymentMethod === 'CHAPA'">
                   <input type="radio" [(ngModel)]="selectedPaymentMethod" value="CHAPA" />
@@ -220,6 +232,40 @@ import { Listing } from '../../models/models';
       text-transform: uppercase;
       font-weight: 700;
       letter-spacing: 0.04em;
+    }
+    .row-featured {
+      background-color: #FFFDF5;
+    }
+    .title-with-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .badge-featured-mini {
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+      color: #FFFFFF;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 0.15rem 0.45rem;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      box-shadow: 0 1px 3px rgba(217, 119, 6, 0.3);
+    }
+    .badge-promoted-tag {
+      background: #FEF3C7;
+      color: #B45309;
+      border: 1px solid #FCD34D;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.3rem 0.55rem;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
     }
     .listing-link {
       color: var(--color-charcoal);
@@ -437,18 +483,57 @@ export class MyListingsComponent implements OnInit {
 
   // Professional In-App Modal State
   promoteModalListing: Listing | null = null;
-  selectedPaymentMethod: 'TELEBIRR' | 'CHAPA' = 'TELEBIRR';
+  selectedPaymentMethod: string = 'TELEBIRR';
   promoting = false;
 
   deleteListingId: string | null = null;
 
   constructor(
     private apiService: ApiService,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private route: ActivatedRoute,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
     this.fetchMyListings();
+
+    // Check for return from payment gateway (Chapa / Sandbox testmode)
+    this.route.queryParams.subscribe(params => {
+      const isPromoted = params['chapa_promoted'] || params['amp;chapa_promoted'];
+      const rawTxRef = params['tx_ref'] || params['amp;tx_ref'];
+
+      if (isPromoted && rawTxRef) {
+        this.toastService.info('Verifying listing promotion payment with gateway...', 'Payment Verification');
+        this.apiService.verifyListingPromotion(rawTxRef).subscribe({
+          next: (res) => {
+            if (res && (res.status === 'SUCCESS' || res.isFeatured)) {
+              this.toastService.success(
+                '🎉 Payment verified! Your listing is now ⭐ FEATURED at the top of the marketplace for 14 days!',
+                'Promotion Activated'
+              );
+              this.fetchMyListings();
+              this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+            } else {
+              this.toastService.error('Payment was not completed or failed. Promotion was not activated.', 'Payment Incomplete');
+            }
+          },
+          error: () => {
+            this.toastService.error('Failed to verify payment with gateway.', 'Verification Error');
+          }
+        });
+      }
+    });
+  }
+
+  isListingFeatured(l: Listing): boolean {
+    if (!l) return false;
+    const isFeat = !!(l.isFeatured || (l as any).featured);
+    if (!isFeat) return false;
+    if (l.featuredUntil) {
+      return new Date(l.featuredUntil).getTime() > Date.now();
+    }
+    return true;
   }
 
   fetchMyListings(): void {
@@ -516,19 +601,22 @@ export class MyListingsComponent implements OnInit {
     const listing = this.promoteModalListing;
     this.promoting = true;
 
+    // Initiates standard payment process with Chapa / testmode gateway
     this.apiService.promoteListingToFeatured(listing.id, this.selectedPaymentMethod).subscribe({
-      next: () => {
+      next: (res: any) => {
         this.promoting = false;
-        listing.isFeatured = true;
-        this.closePromoteModal();
-        this.toastService.success(
-          `"${listing.title}" is now ⭐ FEATURED at the top of the marketplace!`,
-          'Promotion Activated'
-        );
+        const targetUrl = res?.checkoutUrl || res?.checkout_url;
+        if (targetUrl) {
+          this.closePromoteModal();
+          this.toastService.info('Redirecting to secure Ethiopian payment portal (Chapa / Telebirr / CBE)...', 'Payment Gateway');
+          window.location.href = targetUrl;
+        } else {
+          this.toastService.error('Could not generate checkout portal link. Please try again.');
+        }
       },
       error: (err) => {
         this.promoting = false;
-        this.toastService.error(err.error?.message || 'Promotion failed. Please check your balance or try again.');
+        this.toastService.error(err.error?.message || 'Promotion payment initiation failed. Please try again.');
       }
     });
   }

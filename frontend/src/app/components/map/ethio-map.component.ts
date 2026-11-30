@@ -1,8 +1,7 @@
 import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, ElementRef, ViewChild, AfterViewInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-
-declare const L: any;
+import * as L from 'leaflet';
 
 export interface MapMarkerItem {
   id?: string | number;
@@ -386,16 +385,18 @@ export class EthioMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   };
 
   ngAfterViewInit(): void {
-    this.ensureLeafletLoaded().then(() => {
-      this.initMap();
-      if (this.selectedLat && this.selectedLng) {
-        this.selectedCoords = { lat: this.selectedLat, lng: this.selectedLng };
-        this.updateUserPin(this.selectedLat, this.selectedLng);
-      }
-      if (this.trackAddress) {
-        this.triggerAddressGeocode(this.trackAddress);
-      }
-    });
+    if (typeof window !== 'undefined') {
+      (window as any).L = L;
+    }
+    this.initMap();
+    if (this.selectedLat && this.selectedLng) {
+      this.selectedCoords = { lat: this.selectedLat, lng: this.selectedLng };
+      this.updateUserPin(this.selectedLat, this.selectedLng);
+    }
+    if (this.trackAddress) {
+      this.triggerAddressGeocode(this.trackAddress);
+    }
+    this.triggerInvalidateSize();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -482,7 +483,7 @@ export class EthioMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     const container = this.mapContainer.nativeElement;
     if (!container) return;
 
-    const L_GLOBAL = (window as any).L;
+    const L_GLOBAL = (window as any).L || L;
     if (!L_GLOBAL) {
       if (this.retryCount < 12) {
         this.retryCount++;
@@ -569,7 +570,7 @@ export class EthioMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   private applyTileLayer(): void {
-    const L_GLOBAL = (window as any).L;
+    const L_GLOBAL = (window as any).L || L;
     if (!this.map || !L_GLOBAL) return;
 
     if (this.currentTileLayer) {
@@ -678,7 +679,7 @@ export class EthioMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   updateUserPin(lat: number, lng: number, emit: boolean = false): void {
-    const L_GLOBAL = (window as any).L;
+    const L_GLOBAL = (window as any).L || L;
     if (!this.map || !L_GLOBAL) return;
 
     if (this.selectedMarker) {
@@ -743,7 +744,7 @@ export class EthioMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   private renderMarkers(): void {
-    const L_GLOBAL = (window as any).L;
+    const L_GLOBAL = (window as any).L || L;
     if (!this.map || !this.markerLayerGroup || !L_GLOBAL) return;
 
     this.markerLayerGroup.clearLayers();

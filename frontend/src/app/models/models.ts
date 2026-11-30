@@ -117,6 +117,7 @@ export interface Listing {
   status: ListingStatus;
   skills: ListingSkill[];
   isFeatured?: boolean;
+  featured?: boolean;
   featuredUntil?: string;
   publishedAt?: string;
   createdAt: string;
@@ -410,12 +411,17 @@ export interface ConnectsTopupResponse {
 }
 
 export interface FeatureListingResponse {
-  success: boolean;
-  listingId: string;
-  isFeatured: boolean;
-  featuredUntil: string;
-  amountPaid: number;
-  referenceId: string;
+  success?: boolean;
+  status?: string;
+  checkoutUrl?: string;
+  checkout_url?: string;
+  listingId?: string;
+  isFeatured?: boolean;
+  featured?: boolean;
+  featuredUntil?: string;
+  amountPaid?: number;
+  referenceId?: string;
+  txRef?: string;
 }
 
 export interface ProSubscriptionResponse {

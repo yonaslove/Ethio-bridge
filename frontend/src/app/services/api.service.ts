@@ -511,7 +511,12 @@ export class ApiService {
   }
 
   promoteListingToFeatured(listingId: string, paymentMethod: string = 'TELEBIRR'): Observable<FeatureListingResponse> {
-    return this.http.post<FeatureListingResponse>(`${this.baseUrl}/monetization/listings/${listingId}/feature`, { paymentMethod }, { headers: this.getHeaders() });
+    const clientUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    return this.http.post<FeatureListingResponse>(`${this.baseUrl}/monetization/listings/${listingId}/feature`, { paymentMethod, clientUrl }, { headers: this.getHeaders() });
+  }
+
+  verifyListingPromotion(txRef: string): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/monetization/listings/promote/verify/${txRef}`, { headers: this.getHeaders() });
   }
 
   subscribeToPro(paymentMethod: string = 'TELEBIRR'): Observable<any> {

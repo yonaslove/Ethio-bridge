@@ -76,7 +76,10 @@ public class ListingController {
         }
         Sort.Direction dir = sortParts.length > 1 && sortParts[1].equalsIgnoreCase("asc") ? Sort.Direction.ASC : Sort.Direction.DESC;
 
-        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(dir, prop));
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(
+                Sort.Order.desc("isFeatured"),
+                new Sort.Order(dir, prop)
+        ));
         return listingService.browseListings(type, status, categoryId, locationId, q, pageRequest);
     }
 

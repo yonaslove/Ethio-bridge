@@ -188,15 +188,21 @@ public class ListingService {
         return toListingDto(listing);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<ListingDto> getMyListings(UUID ownerUserId) {
+        try {
+            listingRepository.expireOldFeaturedListings(OffsetDateTime.now());
+        } catch (Exception ignored) {}
         return listingRepository.findByOwnerUserIdOrderByCreatedAtDesc(ownerUserId).stream()
                 .map(this::toListingDto)
                 .toList();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public PagedResponse<ListingDto> browseListings(ListingType type, ListingStatus status, Long categoryId, Long locationId, String q, Pageable pageable) {
+        try {
+            listingRepository.expireOldFeaturedListings(OffsetDateTime.now());
+        } catch (Exception ignored) {}
         Specification<Listing> spec = (root, query, cb) -> {
             var predicates = new ArrayList<jakarta.persistence.criteria.Predicate>();
 
@@ -252,7 +258,12 @@ public class ListingService {
         dto.setAvailabilityRequired(l.getAvailabilityRequired());
         dto.setSeniority(l.getSeniority());
         dto.setStatus(l.getStatus());
-        dto.setFeatured(l.isFeatured());
+
+        boolean featured = l.isFeatured();
+        if (featured && l.getFeaturedUntil() != null && l.getFeaturedUntil().isBefore(OffsetDateTime.now())) {
+            featured = false;
+        }
+        dto.setFeatured(featured);
         dto.setFeaturedUntil(l.getFeaturedUntil());
         dto.setPublishedAt(l.getPublishedAt());
         dto.setCreatedAt(l.getCreatedAt());
