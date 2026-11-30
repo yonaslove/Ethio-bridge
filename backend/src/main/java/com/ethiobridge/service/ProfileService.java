@@ -222,6 +222,9 @@ public class ProfileService {
         StringBuilder sb = new StringBuilder();
         if (profile.getHeadline() != null) sb.append(profile.getHeadline()).append(". ");
         if (profile.getBio() != null) sb.append(profile.getBio()).append(". ");
+        if (profile.getEducation() != null && !profile.getEducation().isBlank()) {
+            sb.append("Education: ").append(profile.getEducation()).append(". ");
+        }
         if (profile.getSkills() != null && !profile.getSkills().isEmpty()) {
             sb.append("Skills: ");
             String skillsStr = profile.getSkills().stream()

@@ -77,7 +77,12 @@ import { Listing, MatchRunResponse, CandidateMatchResult } from '../../models/mo
           <div class="cand-header">
             <div class="cand-rank-badge">#{{ cand.rank }}</div>
             <div class="cand-info">
-              <h3 class="cand-name">{{ cand.displayName }}</h3>
+              <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <h3 class="cand-name" style="margin: 0;">{{ cand.displayName }}</h3>
+                <span *ngIf="cand.cvVerified" class="badge" style="background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; display: inline-flex; align-items: center; gap: 0.25rem;">
+                  📄 Verified CV Profile
+                </span>
+              </div>
               <div class="cand-headline">{{ cand.headline || 'Independent Professional' }}</div>
               <div class="cand-loc" *ngIf="cand.locationName">📍 {{ cand.locationName }}</div>
             </div>

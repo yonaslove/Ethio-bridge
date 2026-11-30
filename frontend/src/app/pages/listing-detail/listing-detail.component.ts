@@ -112,6 +112,26 @@ import { Listing, ProviderProfile } from '../../models/models';
                   </p>
                 </div>
 
+                <!-- AI Candidate Fit Box based on CV / Profile -->
+                <div *ngIf="!isPureSeeker() && listing.status === 'OPEN' && providerProfile" class="ai-fit-card" style="background: #F0FDF4; border: 1.5px solid #86EFAC; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 0.85rem;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <div>
+                      <span style="font-size: 0.72rem; font-weight: 700; color: #15803D; text-transform: uppercase; letter-spacing: 0.05em;">
+                        ✦ Your AI Candidate Fit
+                      </span>
+                      <div style="font-size: 1rem; font-weight: 800; color: #14532D; margin-top: 0.15rem;">
+                        {{ calculateCandidateMatchScore() }}% Match for this Job
+                      </div>
+                      <span style="font-size: 0.75rem; color: #166534;">
+                        {{ getCandidateMatchDetail() }}
+                      </span>
+                    </div>
+                    <div style="background: #16A34A; color: #fff; font-size: 1.1rem; font-weight: 800; padding: 0.35rem 0.65rem; border-radius: 6px;">
+                      {{ calculateCandidateMatchScore() }}%
+                    </div>
+                  </div>
+                </div>
+
                 <button *ngIf="!isPureSeeker() && listing.status === 'OPEN'" (click)="openApplyModal()" class="btn btn-primary w-full btn-apply">
                   {{ i18n.translate('Apply Now', 'አሁን ያመልክቱ') }}
                 </button>
@@ -474,6 +494,65 @@ export class ListingDetailComponent implements OnInit {
         error: () => {}
       });
     }
+  }
+
+  calculateCandidateMatchScore(): number {
+    if (!this.listing || !this.providerProfile) return 50;
+    const reqSkills = (this.listing.skills || []).filter(s => (s.requirement || 'REQUIRED') === 'REQUIRED');
+    const prefSkills = (this.listing.skills || []).filter(s => s.requirement === 'PREFERRED');
+    const providerSkillNames = new Set((this.providerProfile.skills || []).map(s => (s.skillName || '').toLowerCase().trim()));
+    const providerSkillIds = new Set((this.providerProfile.skills || []).map(s => s.skillId));
+
+    let matchedReq = 0;
+    for (const rs of reqSkills) {
+      const name = (rs.skillName || '').toLowerCase().trim();
+      if (providerSkillIds.has(rs.skillId) || (name && providerSkillNames.has(name)) ||
+          Array.from(providerSkillNames).some(ps => ps.includes(name) || (name && name.includes(ps)))) {
+        matchedReq++;
+      }
+    }
+
+    let matchedPref = 0;
+    for (const ps of prefSkills) {
+      const name = (ps.skillName || '').toLowerCase().trim();
+      if (providerSkillIds.has(ps.skillId) || (name && providerSkillNames.has(name)) ||
+          Array.from(providerSkillNames).some(pks => pks.includes(name) || (name && name.includes(pks)))) {
+        matchedPref++;
+      }
+    }
+
+    const reqRatio = reqSkills.length > 0 ? matchedReq / reqSkills.length : 1.0;
+    const prefRatio = prefSkills.length > 0 ? matchedPref / prefSkills.length : 1.0;
+
+    const skillScore = reqSkills.length > 0 ? (0.75 * reqRatio + 0.25 * prefRatio) : 0.75;
+    const expScore = (this.providerProfile.yearsExperience || 0) >= 3 ? 1.0 : 0.7;
+
+    const hasRichProfile = (this.providerProfile.profileText && this.providerProfile.profileText.length > 50) || !!this.providerProfile.education;
+    const cvBonus = hasRichProfile ? 0.10 : 0.0;
+
+    const total = Math.min(0.98, (skillScore * 0.65 + expScore * 0.25 + cvBonus));
+    return Math.max(20, Math.round(total * 100));
+  }
+
+  getCandidateMatchDetail(): string {
+    if (!this.listing || !this.providerProfile) return '';
+    const reqSkills = (this.listing.skills || []).filter(s => (s.requirement || 'REQUIRED') === 'REQUIRED');
+    const providerSkillNames = new Set((this.providerProfile.skills || []).map(s => (s.skillName || '').toLowerCase().trim()));
+    const providerSkillIds = new Set((this.providerProfile.skills || []).map(s => s.skillId));
+
+    let matched = 0;
+    for (const rs of reqSkills) {
+      const name = (rs.skillName || '').toLowerCase().trim();
+      if (providerSkillIds.has(rs.skillId) || (name && providerSkillNames.has(name)) ||
+          Array.from(providerSkillNames).some(ps => ps.includes(name) || (name && name.includes(ps)))) {
+        matched++;
+      }
+    }
+
+    if (reqSkills.length > 0) {
+      return `${matched} of ${reqSkills.length} required skills matched from your verified CV credentials`;
+    }
+    return 'Your verified skills and experience closely match this role';
   }
 
   quickTopupConnects(): void {

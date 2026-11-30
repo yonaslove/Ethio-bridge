@@ -162,6 +162,7 @@ export interface CandidateMatchResult {
   bio?: string;
   locationName?: string;
   explanation: Explanation;
+  cvVerified?: boolean;
 }
 
 export interface MatchRunResponse {

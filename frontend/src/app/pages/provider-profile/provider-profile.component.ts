@@ -1464,10 +1464,36 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (this.cvParsedResult.yearsExperience && !this.profile.yearsExperience) {
+    // 1. Update Years of Experience
+    if (this.cvParsedResult.yearsExperience) {
       this.profile.yearsExperience = this.cvParsedResult.yearsExperience;
     }
 
+    // 2. Update Education from CV
+    if (this.cvParsedResult.education && this.cvParsedResult.education.length > 0) {
+      this.profile.education = this.cvParsedResult.education.join(', ');
+    }
+
+    // 3. Update Headline from Category
+    if (this.cvParsedResult.category && (!this.profile.headline || this.profile.headline === 'Independent Professional')) {
+      this.profile.headline = this.cvParsedResult.category + ' Specialist';
+    }
+
+    // 4. Update Bio with AI Professional Summary
+    if (this.cvParsedResult.summary) {
+      if (!this.profile.bio || this.profile.bio.length < 20) {
+        this.profile.bio = this.cvParsedResult.summary;
+      } else if (!this.profile.bio.includes(this.cvParsedResult.summary)) {
+        this.profile.bio = this.cvParsedResult.summary + ' ' + this.profile.bio;
+      }
+    }
+
+    // 5. Update Category Focus
+    if (this.cvParsedResult.category && (!this.profile.categoryFocus || this.profile.categoryFocus === 'ANY')) {
+      this.profile.categoryFocus = this.cvParsedResult.category;
+    }
+
+    // 6. Apply detected catalog skills
     if (this.cvParsedResult.skills && this.cvParsedResult.skills.length > 0) {
       if (!this.profile.skills) this.profile.skills = [];
       const existingSkillIds = new Set(this.profile.skills.map(s => s.skillId));
@@ -1485,8 +1511,11 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
           existingSkillIds.add(sk.skillId);
         }
       }
-      this.toastService.info('Applied verified skills to profile draft. Click Save Profile to persist.', 'Profile Updated');
     }
+
+    // 7. Auto-save profile so the backend AI matching engine immediately reflects the verified CV
+    this.saveProfile();
+    this.toastService.success('Applied and saved verified CV! Your profile is now boosted for AI Candidate Matching.', 'AI Candidate Match Boosted');
   }
 
   addSkill(): void {

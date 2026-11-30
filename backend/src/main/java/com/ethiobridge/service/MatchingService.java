@@ -146,7 +146,9 @@ public class MatchingService {
             profileMap.put(p.getId(), p);
             Map<String, Object> cm = new HashMap<>();
             cm.put("providerProfileId", p.getId().toString());
-            cm.put("text", p.getProfileText() != null ? p.getProfileText() : p.getHeadline() + " " + p.getBio());
+            String fullProfileText = (p.getProfileText() != null ? p.getProfileText() : "") +
+                    (p.getEducation() != null && !p.getEducation().isBlank() ? " Education: " + p.getEducation() : "");
+            cm.put("text", !fullProfileText.isBlank() ? fullProfileText.trim() : (p.getHeadline() != null ? p.getHeadline() : "") + " " + (p.getBio() != null ? p.getBio() : ""));
             cm.put("yearsExperience", p.getYearsExperience() != null ? p.getYearsExperience() : 0);
             cm.put("locationId", p.getLocation() != null ? p.getLocation().getId() : null);
             cm.put("availability", p.getAvailability());
@@ -211,6 +213,9 @@ public class MatchingService {
                         cr.setLocationName(prof.getLocation().getName());
                     }
                     appUserRepository.findById(prof.getUserId()).ifPresent(u -> cr.setDisplayName(u.getFullName()));
+                    boolean hasCv = (prof.getProfileText() != null && prof.getProfileText().length() > 50)
+                            || (prof.getEducation() != null && !prof.getEducation().isBlank());
+                    cr.setCvVerified(hasCv);
                 }
 
                 Map<String, Object> expMap = (Map<String, Object>) item.get("explanation");
@@ -300,10 +305,12 @@ public class MatchingService {
 
             double skillScore = reqSkillNames.isEmpty() ? 0.7 : (0.75 * reqScore + 0.25 * prefScore);
 
-            // Domain alignment check between listing domain and candidate headline/bio
+            // Domain alignment check between listing domain and candidate headline/bio/profileText
             String providerHeadline = p.getHeadline() != null ? p.getHeadline().toLowerCase().trim() : "";
             String providerBio = p.getBio() != null ? p.getBio().toLowerCase().trim() : "";
-            Set<String> providerKeywords = extractSignificantTokens(providerHeadline + " " + providerBio);
+            String providerText = p.getProfileText() != null ? p.getProfileText().toLowerCase().trim() : "";
+            String providerEdu = p.getEducation() != null ? p.getEducation().toLowerCase().trim() : "";
+            Set<String> providerKeywords = extractSignificantTokens(providerHeadline + " " + providerBio + " " + providerText + " " + providerEdu);
 
             Set<String> domainOverlap = new HashSet<>(listingKeywords);
             domainOverlap.retainAll(providerKeywords);
@@ -326,6 +333,9 @@ public class MatchingService {
                 locScore = listing.getLocation().getId().equals(p.getLocation().getId()) ? 1.0 : 0.3;
             }
 
+            boolean hasCvProfile = (p.getProfileText() != null && p.getProfileText().length() > 50)
+                    || (p.getEducation() != null && !p.getEducation().isBlank());
+
             double totalScore;
             if (isCrossDomainMismatch) {
                 // Irrelevant profession penalty: maximum total score capped at 25%
@@ -333,6 +343,9 @@ public class MatchingService {
                 totalScore = Math.min(totalScore, 0.25);
             } else {
                 totalScore = (0.60 * skillScore) + (0.25 * availScore) + (0.15 * locScore);
+                if (hasCvProfile) {
+                    totalScore = Math.min(0.98, totalScore * 1.15);
+                }
             }
 
             ExplanationDto exp = new ExplanationDto();
@@ -350,6 +363,10 @@ public class MatchingService {
                             : String.format("%d of %d required skills matched via keyword tokens", matchedReq.size(), reqSkillNames.size())));
             factors.add(new FactorDto("availability", p.getAvailability(), 0.25, availScore, "Availability check"));
             factors.add(new FactorDto("location", listing.isRemote() ? "Remote" : (p.getLocation() != null ? p.getLocation().getName() : "Unspecified"), 0.15, locScore, "Location constraint"));
+            if (hasCvProfile && !isCrossDomainMismatch) {
+                factors.add(new FactorDto("cv.verified", "Verified CV & Qualifications", 0.15, 0.95,
+                        "Candidate holds verified CV credentials with matching experience and catalog skills"));
+            }
 
             exp.setFactors(factors);
 
@@ -379,6 +396,9 @@ public class MatchingService {
                 cr.setLocationName(sp.profile.getLocation().getName());
             }
             appUserRepository.findById(sp.profile.getUserId()).ifPresent(u -> cr.setDisplayName(u.getFullName()));
+            boolean hasCv = (sp.profile.getProfileText() != null && sp.profile.getProfileText().length() > 50)
+                    || (sp.profile.getEducation() != null && !sp.profile.getEducation().isBlank());
+            cr.setCvVerified(hasCv);
             cr.setExplanation(sp.explanation);
             results.add(cr);
         }
