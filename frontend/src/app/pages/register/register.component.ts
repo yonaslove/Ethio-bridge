@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { ApiService } from '../../services/api.service';
@@ -27,8 +27,14 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
 
         <form (ngSubmit)="onSubmit()" class="register-form" autocomplete="off" novalidate>
           <!-- Step 1: Responsibility & Role Selection -->
-          <div class="role-selection-section">
-            <label class="section-label">{{ i18n.translate('1. Choose Your Primary Responsibility', '1. ዋና ኃላፊነትዎን ይምረጡ') }}</label>
+          <div class="role-selection-section" id="role-selection-section">
+            <div class="section-label-header">
+              <label class="section-label">{{ i18n.translate('1. Choose Your Primary Responsibility', '1. ዋና ኃላፊነትዎን ይምረጡ') }}</label>
+              <div *ngIf="preselectedSource" class="preselected-indicator">
+                <span class="indicator-dot"></span>
+                <span>{{ preselectedSource === 'SEEKER' ? i18n.translate('✓ Client & Employer Mode Selected', '✓ የአሰሪ / ደንበኛ ምርጫ ተመርጧል') : i18n.translate('✓ Provider & Freelancer Mode Selected', '✓ የባለሙያ / ፍሪላንሰር ምርጫ ተመርጧል') }}</span>
+              </div>
+            </div>
             <div class="role-cards-grid">
               <!-- Provider Card -->
               <div
@@ -545,6 +551,37 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
       font-size: 0.85rem;
       color: var(--color-slate);
       margin-top: 0.2rem;
+    }
+    .section-label-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+    .preselected-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #ECFDF5;
+      color: #065F46;
+      border: 1px solid #A7F3D0;
+      padding: 0.3rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      animation: pulseGlow 1.5s ease-in-out infinite alternate;
+    }
+    .indicator-dot {
+      width: 8px;
+      height: 8px;
+      background: #10B981;
+      border-radius: 50%;
+    }
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 0 rgba(16, 185, 129, 0.2); }
+      to { box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
     }
     .role-cards-grid {
       display: grid;
@@ -1090,15 +1127,31 @@ export class RegisterComponent implements OnInit {
 
   loading = false;
   errorMessage = '';
+  preselectedSource: string = '';
 
   constructor(
     private authService: AuthService,
     private apiService: ApiService,
     private router: Router,
+    private route: ActivatedRoute,
     public i18n: I18nService
   ) {}
 
   ngOnInit(): void {
+    this.route.queryParams.subscribe(params => {
+      const roleParam = (params['role'] || '').toUpperCase();
+      if (roleParam === 'SEEKER' || roleParam === 'CLIENT' || roleParam === 'EMPLOYER') {
+        this.selectedRole = 'SEEKER';
+        this.preselectedSource = 'SEEKER';
+      } else if (roleParam === 'PROVIDER' || roleParam === 'FREELANCER') {
+        this.selectedRole = 'PROVIDER';
+        this.preselectedSource = 'PROVIDER';
+      } else if (roleParam === 'DUAL') {
+        this.selectedRole = 'DUAL';
+        this.preselectedSource = 'DUAL';
+      }
+    });
+
     this.apiService.getLocations().subscribe({
       next: (locs) => this.locations = locs,
       error: () => {}
