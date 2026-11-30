@@ -154,14 +154,84 @@ import { ProviderProfile, Location, Skill, ProviderSkill } from '../../models/mo
               </label>
             </div>
             <div *ngIf="cvParsedResult" style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border); font-size: 0.85rem;">
-              <div style="margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
-                <div>
-                  <span style="color: #059669; font-weight: 700;">✓ Successfully scanned document!</span>
-                  <span style="color: #64748B;"> Review the extracted fields below before confirming changes to your profile.</span>
+              
+              <!-- Rejection Banner (Candidate Name Mismatch or Verification Failed) -->
+              <div *ngIf="!cvParsedResult.isValid" style="background: #FEF2F2; border: 1.5px solid #F87171; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; color: #991B1B;">
+                <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                  <span style="font-size: 1.4rem; line-height: 1; color: #DC2626;">✕</span>
+                  <div style="flex: 1;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 0.25rem;">
+                      <strong style="font-size: 0.95rem; color: #B91C1C;">
+                        CV Verification Failed: Candidate Name Mismatch
+                      </strong>
+                      <span class="badge" style="background: #DC2626; color: #fff; font-size: 0.72rem; padding: 0.2rem 0.5rem; border-radius: 4px;">
+                        REJECTED
+                      </span>
+                    </div>
+                    <p style="margin: 0 0 0.5rem 0; font-size: 0.82rem; color: #7F1D1D; line-height: 1.4;">
+                      {{ cvParsedResult.failureReason || 'Candidate name on this document does not match your registered profile name. EthioBridge requires that uploaded credentials strictly belong to the account holder.' }}
+                    </p>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; font-size: 0.8rem; background: #FFF5F5; padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px dashed #FCA5A5;">
+                      <div>
+                        <span style="color: #64748B;">Registered User:</span>
+                        <strong style="color: #1E293B; margin-left: 0.25rem;">{{ cvParsedResult.registeredName || profile?.fullName || 'Current User' }}</strong>
+                      </div>
+                      <div style="color: #CBD5E1;">|</div>
+                      <div>
+                        <span style="color: #64748B;">CV Candidate Name:</span>
+                        <strong style="color: #DC2626; margin-left: 0.25rem;">{{ cvParsedResult.detectedCandidateName || 'Unspecified / Missing' }}</strong>
+                      </div>
+                      <div *ngIf="cvParsedResult.nameMatchScore !== undefined" style="color: #CBD5E1;">|</div>
+                      <div *ngIf="cvParsedResult.nameMatchScore !== undefined">
+                        <span style="color: #64748B;">Patronymic Similarity:</span>
+                        <strong style="color: #DC2626; margin-left: 0.25rem;">{{ cvParsedResult.nameMatchScore * 100 | number:'1.0-0' }}%</strong>
+                        <span style="font-size: 0.7rem; color: #94A3B8;"> (70% required)</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <span *ngIf="cvParsedResult.source === 'NLP_RESUME_AI'" class="badge badge-job" style="font-size: 0.75rem;">
-                  🧠 Neural NLP Scanner Verified
-                </span>
+              </div>
+
+              <!-- Success Banner (When identity & multi-criteria validation passes) -->
+              <div *ngIf="cvParsedResult.isValid" style="background: #ECFDF5; border: 1.5px solid #10B981; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1rem; color: #065F46;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+                  <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <span style="font-size: 1.3rem; color: #059669;">✓</span>
+                    <div>
+                      <strong style="font-size: 0.92rem; display: block; color: #065F46;">Successfully verified and scanned your CV!</strong>
+                      <span style="font-size: 0.8rem; color: #047857;">
+                        Candidate name <strong>{{ cvParsedResult.detectedCandidateName }}</strong> matches your registered account. All validation criteria passed.
+                      </span>
+                    </div>
+                  </div>
+                  <span *ngIf="cvParsedResult.source === 'NLP_RESUME_AI'" class="badge badge-job" style="font-size: 0.75rem; background: #059669; color: #fff;">
+                    🧠 Neural NLP Scanner Verified
+                  </span>
+                </div>
+              </div>
+
+              <!-- Multi-Criteria Audit Checklist -->
+              <div *ngIf="cvParsedResult.validationChecks && cvParsedResult.validationChecks.length > 0" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.85rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; border-bottom: 1px solid #E2E8F0; padding-bottom: 0.35rem;">
+                  <span style="font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; letter-spacing: 0.04em;">
+                    📋 AI Document & Identity Audit Checklist
+                  </span>
+                  <span [style.color]="cvParsedResult.isValid ? '#059669' : '#DC2626'" style="font-weight: 700; font-size: 0.75rem;">
+                    {{ cvParsedResult.isValid ? '✓ ALL CRITERIA VERIFIED' : '✕ VERIFICATION REJECTED' }}
+                  </span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                  <div *ngFor="let check of cvParsedResult.validationChecks" style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.78rem;">
+                    <span *ngIf="check.status === 'PASS'" style="color: #059669; font-weight: 700; min-width: 45px;">[PASS]</span>
+                    <span *ngIf="check.status === 'FAIL'" style="color: #DC2626; font-weight: 700; min-width: 45px;">[FAIL]</span>
+                    <span *ngIf="check.status === 'WARN'" style="color: #D97706; font-weight: 700; min-width: 45px;">[WARN]</span>
+                    <span *ngIf="check.status === 'INFO'" style="color: #64748B; font-weight: 700; min-width: 45px;">[INFO]</span>
+                    <div style="flex: 1;">
+                      <strong style="color: #1E293B;">{{ check.name }}:</strong>
+                      <span style="color: #475569; margin-left: 0.25rem;">{{ check.detail }}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <!-- AI Match Score & Summary if provided by model -->
@@ -203,10 +273,18 @@ import { ProviderProfile, Location, Skill, ProviderSkill } from '../../models/mo
                 </div>
               </div>
 
-              <div style="display: flex; gap: 0.5rem; align-items: center;">
-                <button type="button" (click)="applyCvDetectedData()" class="btn btn-primary btn-xs">
+              <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 0.5rem;">
+                <button type="button" 
+                        (click)="applyCvDetectedData()" 
+                        class="btn btn-primary btn-xs"
+                        [disabled]="!cvParsedResult.isValid"
+                        [title]="cvParsedResult.isValid ? 'Apply skills to profile draft' : 'Disabled: Candidate name mismatch. Cannot apply third-party CV data.'">
                   ✓ Confirm & Apply Skills to Profile
                 </button>
+                <label *ngIf="!cvParsedResult.isValid" class="btn btn-secondary btn-xs" style="cursor: pointer; margin: 0;">
+                  ↻ Re-Upload My Own CV
+                  <input type="file" (change)="onCvFileSelected($event)" accept=".pdf,.docx,.txt" style="display: none;" [disabled]="parsingCv" />
+                </label>
                 <button type="button" (click)="cvParsedResult = null" class="btn btn-outline btn-xs">
                   Discard
                 </button>
@@ -1365,17 +1443,26 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.parsingCv = false;
         this.cvParsedResult = res;
-        this.toastService.success(`Scanned CV! Found ${res.skills?.length || 0} skills matching platform catalog.`, 'CV Parsed');
+        if (res.isValid) {
+          this.toastService.success(`Scanned & Verified CV for ${res.detectedCandidateName || 'account holder'}! Found ${res.skills?.length || 0} skills.`, 'CV Verified');
+        } else {
+          this.toastService.error(res.failureReason || 'CV verification failed. Candidate name does not match registered profile.', 'Verification Failed');
+        }
       },
-      error: () => {
+      error: (err) => {
         this.parsingCv = false;
-        this.toastService.error('Failed to parse CV document.');
+        this.toastService.error(err?.error?.error || 'Failed to parse CV document.');
       }
     });
   }
 
   applyCvDetectedData(): void {
     if (!this.cvParsedResult || !this.profile) return;
+
+    if (!this.cvParsedResult.isValid) {
+      this.toastService.error(this.cvParsedResult.failureReason || 'Cannot apply unverified third-party CV data to your profile.', 'Action Blocked');
+      return;
+    }
 
     if (this.cvParsedResult.yearsExperience && !this.profile.yearsExperience) {
       this.profile.yearsExperience = this.cvParsedResult.yearsExperience;
@@ -1398,7 +1485,7 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
           existingSkillIds.add(sk.skillId);
         }
       }
-      this.toastService.info('Applied detected skills to profile draft. Click Save Profile to persist.', 'Profile Updated');
+      this.toastService.info('Applied verified skills to profile draft. Click Save Profile to persist.', 'Profile Updated');
     }
   }
 
