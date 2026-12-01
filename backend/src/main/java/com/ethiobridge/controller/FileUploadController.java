@@ -1,7 +1,12 @@
 package com.ethiobridge.controller;
 
 import com.ethiobridge.entity.AppUser;
+import com.ethiobridge.entity.StoredFile;
+import com.ethiobridge.repository.StoredFileRepository;
 import com.ethiobridge.service.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -50,13 +55,25 @@ public class FileUploadController {
             "application/msword"
     );
 
+    private static final Logger log = LoggerFactory.getLogger(FileUploadController.class);
     private final UserService userService;
     private final String signingSecret;
+    private final StoredFileRepository storedFileRepository;
+
+    private static final long MAX_DB_PERSIST_BYTES = 25 * 1024 * 1024; // Persist up to 25 MB files in PostgreSQL across container restarts
 
     public FileUploadController(UserService userService,
                                 @Value("${app.security.file-signing-secret:ethiobridge-kyc-storage-secret-key-2026-auth}") String signingSecret) {
+        this(userService, signingSecret, null);
+    }
+
+    @Autowired
+    public FileUploadController(UserService userService,
+                                @Value("${app.security.file-signing-secret:ethiobridge-kyc-storage-secret-key-2026-auth}") String signingSecret,
+                                @Autowired(required = false) StoredFileRepository storedFileRepository) {
         this.userService = userService;
         this.signingSecret = signingSecret;
+        this.storedFileRepository = storedFileRepository;
         try {
             Files.createDirectories(uploadDir);
         } catch (IOException e) {
@@ -121,6 +138,20 @@ public class FileUploadController {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid file path");
             }
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
+
+            if (storedFileRepository != null && file.getSize() <= MAX_DB_PERSIST_BYTES) {
+                try {
+                    StoredFile dbFile = new StoredFile();
+                    dbFile.setStoredFilename(storedFilename);
+                    dbFile.setOriginalName(originalName);
+                    dbFile.setContentType(contentType);
+                    dbFile.setFileSize(file.getSize());
+                    dbFile.setFileData(Files.readAllBytes(targetLocation));
+                    storedFileRepository.save(dbFile);
+                } catch (Exception dbEx) {
+                    log.warn("Could not persist file {} to PostgreSQL stored_files backup: {}", storedFilename, dbEx.getMessage());
+                }
+            }
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to store file");
         }
@@ -312,7 +343,21 @@ public class FileUploadController {
 
     private Path resolveAndVerifyPath(String filename) {
         Path filePath = uploadDir.resolve(filename).normalize();
-        if (!filePath.startsWith(uploadDir) || !Files.exists(filePath)) {
+        if (!filePath.startsWith(uploadDir)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found");
+        }
+        if (!Files.exists(filePath) && storedFileRepository != null) {
+            try {
+                Optional<StoredFile> dbFileOpt = storedFileRepository.findById(filename);
+                if (dbFileOpt.isPresent()) {
+                    Files.createDirectories(filePath.getParent());
+                    Files.write(filePath, dbFileOpt.get().getFileData());
+                }
+            } catch (Exception e) {
+                log.warn("Failed to restore file {} from PostgreSQL: {}", filename, e.getMessage());
+            }
+        }
+        if (!Files.exists(filePath)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found");
         }
         return filePath;

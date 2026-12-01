@@ -637,9 +637,14 @@ import { environment } from '../../../environments/environment';
       <div *ngIf="previewImageUrl" class="modal-backdrop" (click)="closeImagePreview()">
         <div class="image-lightbox-window" (click)="$event.stopPropagation()">
           <button (click)="closeImagePreview()" class="btn-close-lightbox">&times;</button>
-          <img [src]="previewImageUrl" alt="Deliverable Preview" class="lightbox-img" (contextmenu)="!previewImageCanDownload ? $event.preventDefault() : null" />
+          <img *ngIf="!previewImageAttachment?._unavailable" [src]="previewImageUrl" alt="Deliverable Preview" class="lightbox-img" (error)="onPreviewImageError()" (contextmenu)="!previewImageCanDownload ? $event.preventDefault() : null" />
+          <div *ngIf="previewImageAttachment?._unavailable" class="lightbox-unavailable-msg">
+            <span style="font-size: 2rem;">🖼️</span>
+            <strong>{{ i18n.translate('Image could not be loaded from server', 'ምስሉን ከሰርቨር ማምጣት አልተቻለም') }}</strong>
+            <small>{{ i18n.translate('This file was uploaded before persistent storage was enabled and was cleared during a server restart. Please ask the provider to re-upload it.', 'ይህ ፋይል ከሰርቨር ዳግም ማስጀመር በፊት የተሰቀለ ስለሆነ ጠፍቷል። እባክዎ ባለሙያው እንደገና እንዲጭነው ይጠይቁ።') }}</small>
+          </div>
           <div class="lightbox-toolbar">
-            <a *ngIf="previewImageCanDownload" [href]="previewImageUrl" target="_blank" class="btn btn-outline-cyan btn-sm">↗ {{ i18n.translate('Open Full Resolution in New Tab', 'በአዲስ ታብ ሙሉ ምስሉን ክፈት') }}</a>
+            <a *ngIf="previewImageCanDownload && !previewImageAttachment?._unavailable" [href]="previewImageUrl" target="_blank" class="btn btn-outline-cyan btn-sm">↗ {{ i18n.translate('Open Full Resolution in New Tab', 'በአዲስ ታብ ሙሉ ምስሉን ክፈት') }}</a>
             <span *ngIf="!previewImageCanDownload" class="escrow-review-pill">
               🔒 {{ i18n.translate('Preview Only — Approve & Release ✓ to download full file', 'ለእይታ ብቻ — ለማውረድ ክፍያውን ይልቀቁ ✓') }}
             </span>
@@ -663,12 +668,15 @@ import { environment } from '../../../environments/environment';
           <ng-container *ngFor="let att of deliv.attachments">
             <!-- Image -->
             <div *ngIf="att.category === 'IMAGE'" class="deliv-img-thumb-container">
-              <div class="deliv-img-thumb" (click)="openImagePreview(getDeliverableFileUrl(att), canDownloadDeliverables(contract, milestone))" (contextmenu)="!canDownloadDeliverables(contract, milestone) ? $event.preventDefault() : null">
-                <img [src]="getDeliverableFileUrl(att)" [alt]="att.name" loading="lazy" />
+              <div class="deliv-img-thumb" (click)="openImagePreview(att, canDownloadDeliverables(contract, milestone))" (contextmenu)="!canDownloadDeliverables(contract, milestone) ? $event.preventDefault() : null">
+                <img *ngIf="!att._unavailable" [src]="getDeliverableFileUrl(att)" [alt]="att.name" loading="lazy" (error)="onDeliverableMediaError(att)" />
+                <div *ngIf="att._unavailable" class="deliv-img-missing">
+                  ⚠️ {{ i18n.translate('Image unavailable (ask provider to re-upload)', 'ምስሉ አይገኝም — ባለሙያው እንደገና እንዲጭነው ይጠይቁ') }}
+                </div>
                 <span class="deliv-chip-name">🖼️ {{ att.name }}</span>
               </div>
               <div class="deliv-inline-actions">
-                <button type="button" (click)="openImagePreview(getDeliverableFileUrl(att), canDownloadDeliverables(contract, milestone))" class="btn btn-xs btn-view-doc">
+                <button type="button" (click)="openImagePreview(att, canDownloadDeliverables(contract, milestone))" class="btn btn-xs btn-view-doc">
                   👁️ {{ i18n.translate('View Image', 'ምስሉን እይ') }}
                 </button>
                 <a *ngIf="canDownloadDeliverables(contract, milestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-cyan">
@@ -691,7 +699,7 @@ import { environment } from '../../../environments/environment';
                   👁️ {{ i18n.translate('Watch Only Until Release', 'እስኪለቀቅ ድረስ ለእይታ ብቻ') }}
                 </span>
               </div>
-              <video controls controlsList="nodownload" disablePictureInPicture (contextmenu)="!canDownloadDeliverables(contract, milestone) ? $event.preventDefault() : null" preload="metadata" class="deliv-video-player" [src]="getDeliverableFileUrl(att)"></video>
+              <video controls controlsList="nodownload" disablePictureInPicture (error)="onDeliverableMediaError(att)" (contextmenu)="!canDownloadDeliverables(contract, milestone) ? $event.preventDefault() : null" preload="metadata" class="deliv-video-player" [src]="getDeliverableFileUrl(att)"></video>
             </div>
 
             <!-- Audio / Voice -->
@@ -705,7 +713,7 @@ import { environment } from '../../../environments/environment';
                   👂 {{ i18n.translate('Listen Only Until Release', 'እስኪለቀቅ ድረስ ለማዳመጥ ብቻ') }}
                 </span>
               </div>
-              <audio controls controlsList="nodownload" (contextmenu)="!canDownloadDeliverables(contract, milestone) ? $event.preventDefault() : null" class="deliv-audio-player" [src]="getDeliverableFileUrl(att)"></audio>
+              <audio controls controlsList="nodownload" (error)="onDeliverableMediaError(att)" (contextmenu)="!canDownloadDeliverables(contract, milestone) ? $event.preventDefault() : null" class="deliv-audio-player" [src]="getDeliverableFileUrl(att)"></audio>
             </div>
 
             <!-- Executable (.exe, .apk, .bin) -->
@@ -2103,6 +2111,28 @@ import { environment } from '../../../environments/environment';
       font-size: 0.73rem;
       color: #334155;
     }
+    .deliv-img-missing {
+      padding: 1rem 0.75rem;
+      background: #FEF2F2;
+      color: #991B1B;
+      font-size: 0.76rem;
+      text-align: center;
+      border-bottom: 1px solid #FECACA;
+    }
+    .lightbox-unavailable-msg {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      color: #F8FAFC;
+      text-align: center;
+      padding: 1.5rem 2rem;
+      max-width: 440px;
+    }
+    .lightbox-unavailable-msg small {
+      color: #CBD5E1;
+      line-height: 1.45;
+    }
   `]
 })
 export class ContractsComponent implements OnInit, OnDestroy {
@@ -2140,7 +2170,9 @@ export class ContractsComponent implements OnInit, OnDestroy {
 
   previewImageUrl: string | null = null;
   previewImageCanDownload = false;
+  previewImageAttachment: any = null;
   micPermissionError = '';
+  private createdObjectUrls: string[] = [];
 
   viewerAttachment: any = null;
   viewerCanDownload = false;
@@ -2195,6 +2227,10 @@ export class ContractsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.revokeViewerBlobUrl();
+    for (const u of this.createdObjectUrls) {
+      URL.revokeObjectURL(u);
+    }
+    this.createdObjectUrls = [];
   }
 
   availablePaymentRails: any[] = [
@@ -2955,6 +2991,9 @@ export class ContractsComponent implements OnInit, OnDestroy {
 
   getDeliverableFileUrl(attachment: any): string {
     if (!attachment) return '';
+    if (attachment._fallbackBlobUrl) {
+      return attachment._fallbackBlobUrl;
+    }
     const raw = attachment.signedUrl || attachment.url || '';
     if (!raw) return '';
     if (raw.startsWith('http://') || raw.startsWith('https://')) {
@@ -2967,13 +3006,56 @@ export class ContractsComponent implements OnInit, OnDestroy {
     return `${environment.apiUrl}/${raw}`;
   }
 
-  openImagePreview(url: string, canDownload = false): void {
-    this.previewImageUrl = url;
+  onDeliverableMediaError(attachment: any): void {
+    if (!attachment || attachment._triedAuthFallback) {
+      if (attachment) attachment._unavailable = true;
+      return;
+    }
+    attachment._triedAuthFallback = true;
+    const storedFilename = this.extractStoredFilename(attachment);
+    if (!storedFilename) {
+      attachment._unavailable = true;
+      return;
+    }
+    this.apiService.fetchDeliverableBlob(storedFilename).subscribe({
+      next: (blob) => {
+        const objUrl = URL.createObjectURL(blob);
+        this.createdObjectUrls.push(objUrl);
+        attachment._fallbackBlobUrl = objUrl;
+        attachment._unavailable = false;
+        if (this.previewImageAttachment === attachment) {
+          this.previewImageUrl = objUrl;
+        }
+      },
+      error: () => {
+        attachment._unavailable = true;
+      }
+    });
+  }
+
+  openImagePreview(attachmentOrUrl: any, canDownload = false): void {
+    if (typeof attachmentOrUrl === 'string') {
+      this.previewImageAttachment = null;
+      this.previewImageUrl = attachmentOrUrl;
+    } else {
+      this.previewImageAttachment = attachmentOrUrl;
+      this.previewImageUrl = this.getDeliverableFileUrl(attachmentOrUrl);
+      if (attachmentOrUrl?._unavailable && !attachmentOrUrl?._triedAuthFallback) {
+        this.onDeliverableMediaError(attachmentOrUrl);
+      }
+    }
     this.previewImageCanDownload = canDownload;
+  }
+
+  onPreviewImageError(): void {
+    if (this.previewImageAttachment) {
+      this.onDeliverableMediaError(this.previewImageAttachment);
+    }
   }
 
   closeImagePreview(): void {
     this.previewImageUrl = null;
+    this.previewImageAttachment = null;
     this.previewImageCanDownload = false;
   }
 

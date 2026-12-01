@@ -219,4 +219,46 @@ class FileUploadSecurityTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("Persistence: Restore missing disk file seamlessly from PostgreSQL StoredFile backup after redeploy")
+    void testDbFallbackRestoresMissingDiskFile() throws Exception {
+        com.ethiobridge.repository.StoredFileRepository mockRepo = mock(com.ethiobridge.repository.StoredFileRepository.class);
+        FileUploadController persistentController = new FileUploadController(userService, "test-hmac-secret-key-1234567890-test", mockRepo);
+
+        when(customerAuth.isAuthenticated()).thenReturn(true);
+        when(customerAuth.getAuthorities()).thenReturn(Collections.emptyList());
+        when(userService.getOrCreateCurrentUser(customerAuth)).thenReturn(customerUser);
+
+        byte[] pngBytes = new byte[] { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3 };
+        MockMultipartFile imgFile = new MockMultipartFile("file", "mockup.png", "image/png", pngBytes);
+
+        ResponseEntity<Map<String, Object>> uploaded = persistentController.uploadFile(imgFile, "DELIVERABLE", customerAuth);
+        String storedFilename = (String) uploaded.getBody().get("filename");
+        java.nio.file.Path diskPath = java.nio.file.Paths.get("./uploads").toAbsolutePath().normalize().resolve(storedFilename);
+
+        try {
+            com.ethiobridge.entity.StoredFile savedEntity = new com.ethiobridge.entity.StoredFile();
+            savedEntity.setStoredFilename(storedFilename);
+            savedEntity.setOriginalName("mockup.png");
+            savedEntity.setContentType("image/png");
+            savedEntity.setFileSize(pngBytes.length);
+            savedEntity.setFileData(pngBytes);
+
+            verify(mockRepo, times(1)).save(any(com.ethiobridge.entity.StoredFile.class));
+
+            // Simulate Render container restart wiping ./uploads
+            java.nio.file.Files.deleteIfExists(diskPath);
+            assertFalse(java.nio.file.Files.exists(diskPath));
+
+            when(mockRepo.findById(storedFilename)).thenReturn(Optional.of(savedEntity));
+            ResponseEntity<Resource> downloaded = persistentController.downloadFile(storedFilename, customerAuth);
+
+            assertEquals(HttpStatus.OK, downloaded.getStatusCode());
+            assertTrue(java.nio.file.Files.exists(diskPath));
+            assertArrayEquals(pngBytes, java.nio.file.Files.readAllBytes(diskPath));
+        } finally {
+            java.nio.file.Files.deleteIfExists(diskPath);
+        }
+    }
 }
