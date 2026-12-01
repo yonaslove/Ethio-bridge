@@ -451,4 +451,45 @@ class PaymentSecurityAndEscrowTest {
         assertEquals("INITIATED", tx.getStatus());
         verify(revenueRepository, never()).save(any());
     }
+
+    @Test
+    @DisplayName("Checkout Flow Security: SIMULATED_PENDING / PENDING_GATEWAY cannot auto-verify before checkout authorization")
+    void shouldBlockAutoVerifyBeforeSandboxOrChapaStepCompleted() {
+        String txRef = "TB-1794773223333-STEP01";
+        PaymentTransaction tx = new PaymentTransaction(null, null, seekerId, new BigDecimal("500.00"), "TELEBIRR", txRef, "SIMULATED_PENDING");
+        tx.setProviderResponse("FEATURED_LISTING:" + UUID.randomUUID());
+
+        when(paymentRepository.findByTransactionRef(txRef)).thenReturn(Optional.of(tx));
+        paymentService.setPaymentSimulationEnabled(true);
+
+        // Before completing interactive checkout step -> must NOT auto-succeed
+        Map<String, Object> beforeStep = paymentService.verifyChapaPayment(txRef, seekerId, false);
+        assertEquals("PENDING_OR_FAILED", beforeStep.get("status"));
+        assertEquals("SIMULATED_PENDING", tx.getStatus());
+
+        // User completes sandbox step -> moves to INITIATED
+        Map<String, Object> authRes = paymentService.authorizeSandboxPayment(txRef, seekerId, true);
+        assertEquals("AUTHORIZED", authRes.get("status"));
+        assertEquals("INITIATED", tx.getStatus());
+
+        // Now verify succeeds
+        Map<String, Object> afterStep = paymentService.verifyChapaPayment(txRef, seekerId, false);
+        assertEquals("SUCCESS", afterStep.get("status"));
+    }
+
+    @Test
+    @DisplayName("Chapa Test Mode Security: CHASECK_TEST key must NEVER bypass Chapa verify API on unverified transactions")
+    void shouldNeverBypassChapaVerifyWithTestKey() {
+        String txRef = "CHP-1794773223333-TESTKY";
+        PaymentTransaction tx = new PaymentTransaction(null, null, seekerId, new BigDecimal("500.00"), "CHAPA", txRef, "PENDING_GATEWAY");
+        tx.setProviderResponse("FEATURED_LISTING:" + UUID.randomUUID());
+
+        when(paymentRepository.findByTransactionRef(txRef)).thenReturn(Optional.of(tx));
+        ReflectionTestUtils.setField(paymentService, "chapaSecretKey", "CHASECK_TEST-dummy-nonexistent-key-000");
+        paymentService.setPaymentSimulationEnabled(true);
+
+        Map<String, Object> result = paymentService.verifyChapaPayment(txRef, seekerId, false);
+        assertNotEquals("SUCCESS", result.get("status"));
+        assertEquals("PENDING_OR_FAILED", result.get("status"));
+    }
 }

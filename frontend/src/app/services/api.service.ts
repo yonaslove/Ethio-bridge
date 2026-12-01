@@ -547,6 +547,14 @@ export class ApiService {
     return this.http.get<any>(`${this.baseUrl}/payments/chapa/verify/${txRef}`, { headers: this.getHeaders() });
   }
 
+  confirmSandboxPayment(txRef: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/payments/chapa/sandbox-confirm/${txRef}`, {}, { headers: this.getHeaders() });
+  }
+
+  cancelSandboxPayment(txRef: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/payments/chapa/sandbox-cancel/${txRef}`, {}, { headers: this.getHeaders() });
+  }
+
   // Service Bookings (Local Trade Marketplace)
   createServiceBooking(body: any): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/bookings`, body, { headers: this.getHeaders() });

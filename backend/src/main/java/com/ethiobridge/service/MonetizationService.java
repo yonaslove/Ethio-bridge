@@ -123,7 +123,7 @@ public class MonetizationService {
     }
 
     public Map<String, Object> verifyListingPromotion(UUID seekerUserId, String txRef) {
-        return paymentService.verifyChapaPayment(txRef);
+        return paymentService.verifyChapaPayment(txRef, seekerUserId, false);
     }
 
     public Map<String, Object> subscribeToPro(UUID providerUserId, String paymentMethod) {

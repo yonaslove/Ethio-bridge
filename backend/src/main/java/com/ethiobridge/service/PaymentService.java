@@ -16,6 +16,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -46,10 +47,10 @@ public class PaymentService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ListingRepository listingRepository;
 
-    @Value("${CHAPA_SECRET_KEY:}")
+    @Value("${chapa.secret.key:${CHAPA_SECRET_KEY:}}")
     private String chapaSecretKey;
 
-    @Value("${CHAPA_WEBHOOK_SECRET:}")
+    @Value("${chapa.webhook.secret:${CHAPA_WEBHOOK_SECRET:}}")
     private String chapaWebhookSecret;
 
     @Value("${app.payment.simulation.enabled:${APP_PAYMENT_SIMULATION_ENABLED:true}}")
@@ -209,7 +210,7 @@ public class PaymentService {
             case "AWASH_BANK" -> "Awash Bank";
             case "COOPAY_EBIRR", "COOPAY" -> "Coopay-Ebirr";
             case "MPESA" -> "M-Pesa";
-            case "CARD", "CREDIT_CARD", "DEBIT_CARD" -> "Card (Visa/Mastercard)";
+            case "CARD", "CREDIT_CARD", "DEBIT_CARD" -> "Card Visa Mastercard";
             case "CBE_TRANSFER" -> "CBE Bank Transfer";
             case "AMOLE" -> "Amole";
             case "ENAT_BANK" -> "Enat Bank";
@@ -226,12 +227,12 @@ public class PaymentService {
         } else if (purpose != null && purpose.startsWith("PRO_SUBSCRIPTION")) {
             returnUrl = baseUrl + "/profile/provider?chapa_pro=1&tx_ref=" + ref + "&rail=" + method;
             title = "EthioBridge Pro";
-            desc = "Pro Talent 30-Day Subscription (299 ETB) via " + railLabel;
+            desc = "Pro Talent 30-Day Subscription 299 ETB via " + railLabel;
         } else if (purpose != null && purpose.startsWith("FEATURED_LISTING:")) {
             String listingIdStr = purpose.substring("FEATURED_LISTING:".length()).trim();
             returnUrl = baseUrl + "/listings/my?chapa_promoted=1&listing_id=" + listingIdStr + "&tx_ref=" + ref + "&rail=" + method;
             title = "Promote Listing";
-            desc = "14-Day Featured Job Promotion (500 ETB) via " + railLabel;
+            desc = "14-Day Featured Job Promotion 500 ETB via " + railLabel;
         } else if (milestoneId != null) {
             returnUrl = baseUrl + "/contracts?chapa_milestone=1&tx_ref=" + ref + "&milestone_id=" + milestoneId + "&rail=" + method;
             title = "EB Escrow";
@@ -245,14 +246,21 @@ public class PaymentService {
         if (title != null && title.length() > 16) {
             title = title.substring(0, 16);
         }
+        String sanitizedDesc = desc.replaceAll("[^a-zA-Z0-9\\s\\-_.]", " ").replaceAll("\\s+", " ").trim();
 
-        String checkoutUrl = returnUrl + (returnUrl.contains("?") ? "&" : "?") + "simulated=1";
+        // Fallback test-mode checkout goes through an interactive confirmation page rather than jumping straight to returnUrl
+        String checkoutUrl = baseUrl + "/checkout/sandbox?tx_ref=" + URLEncoder.encode(ref, StandardCharsets.UTF_8)
+                + "&amount=" + URLEncoder.encode(amount.toPlainString(), StandardCharsets.UTF_8)
+                + "&rail=" + URLEncoder.encode(method, StandardCharsets.UTF_8)
+                + "&title=" + URLEncoder.encode(title, StandardCharsets.UTF_8)
+                + "&return_url=" + URLEncoder.encode(returnUrl, StandardCharsets.UTF_8);
         String mode = "SANDBOX_SIMULATED";
-        String message = "Hosted Link [SIMULATED - " + railLabel.toUpperCase() + " SANDBOX]";
+        String message = "Hosted Link [TEST MODE CHECKOUT - " + railLabel.toUpperCase() + "]";
+        String initialTxStatus = "SIMULATED_PENDING";
 
         String key = (chapaSecretKey != null && !chapaSecretKey.isBlank()) ? chapaSecretKey : System.getenv("CHAPA_SECRET_KEY");
 
-        if ("CHAPA".equals(method) && key != null && key.startsWith("CHASECK_")) {
+        if (key != null && key.startsWith("CHASECK_")) {
             try {
                 HttpClient client = HttpClient.newBuilder()
                         .connectTimeout(Duration.ofSeconds(10))
@@ -270,7 +278,7 @@ public class PaymentService {
 
                 Map<String, String> customization = new HashMap<>();
                 customization.put("title", title);
-                customization.put("description", desc);
+                customization.put("description", sanitizedDesc);
                 payloadMap.put("customization", customization);
 
                 String jsonBody = objectMapper.writeValueAsString(payloadMap);
@@ -292,7 +300,10 @@ public class PaymentService {
                             checkoutUrl = realUrl;
                             mode = "CHAPA_LIVE_SANDBOX";
                             message = "Hosted Link [LIVE CHAPA GATEWAY]";
+                            initialTxStatus = "PENDING_GATEWAY";
                         }
+                    } else {
+                        log.warn("Chapa API non-success response: {}", response.body());
                     }
                 } else {
                     log.warn("Chapa API returned non-200 status {}: {}", response.statusCode(), response.body());
@@ -302,7 +313,7 @@ public class PaymentService {
             }
         }
 
-        PaymentTransaction tx = new PaymentTransaction(contractId, milestoneId, userId, amount, method, ref, "INITIATED");
+        PaymentTransaction tx = new PaymentTransaction(contractId, milestoneId, userId, amount, method, ref, initialTxStatus);
         tx.setProviderResponse(purpose);
         PaymentTransaction saved = paymentRepository.save(tx);
 
@@ -322,6 +333,39 @@ public class PaymentService {
         resp.put("transactionId", saved != null ? saved.getId() : null);
         resp.put("mode", mode);
         return resp;
+    }
+
+    /**
+     * Completes or cancels the interactive sandbox checkout step before returning to the app.
+     * Prevents skipping checkout verification without an explicit test-mode payment step.
+     */
+    public Map<String, Object> authorizeSandboxPayment(String txRef, UUID requestingUserId, boolean approved) {
+        PaymentTransaction tx = paymentRepository.findByTransactionRef(txRef)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found: " + txRef));
+
+        if (requestingUserId != null && !requestingUserId.equals(tx.getUserId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied: you do not own this transaction");
+        }
+        if ("SUCCESS".equalsIgnoreCase(tx.getStatus())) {
+            return Map.of("status", "SUCCESS", "txRef", txRef);
+        }
+
+        if (approved) {
+            if (!isSimulationPermitted()) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sandbox authorization is disabled in live production mode");
+            }
+            String existingResp = tx.getProviderResponse() != null ? tx.getProviderResponse() : "";
+            if (!existingResp.contains("SANDBOX_STEP_AUTHORIZED")) {
+                tx.setProviderResponse(existingResp + " | SANDBOX_STEP_AUTHORIZED");
+            }
+            tx.setStatus("INITIATED");
+            paymentRepository.save(tx);
+            return Map.of("status", "AUTHORIZED", "txRef", txRef);
+        } else {
+            tx.setStatus("CANCELLED");
+            paymentRepository.save(tx);
+            return Map.of("status", "CANCELLED", "txRef", txRef);
+        }
     }
 
     public boolean verifyWebhookSignature(String payload, String signatureHeader) {
@@ -727,17 +771,20 @@ public class PaymentService {
             }
         }
 
-        // If not verified via live Chapa gateway API, check if development sandbox simulation applies:
+        // Require real Chapa API verification when a CHASECK_ secret key is configured;
+        // fallback simulation is strictly limited to offline sandbox checkouts without a gateway key
+        // that have completed the interactive sandbox authorization step.
+        boolean hasValidChapaKey = key != null && key.startsWith("CHASECK_") && !isExplicitSimulation;
         if (!verified) {
-            boolean isTestKey = key != null && key.contains("TEST");
-            // SANDBOX / SIMULATED MODE: Allowed when simulation is permitted OR when running with a test key in non-prod
-            if (isSimulationPermitted() || isTestKey) {
+            boolean awaitsSandboxStep = "SIMULATED_PENDING".equalsIgnoreCase(tx.getStatus())
+                    || "PENDING_GATEWAY".equalsIgnoreCase(tx.getStatus());
+            if (!hasValidChapaKey && !awaitsSandboxStep && isSimulationPermitted()) {
                 if (txRef != null && txRef.matches("^(CHP|TB|CBE|AWB|AWK|CPY|MPS|CRD|CBT|AML|ENT|AMH|COP|PPL|BOA|TX)-\\d{10,14}-[A-Z0-9]+$")) {
                     verified = true;
                     result.put("mode", "SANDBOX_SIMULATED");
                     result.put("note", "TEST TRANSACTION - SIMULATED ENVIRONMENT ONLY");
                 }
-            } else if (key == null || !key.startsWith("CHASECK_")) {
+            } else if (!hasValidChapaKey && !isSimulationPermitted()) {
                 log.warn("Payment verification requested without valid live gateway key and simulation disabled/prohibited. txRef={}", txRef);
                 result.put("status", "GATEWAY_UNAVAILABLE");
                 result.put("message", "Live payment gateway credentials are not configured or verification is unavailable.");

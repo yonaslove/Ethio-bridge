@@ -145,19 +145,19 @@ import { Listing } from '../../models/models';
             </div>
 
             <div class="payment-method-selector">
-              <label class="section-label">Select Payment Provider:</label>
+              <label class="section-label">Select Payment Provider (Chapa Test-Mode Gateway):</label>
               <div class="method-options">
+                <label class="method-pill" [class.selected]="selectedPaymentMethod === 'CHAPA'">
+                  <input type="radio" [(ngModel)]="selectedPaymentMethod" value="CHAPA" />
+                  <span>Chapa / Card (Test Mode)</span>
+                </label>
                 <label class="method-pill" [class.selected]="selectedPaymentMethod === 'TELEBIRR'">
                   <input type="radio" [(ngModel)]="selectedPaymentMethod" value="TELEBIRR" />
-                  <span>Telebirr</span>
+                  <span>Telebirr (via Chapa)</span>
                 </label>
                 <label class="method-pill" [class.selected]="selectedPaymentMethod === 'CBE_BIRR'">
                   <input type="radio" [(ngModel)]="selectedPaymentMethod" value="CBE_BIRR" />
-                  <span>CBE Birr</span>
-                </label>
-                <label class="method-pill" [class.selected]="selectedPaymentMethod === 'CHAPA'">
-                  <input type="radio" [(ngModel)]="selectedPaymentMethod" value="CHAPA" />
-                  <span>Chapa / Card</span>
+                  <span>CBE Birr (via Chapa)</span>
                 </label>
               </div>
             </div>
@@ -483,7 +483,7 @@ export class MyListingsComponent implements OnInit {
 
   // Professional In-App Modal State
   promoteModalListing: Listing | null = null;
-  selectedPaymentMethod: string = 'TELEBIRR';
+  selectedPaymentMethod: string = 'CHAPA';
   promoting = false;
 
   deleteListingId: string | null = null;
@@ -515,11 +515,13 @@ export class MyListingsComponent implements OnInit {
               this.fetchMyListings();
               this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
             } else {
-              this.toastService.error('Payment was not completed or failed. Promotion was not activated.', 'Payment Incomplete');
+              this.toastService.error('Payment was not completed or failed on Chapa. Promotion was not activated.', 'Payment Incomplete');
+              this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
             }
           },
           error: () => {
             this.toastService.error('Failed to verify payment with gateway.', 'Verification Error');
+            this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
           }
         });
       }
@@ -587,7 +589,7 @@ export class MyListingsComponent implements OnInit {
 
   promoteToFeatured(l: Listing): void {
     this.promoteModalListing = l;
-    this.selectedPaymentMethod = 'TELEBIRR';
+    this.selectedPaymentMethod = 'CHAPA';
     this.promoting = false;
   }
 

@@ -258,6 +258,22 @@ public class PaymentController {
         return ResponseEntity.ok(result);
     }
 
+    @PostMapping("/chapa/sandbox-confirm/{txRef}")
+    public ResponseEntity<Map<String, Object>> confirmSandboxCheckout(
+            @PathVariable String txRef,
+            Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        return ResponseEntity.ok(paymentService.authorizeSandboxPayment(txRef, user.getId(), true));
+    }
+
+    @PostMapping("/chapa/sandbox-cancel/{txRef}")
+    public ResponseEntity<Map<String, Object>> cancelSandboxCheckout(
+            @PathVariable String txRef,
+            Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        return ResponseEntity.ok(paymentService.authorizeSandboxPayment(txRef, user.getId(), false));
+    }
+
     @GetMapping("/contracts/{contractId}")
     public ResponseEntity<List<PaymentTransaction>> getContractTransactions(@PathVariable UUID contractId) {
         return ResponseEntity.ok(paymentService.getTransactionsByContract(contractId));

@@ -20,6 +20,7 @@ import { ContractsComponent } from './pages/contracts/contracts.component';
 import { VerificationComponent } from './pages/verification/verification.component';
 import { TermsComponent } from './pages/terms/terms.component';
 import { PrivacyComponent } from './pages/privacy/privacy.component';
+import { SandboxCheckoutComponent } from './pages/sandbox-checkout/sandbox-checkout.component';
 import { authGuard, seekerGuard, providerGuard, adminGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
@@ -40,6 +41,7 @@ export const routes: Routes = [
   { path: 'providers/:id', component: ProviderDetailComponent },
   { path: 'messages', component: MessagesComponent, canActivate: [authGuard] },
   { path: 'contracts', component: ContractsComponent, canActivate: [authGuard] },
+  { path: 'checkout/sandbox', component: SandboxCheckoutComponent, canActivate: [authGuard] },
   { path: 'verification', component: VerificationComponent, canActivate: [authGuard] },
   { path: 'terms', component: TermsComponent },
   { path: 'privacy', component: PrivacyComponent },
