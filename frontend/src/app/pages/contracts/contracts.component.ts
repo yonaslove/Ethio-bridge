@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n.service';
@@ -112,151 +113,9 @@ import { environment } from '../../../environments/environment';
                       </div>
 
                       <!-- Deliverable media items preview & download -->
-                      <div class="deliv-media-list" *ngIf="deliv.attachments && deliv.attachments.length > 0">
-                        <div class="deliv-assets-bar">
-                          <span class="assets-count">📎 <strong>{{ deliv.attachments.length }} {{ i18n.translate('Deliverable file(s) available:', 'የስራ ማስረጃ ፋይሎች:') }}</strong></span>
-                          <!-- Download All button only if unlocked -->
-                          <button *ngIf="canDownloadDeliverables(c, m)" type="button" class="btn btn-xs btn-download-all" (click)="downloadAllDeliverables(deliv.attachments)">
-                            📥 {{ i18n.translate('Download All Files (' + deliv.attachments.length + ')', 'ሁሉንም ፋይሎች አውርድ (' + deliv.attachments.length + ')') }}
-                          </button>
-                          <!-- Inspection Review notice if locked before release -->
-                          <span *ngIf="!canDownloadDeliverables(c, m)" class="escrow-review-pill">
-                            🛡️ {{ i18n.translate('Review Mode: Downloads unlock after Inspect & Release ✓', 'የግምገማ ሁኔታ፡ ክፍያ ሲለቀቅ ማውረጃው ይከፈታል') }}
-                          </span>
-                        </div>
-
-                        <ng-container *ngFor="let att of deliv.attachments">
-                          <!-- Image -->
-                          <div *ngIf="att.category === 'IMAGE'" class="deliv-img-thumb-container">
-                            <div class="deliv-img-thumb" (click)="openImagePreview(getDeliverableFileUrl(att), canDownloadDeliverables(c, m))" (contextmenu)="!canDownloadDeliverables(c, m) ? $event.preventDefault() : null">
-                              <img [src]="getDeliverableFileUrl(att)" [alt]="att.name" loading="lazy" />
-                              <span class="deliv-chip-name">🖼️ {{ att.name }}</span>
-                            </div>
-                            <div class="deliv-inline-actions">
-                              <a *ngIf="canDownloadDeliverables(c, m)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-cyan">
-                                📥 {{ i18n.translate('Download Image', 'ምስል አውርድ') }}
-                              </a>
-                              <span *ngIf="!canDownloadDeliverables(c, m)" class="badge-review-only">
-                                👁️ {{ i18n.translate('Preview Only', 'ለእይታ ብቻ') }}
-                              </span>
-                            </div>
-                          </div>
-
-                          <!-- Video -->
-                          <div *ngIf="att.category === 'VIDEO'" class="deliv-video-box">
-                            <div class="media-title-bar">
-                              <span>🎥 {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></span>
-                              <a *ngIf="canDownloadDeliverables(c, m)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-cyan">
-                                📥 {{ i18n.translate('Download Video', 'ቪዲዮ አውርድ') }}
-                              </a>
-                              <span *ngIf="!canDownloadDeliverables(c, m)" class="badge-review-only">
-                                👁️ {{ i18n.translate('Review Demo Only', 'ማሳያ ቪዲዮ ብቻ') }}
-                              </span>
-                            </div>
-                            <video controls controlsList="nodownload" (contextmenu)="!canDownloadDeliverables(c, m) ? $event.preventDefault() : null" preload="metadata" class="deliv-video-player" [src]="getDeliverableFileUrl(att)"></video>
-                          </div>
-
-                          <!-- Audio / Voice -->
-                          <div *ngIf="att.category === 'AUDIO'" class="deliv-audio-box">
-                            <div class="media-title-bar">
-                              <span>🎙️ {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></span>
-                              <a *ngIf="canDownloadDeliverables(c, m)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-amber">
-                                📥 {{ i18n.translate('Download Audio', 'ድምፅ አውርድ') }}
-                              </a>
-                              <span *ngIf="!canDownloadDeliverables(c, m)" class="badge-review-only">
-                                👂 {{ i18n.translate('Listen Only', 'ማዳመጫ ብቻ') }}
-                              </span>
-                            </div>
-                            <audio controls controlsList="nodownload" (contextmenu)="!canDownloadDeliverables(c, m) ? $event.preventDefault() : null" class="deliv-audio-player" [src]="getDeliverableFileUrl(att)"></audio>
-                          </div>
-
-                          <!-- Executable (.exe, .apk, .bin) -->
-                          <div *ngIf="att.category === 'EXECUTABLE'" class="deliv-download-card exe-card">
-                            <div class="file-meta">
-                              <span class="file-icon">💻</span>
-                              <div>
-                                <span class="file-title">{{ att.name }}</span>
-                                <small class="file-desc">{{ i18n.translate('Executable / Binary', 'የኮምፒውተር ፕሮግራም') }} • {{ formatBytes(att.size) }}</small>
-                              </div>
-                            </div>
-                            <!-- Unlocked after release -->
-                            <a *ngIf="canDownloadDeliverables(c, m)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-exe">
-                              📥 {{ i18n.translate('Download Executable (.exe)', 'ሶፍትዌሩን አውርድ (.exe)') }}
-                            </a>
-                            <!-- Locked before release for seeker -->
-                            <div *ngIf="!canDownloadDeliverables(c, m)" class="deliv-locked-badge">
-                              <span class="lock-icon">🔒</span>
-                              <div>
-                                <span class="lock-title">{{ i18n.translate('Download Locked', 'ማውረድ ተቆልፏል') }}</span>
-                                <small class="lock-desc">{{ i18n.translate('Approve & Release payout to unlock', 'ክፍያው ሲለቀቅ ይከፈታል') }}</small>
-                              </div>
-                            </div>
-                          </div>
-
-                          <!-- Archive (.zip, .rar, .7z) -->
-                          <div *ngIf="att.category === 'ARCHIVE'" class="deliv-download-card archive-card">
-                            <div class="file-meta">
-                              <span class="file-icon">📦</span>
-                              <div>
-                                <span class="file-title">{{ att.name }}</span>
-                                <small class="file-desc">{{ i18n.translate('Archive / Code Package', 'የተጨመቀ ዚፕ ፋይል') }} • {{ formatBytes(att.size) }}</small>
-                              </div>
-                            </div>
-                            <!-- Unlocked after release -->
-                            <a *ngIf="canDownloadDeliverables(c, m)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-archive">
-                              📥 {{ i18n.translate('Download Archive (.zip)', 'ዚፕ ፋይል አውርድ') }}
-                            </a>
-                            <!-- Locked before release for seeker -->
-                            <div *ngIf="!canDownloadDeliverables(c, m)" class="deliv-locked-badge">
-                              <span class="lock-icon">🔒</span>
-                              <div>
-                                <span class="lock-title">{{ i18n.translate('Download Locked', 'ማውረድ ተቆልፏል') }}</span>
-                                <small class="lock-desc">{{ i18n.translate('Approve & Release payout to unlock', 'ክፍያው ሲለቀቅ ይከፈታል') }}</small>
-                              </div>
-                            </div>
-                          </div>
-
-                          <!-- Document / PDF -->
-                          <div *ngIf="att.category === 'PDF' || att.category === 'DOCUMENT'" class="deliv-download-card doc-card">
-                            <div class="file-meta">
-                              <span class="file-icon">{{ att.category === 'PDF' ? '📄' : '📝' }}</span>
-                              <div>
-                                <span class="file-title">{{ att.name }}</span>
-                                <small class="file-desc">{{ att.category }} • {{ formatBytes(att.size) }}</small>
-                              </div>
-                            </div>
-                            <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center;">
-                              <a [href]="getDeliverableFileUrl(att)" target="_blank" class="btn btn-sm btn-view-doc">
-                                👁️ {{ i18n.translate('Preview', 'ተመልከት') }}
-                              </a>
-                              <a *ngIf="canDownloadDeliverables(c, m)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
-                                📥 {{ i18n.translate('Download', 'አውርድ') }}
-                              </a>
-                              <span *ngIf="!canDownloadDeliverables(c, m)" class="badge-lock-inline">
-                                🔒 {{ i18n.translate('Download Unlocks upon Release', 'ሲለቀቅ ይወርዳል') }}
-                              </span>
-                            </div>
-                          </div>
-
-                          <!-- Generic File -->
-                          <div *ngIf="att.category !== 'IMAGE' && att.category !== 'VIDEO' && att.category !== 'AUDIO' && att.category !== 'EXECUTABLE' && att.category !== 'ARCHIVE' && att.category !== 'PDF' && att.category !== 'DOCUMENT'" class="deliv-download-card generic-card">
-                            <div class="file-meta">
-                              <span class="file-icon">📎</span>
-                              <div>
-                                <span class="file-title">{{ att.name }}</span>
-                                <small class="file-desc">{{ formatBytes(att.size) }}</small>
-                              </div>
-                            </div>
-                            <a *ngIf="canDownloadDeliverables(c, m)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
-                              📥 {{ i18n.translate('Download File', 'ፋይሉን አውርድ') }}
-                            </a>
-                            <div *ngIf="!canDownloadDeliverables(c, m)" class="deliv-locked-badge">
-                              <span class="lock-icon">🔒</span>
-                              <span class="lock-desc">{{ i18n.translate('Unlocks on Escrow Release', 'ክፍያው ሲለቀቅ ይወርዳል') }}</span>
-                            </div>
-                          </div>
-                        </ng-container>
-                      </div>
+                      <ng-container *ngIf="deliv.attachments && deliv.attachments.length > 0">
+                        <ng-container *ngTemplateOutlet="deliverableAttachmentsList; context: { deliv: deliv, contract: c, milestone: m }"></ng-container>
+                      </ng-container>
                     </ng-container>
                   </div>
 
@@ -584,151 +443,9 @@ import { environment } from '../../../environments/environment';
               </div>
 
               <!-- Deliverable media items preview & download -->
-              <div class="deliv-media-list" *ngIf="deliv.attachments && deliv.attachments.length > 0">
-                <div class="review-attachments-header">
-                  <span>📎 <strong>{{ i18n.translate('Deliverable Files & Assets (' + deliv.attachments.length + '):', 'የቀረቡ የስራ ማስረጃ ፋይሎች (' + deliv.attachments.length + '):') }}</strong></span>
-                  <!-- Download All button only if unlocked -->
-                  <button *ngIf="canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" type="button" class="btn btn-xs btn-download-all" (click)="downloadAllDeliverables(deliv.attachments)">
-                    📥 {{ i18n.translate('Download All Files (' + deliv.attachments.length + ')', 'ሁሉንም ፋይሎች አውርድ (' + deliv.attachments.length + ')') }}
-                  </button>
-                  <!-- Inspection Review notice if locked before release -->
-                  <span *ngIf="!canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" class="escrow-review-pill">
-                    🛡️ {{ i18n.translate('Review Mode: Downloads unlock after Inspect & Release ✓', 'የግምገማ ሁኔታ፡ ክፍያ ሲለቀቅ ማውረጃው ይከፈታል') }}
-                  </span>
-                </div>
-
-                <ng-container *ngFor="let att of deliv.attachments">
-                  <!-- Image -->
-                  <div *ngIf="att.category === 'IMAGE'" class="deliv-img-thumb-container">
-                    <div class="deliv-img-thumb" (click)="openImagePreview(getDeliverableFileUrl(att), canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone))" (contextmenu)="!canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone) ? $event.preventDefault() : null">
-                      <img [src]="getDeliverableFileUrl(att)" [alt]="att.name" loading="lazy" />
-                      <span class="deliv-chip-name">🖼️ {{ att.name }}</span>
-                    </div>
-                    <div class="deliv-inline-actions">
-                      <a *ngIf="canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-cyan">
-                        📥 {{ i18n.translate('Download Image', 'ምስል አውርድ') }}
-                      </a>
-                      <span *ngIf="!canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" class="badge-review-only">
-                        👁️ {{ i18n.translate('Preview Only', 'ለእይታ ብቻ') }}
-                      </span>
-                    </div>
-                  </div>
-
-                  <!-- Video -->
-                  <div *ngIf="att.category === 'VIDEO'" class="deliv-video-box">
-                    <div class="media-title-bar">
-                      <span>🎥 {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></span>
-                      <a *ngIf="canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-cyan">
-                        📥 {{ i18n.translate('Download Video', 'ቪዲዮ አውርድ') }}
-                      </a>
-                      <span *ngIf="!canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" class="badge-review-only">
-                        👁️ {{ i18n.translate('Review Demo Only', 'ማሳያ ቪዲዮ ብቻ') }}
-                      </span>
-                    </div>
-                    <video controls controlsList="nodownload" (contextmenu)="!canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone) ? $event.preventDefault() : null" preload="metadata" class="deliv-video-player" [src]="getDeliverableFileUrl(att)"></video>
-                  </div>
-
-                  <!-- Audio / Voice -->
-                  <div *ngIf="att.category === 'AUDIO'" class="deliv-audio-box">
-                    <div class="media-title-bar">
-                      <span>🎙️ {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></span>
-                      <a *ngIf="canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-amber">
-                        📥 {{ i18n.translate('Download Audio', 'ድምፅ አውርድ') }}
-                      </a>
-                      <span *ngIf="!canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" class="badge-review-only">
-                        👁️ {{ i18n.translate('Listen Voice Note', 'የድምፅ መልዕክት አዳምጥ') }}
-                      </span>
-                    </div>
-                    <audio controls controlsList="nodownload" (contextmenu)="!canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone) ? $event.preventDefault() : null" class="deliv-audio-player" [src]="getDeliverableFileUrl(att)"></audio>
-                  </div>
-
-                  <!-- Executable (.exe, .apk, .bin) -->
-                  <div *ngIf="att.category === 'EXECUTABLE'" class="deliv-download-card exe-card">
-                    <div class="file-meta">
-                      <span class="file-icon">💻</span>
-                      <div>
-                        <span class="file-title">{{ att.name }}</span>
-                        <small class="file-desc">{{ i18n.translate('Executable / Binary', 'የኮምፒውተር ፕሮግራም') }} • {{ formatBytes(att.size) }}</small>
-                      </div>
-                    </div>
-                    <!-- Unlocked after release -->
-                    <a *ngIf="canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-exe">
-                      📥 {{ i18n.translate('Download Executable (.exe)', 'ሶፍትዌሩን አውርድ (.exe)') }}
-                    </a>
-                    <!-- Locked before release for seeker -->
-                    <div *ngIf="!canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" class="deliv-locked-badge">
-                      <span class="lock-icon">🔒</span>
-                      <div>
-                        <span class="lock-title">{{ i18n.translate('Download Locked', 'ማውረድ ተቆልፏል') }}</span>
-                        <small class="lock-desc">{{ i18n.translate('Approve & Release payout to unlock', 'ክፍያው ሲለቀቅ ይከፈታል') }}</small>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Archive (.zip, .rar, .7z) -->
-                  <div *ngIf="att.category === 'ARCHIVE'" class="deliv-download-card archive-card">
-                    <div class="file-meta">
-                      <span class="file-icon">📦</span>
-                      <div>
-                        <span class="file-title">{{ att.name }}</span>
-                        <small class="file-desc">{{ i18n.translate('Archive / Code Package', 'የተጨመቀ ዚፕ ፋይል') }} • {{ formatBytes(att.size) }}</small>
-                      </div>
-                    </div>
-                    <!-- Unlocked after release -->
-                    <a *ngIf="canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-archive">
-                      📥 {{ i18n.translate('Download Archive (.zip)', 'ዚፕ ፋይል አውርድ') }}
-                    </a>
-                    <!-- Locked before release for seeker -->
-                    <div *ngIf="!canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" class="deliv-locked-badge">
-                      <span class="lock-icon">🔒</span>
-                      <div>
-                        <span class="lock-title">{{ i18n.translate('Download Locked', 'ማውረድ ተቆልፏል') }}</span>
-                        <small class="lock-desc">{{ i18n.translate('Approve & Release payout to unlock', 'ክፍያው ሲለቀቅ ይከፈታል') }}</small>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Document / PDF -->
-                  <div *ngIf="att.category === 'PDF' || att.category === 'DOCUMENT'" class="deliv-download-card doc-card">
-                    <div class="file-meta">
-                      <span class="file-icon">{{ att.category === 'PDF' ? '📄' : '📝' }}</span>
-                      <div>
-                        <span class="file-title">{{ att.name }}</span>
-                        <small class="file-desc">{{ att.category }} • {{ formatBytes(att.size) }}</small>
-                      </div>
-                    </div>
-                    <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center;">
-                      <a [href]="getDeliverableFileUrl(att)" target="_blank" class="btn btn-sm btn-view-doc">
-                        👁️ {{ i18n.translate('Preview', 'ተመልከት') }}
-                      </a>
-                      <a *ngIf="canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
-                        📥 {{ i18n.translate('Download', 'አውርድ') }}
-                      </a>
-                      <span *ngIf="!canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" class="badge-lock-inline">
-                        🔒 {{ i18n.translate('Download Unlocks upon Release', 'ሲለቀቅ ይወርዳል') }}
-                      </span>
-                    </div>
-                  </div>
-
-                  <!-- Generic File -->
-                  <div *ngIf="att.category !== 'IMAGE' && att.category !== 'VIDEO' && att.category !== 'AUDIO' && att.category !== 'EXECUTABLE' && att.category !== 'ARCHIVE' && att.category !== 'PDF' && att.category !== 'DOCUMENT'" class="deliv-download-card generic-card">
-                    <div class="file-meta">
-                      <span class="file-icon">📎</span>
-                      <div>
-                        <span class="file-title">{{ att.name }}</span>
-                        <small class="file-desc">{{ formatBytes(att.size) }}</small>
-                      </div>
-                    </div>
-                    <a *ngIf="canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
-                      📥 {{ i18n.translate('Download File', 'ፋይሉን አውርድ') }}
-                    </a>
-                    <div *ngIf="!canDownloadDeliverables(inspectReleaseContract, inspectReleaseMilestone)" class="deliv-locked-badge">
-                      <span class="lock-icon">🔒</span>
-                      <span class="lock-desc">{{ i18n.translate('Unlocks on Escrow Release', 'ክፍያው ሲለቀቅ ይወርዳል') }}</span>
-                    </div>
-                  </div>
-                </ng-container>
-              </div>
+              <ng-container *ngIf="deliv.attachments && deliv.attachments.length > 0">
+                <ng-container *ngTemplateOutlet="deliverableAttachmentsList; context: { deliv: deliv, contract: inspectReleaseContract, milestone: inspectReleaseMilestone }"></ng-container>
+              </ng-container>
 
               <div class="review-meta" *ngIf="inspectReleaseMilestone.deliveredAt">
                 {{ i18n.translate('Delivered on:', 'የቀረበበት ቀን:') }} {{ inspectReleaseMilestone.deliveredAt | date:'medium' }}
@@ -925,6 +642,289 @@ import { environment } from '../../../environments/environment';
             <a *ngIf="previewImageCanDownload" [href]="previewImageUrl" target="_blank" class="btn btn-outline-cyan btn-sm">↗ {{ i18n.translate('Open Full Resolution in New Tab', 'በአዲስ ታብ ሙሉ ምስሉን ክፈት') }}</a>
             <span *ngIf="!previewImageCanDownload" class="escrow-review-pill">
               🔒 {{ i18n.translate('Preview Only — Approve & Release ✓ to download full file', 'ለእይታ ብቻ — ለማውረድ ክፍያውን ይልቀቁ ✓') }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shared Deliverable Attachments List Template -->
+      <ng-template #deliverableAttachmentsList let-deliv="deliv" let-contract="contract" let-milestone="milestone">
+        <div class="deliv-media-list">
+          <div class="deliv-assets-bar">
+            <span class="assets-count">📎 <strong>{{ deliv.attachments.length }} {{ i18n.translate('Deliverable file(s) available:', 'የስራ ማስረጃ ፋይሎች:') }}</strong></span>
+            <button *ngIf="canDownloadDeliverables(contract, milestone)" type="button" class="btn btn-xs btn-download-all" (click)="downloadAllDeliverables(deliv.attachments)">
+              📥 {{ i18n.translate('Download All Files (' + deliv.attachments.length + ')', 'ሁሉንም ፋይሎች አውርድ (' + deliv.attachments.length + ')') }}
+            </button>
+            <span *ngIf="!canDownloadDeliverables(contract, milestone)" class="escrow-review-pill">
+              🛡️ {{ i18n.translate('Review Mode: View all files now • Downloads unlock after Inspect & Release ✓', 'የግምገማ ሁኔታ፡ ሁሉንም ፋይሎች ማየት ይችላሉ • ማውረድ ከክፍያ መልቀቅ በኋላ ይከፈታል') }}
+            </span>
+          </div>
+
+          <ng-container *ngFor="let att of deliv.attachments">
+            <!-- Image -->
+            <div *ngIf="att.category === 'IMAGE'" class="deliv-img-thumb-container">
+              <div class="deliv-img-thumb" (click)="openImagePreview(getDeliverableFileUrl(att), canDownloadDeliverables(contract, milestone))" (contextmenu)="!canDownloadDeliverables(contract, milestone) ? $event.preventDefault() : null">
+                <img [src]="getDeliverableFileUrl(att)" [alt]="att.name" loading="lazy" />
+                <span class="deliv-chip-name">🖼️ {{ att.name }}</span>
+              </div>
+              <div class="deliv-inline-actions">
+                <button type="button" (click)="openImagePreview(getDeliverableFileUrl(att), canDownloadDeliverables(contract, milestone))" class="btn btn-xs btn-view-doc">
+                  👁️ {{ i18n.translate('View Image', 'ምስሉን እይ') }}
+                </button>
+                <a *ngIf="canDownloadDeliverables(contract, milestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-cyan">
+                  📥 {{ i18n.translate('Download Image', 'ምስል አውርድ') }}
+                </a>
+                <span *ngIf="!canDownloadDeliverables(contract, milestone)" class="badge-review-only">
+                  🔒 {{ i18n.translate('View Only Until Release', 'እስኪለቀቅ ድረስ ለእይታ ብቻ') }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Video -->
+            <div *ngIf="att.category === 'VIDEO'" class="deliv-video-box">
+              <div class="media-title-bar">
+                <span>🎥 {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></span>
+                <a *ngIf="canDownloadDeliverables(contract, milestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-cyan">
+                  📥 {{ i18n.translate('Download Video', 'ቪዲዮ አውርድ') }}
+                </a>
+                <span *ngIf="!canDownloadDeliverables(contract, milestone)" class="badge-review-only">
+                  👁️ {{ i18n.translate('Watch Only Until Release', 'እስኪለቀቅ ድረስ ለእይታ ብቻ') }}
+                </span>
+              </div>
+              <video controls controlsList="nodownload" disablePictureInPicture (contextmenu)="!canDownloadDeliverables(contract, milestone) ? $event.preventDefault() : null" preload="metadata" class="deliv-video-player" [src]="getDeliverableFileUrl(att)"></video>
+            </div>
+
+            <!-- Audio / Voice -->
+            <div *ngIf="att.category === 'AUDIO'" class="deliv-audio-box">
+              <div class="media-title-bar">
+                <span>🎙️ {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></span>
+                <a *ngIf="canDownloadDeliverables(contract, milestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-amber">
+                  📥 {{ i18n.translate('Download Audio', 'ድምፅ አውርድ') }}
+                </a>
+                <span *ngIf="!canDownloadDeliverables(contract, milestone)" class="badge-review-only">
+                  👂 {{ i18n.translate('Listen Only Until Release', 'እስኪለቀቅ ድረስ ለማዳመጥ ብቻ') }}
+                </span>
+              </div>
+              <audio controls controlsList="nodownload" (contextmenu)="!canDownloadDeliverables(contract, milestone) ? $event.preventDefault() : null" class="deliv-audio-player" [src]="getDeliverableFileUrl(att)"></audio>
+            </div>
+
+            <!-- Executable (.exe, .apk, .bin) -->
+            <div *ngIf="att.category === 'EXECUTABLE'" class="deliv-download-card exe-card">
+              <div class="file-meta">
+                <span class="file-icon">💻</span>
+                <div>
+                  <span class="file-title">{{ att.name }}</span>
+                  <small class="file-desc">{{ i18n.translate('Executable / Binary', 'የኮምፒውተር ፕሮግራም') }} • {{ formatBytes(att.size) }}</small>
+                </div>
+              </div>
+              <div class="deliv-card-btns">
+                <button type="button" (click)="openFileViewer(att, contract, milestone)" class="btn btn-sm btn-view-doc">
+                  👁️ {{ i18n.translate('Inspect File', 'ፋይሉን እይ') }}
+                </button>
+                <a *ngIf="canDownloadDeliverables(contract, milestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-exe">
+                  📥 {{ i18n.translate('Download (.exe)', 'አውርድ (.exe)') }}
+                </a>
+                <div *ngIf="!canDownloadDeliverables(contract, milestone)" class="deliv-locked-badge">
+                  <span class="lock-icon">🔒</span>
+                  <div>
+                    <span class="lock-title">{{ i18n.translate('Download Locked', 'ማውረድ ተቆልፏል') }}</span>
+                    <small class="lock-desc">{{ i18n.translate('Release payout to unlock', 'ክፍያው ሲለቀቅ ይከፈታል') }}</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Archive (.zip, .rar, .7z) -->
+            <div *ngIf="att.category === 'ARCHIVE'" class="deliv-download-card archive-card">
+              <div class="file-meta">
+                <span class="file-icon">📦</span>
+                <div>
+                  <span class="file-title">{{ att.name }}</span>
+                  <small class="file-desc">{{ i18n.translate('Archive / Code Package', 'የተጨመቀ ዚፕ ፋይል') }} • {{ formatBytes(att.size) }}</small>
+                </div>
+              </div>
+              <div class="deliv-card-btns">
+                <button type="button" (click)="openFileViewer(att, contract, milestone)" class="btn btn-sm btn-view-doc">
+                  👁️ {{ i18n.translate('View Contents', 'ውስጡን እይ') }}
+                </button>
+                <a *ngIf="canDownloadDeliverables(contract, milestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-archive">
+                  📥 {{ i18n.translate('Download (.zip)', 'አውርድ (.zip)') }}
+                </a>
+                <div *ngIf="!canDownloadDeliverables(contract, milestone)" class="deliv-locked-badge">
+                  <span class="lock-icon">🔒</span>
+                  <div>
+                    <span class="lock-title">{{ i18n.translate('Download Locked', 'ማውረድ ተቆልፏል') }}</span>
+                    <small class="lock-desc">{{ i18n.translate('Release payout to unlock', 'ክፍያው ሲለቀቅ ይከፈታል') }}</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Document / PDF -->
+            <div *ngIf="att.category === 'PDF' || att.category === 'DOCUMENT'" class="deliv-download-card doc-card">
+              <div class="file-meta">
+                <span class="file-icon">{{ att.category === 'PDF' ? '📄' : '📝' }}</span>
+                <div>
+                  <span class="file-title">{{ att.name }}</span>
+                  <small class="file-desc">{{ att.category }} • {{ formatBytes(att.size) }}</small>
+                </div>
+              </div>
+              <div class="deliv-card-btns">
+                <button type="button" (click)="openFileViewer(att, contract, milestone)" class="btn btn-sm btn-view-doc">
+                  👁️ {{ att.category === 'PDF' ? i18n.translate('View PDF', 'PDF እይ') : i18n.translate('View Document', 'ሰነዱን እይ') }}
+                </button>
+                <a *ngIf="canDownloadDeliverables(contract, milestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
+                  📥 {{ i18n.translate('Download', 'አውርድ') }}
+                </a>
+                <span *ngIf="!canDownloadDeliverables(contract, milestone)" class="badge-lock-inline">
+                  🔒 {{ i18n.translate('Download Unlocks upon Release', 'ሲለቀቅ ይወርዳል') }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Generic File -->
+            <div *ngIf="att.category !== 'IMAGE' && att.category !== 'VIDEO' && att.category !== 'AUDIO' && att.category !== 'EXECUTABLE' && att.category !== 'ARCHIVE' && att.category !== 'PDF' && att.category !== 'DOCUMENT'" class="deliv-download-card generic-card">
+              <div class="file-meta">
+                <span class="file-icon">📎</span>
+                <div>
+                  <span class="file-title">{{ att.name }}</span>
+                  <small class="file-desc">{{ formatBytes(att.size) }}</small>
+                </div>
+              </div>
+              <div class="deliv-card-btns">
+                <button type="button" (click)="openFileViewer(att, contract, milestone)" class="btn btn-sm btn-view-doc">
+                  👁️ {{ i18n.translate('View File', 'ፋይሉን እይ') }}
+                </button>
+                <a *ngIf="canDownloadDeliverables(contract, milestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-sm btn-download-file">
+                  📥 {{ i18n.translate('Download File', 'ፋይሉን አውርድ') }}
+                </a>
+                <div *ngIf="!canDownloadDeliverables(contract, milestone)" class="deliv-locked-badge">
+                  <span class="lock-icon">🔒</span>
+                  <span class="lock-desc">{{ i18n.translate('Unlocks on Release', 'ሲለቀቅ ይወርዳል') }}</span>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+      </ng-template>
+
+      <!-- In-App Read-Only File Viewer / Inspector Modal -->
+      <div *ngIf="viewerAttachment" class="modal-backdrop" (click)="closeFileViewer()">
+        <div class="modal-window viewer-modal-window" (click)="$event.stopPropagation()" (contextmenu)="!viewerCanDownload ? $event.preventDefault() : null">
+          <div class="modal-header">
+            <h3 style="display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+              <span>{{ getFileIcon(viewerAttachment.category, viewerAttachment.name) }}</span>
+              <span style="word-break: break-all;">{{ viewerAttachment.name }}</span>
+              <span class="att-sz" *ngIf="viewerAttachment.size">({{ formatBytes(viewerAttachment.size) }})</span>
+            </h3>
+            <button (click)="closeFileViewer()" class="btn-close">&times;</button>
+          </div>
+          <div class="modal-body">
+            <div *ngIf="!viewerCanDownload" class="viewer-lock-strip">
+              👁️ <strong>{{ i18n.translate('Read-Only Inspection View:', 'ለእይታ እና ለግምገማ ብቻ:') }}</strong>
+              {{ i18n.translate('You can inspect this file safely inside EthioBridge. Downloading is locked until you click Approve & Release Funds ✓.', 'ፋይሉን እዚህ መመልከት እና መገምገም ይችላሉ። ማውረድ የሚቻለው ክፍያውን ካፀደቁ እና ከለቀቁ በኋላ ነው።') }}
+            </div>
+
+            <div *ngIf="viewerLoading" class="viewer-loading">
+              ⏳ {{ i18n.translate('Loading file preview...', 'ፋይሉን በመክፈት ላይ...') }}
+            </div>
+
+            <div *ngIf="!viewerLoading && viewerError" class="viewer-error-box">
+              ⚠️ {{ viewerError }}
+            </div>
+
+            <!-- PDF Embedded Preview (#toolbar=0 hides browser PDF download icon when locked) -->
+            <ng-container *ngIf="!viewerLoading && !viewerError && viewerPdfSafeUrl">
+              <div class="viewer-meta-pills" *ngIf="viewerData">
+                <span class="meta-pill">📄 {{ viewerData.formatLabel || 'PDF Document' }}</span>
+                <span class="meta-pill" *ngIf="viewerData.estimatedPages">📑 ~{{ viewerData.estimatedPages }} {{ i18n.translate('page(s)', 'ገጽ') }}</span>
+                <span class="meta-pill" *ngIf="viewerData.sha256">🔐 SHA-256: {{ viewerData.sha256 | slice:0:16 }}...</span>
+              </div>
+              <div class="pdf-frame-wrapper" (contextmenu)="!viewerCanDownload ? $event.preventDefault() : null">
+                <iframe [src]="viewerPdfSafeUrl" class="pdf-viewer-frame" title="PDF Deliverable Preview"></iframe>
+              </div>
+            </ng-container>
+
+            <!-- Text / DOCX / Code Preview -->
+            <ng-container *ngIf="!viewerLoading && !viewerError && !viewerPdfSafeUrl && (viewerData?.previewMode === 'TEXT' || viewerData?.previewMode === 'DOCX')">
+              <div class="viewer-meta-pills">
+                <span class="meta-pill">{{ viewerData.previewMode === 'DOCX' ? '📝 Word Document Preview' : '📄 Text / Code Preview' }}</span>
+                <span class="meta-pill" *ngIf="viewerData.lineCount">{{ viewerData.lineCount }} {{ i18n.translate('lines', 'መስመሮች') }}</span>
+                <span class="meta-pill" *ngIf="viewerData.sha256">🔐 SHA-256: {{ viewerData.sha256 | slice:0:16 }}...</span>
+              </div>
+              <pre class="file-text-preview">{{ viewerData.textContent }}</pre>
+              <div *ngIf="viewerData.truncated" class="viewer-truncated-note">
+                ℹ️ {{ i18n.translate('Preview shows the first section of a large file. Full file unlocks after escrow release.', 'ትልቅ ፋይል ስለሆነ የመጀመሪያው ክፍል ብቻ ታይቷል። ሙሉው ፋይል ክፍያ ሲለቀቅ ይወርዳል።') }}
+              </div>
+            </ng-container>
+
+            <!-- Archive File Tree & Entry Preview -->
+            <ng-container *ngIf="!viewerLoading && !viewerError && viewerData?.previewMode === 'ARCHIVE'">
+              <div class="viewer-meta-pills">
+                <span class="meta-pill">📦 {{ viewerData.formatLabel || 'Compressed Archive' }}</span>
+                <span class="meta-pill">📄 {{ viewerData.totalFiles }} {{ i18n.translate('files', 'ፋይሎች') }}</span>
+                <span class="meta-pill">📁 {{ viewerData.totalDirectories }} {{ i18n.translate('folders', 'ፎልደሮች') }}</span>
+                <span class="meta-pill" *ngIf="viewerData.totalUncompressedSize">💾 {{ formatBytes(viewerData.totalUncompressedSize) }} {{ i18n.translate('uncompressed', 'ያልተጨመቀ') }}</span>
+              </div>
+
+              <div *ngIf="viewerArchiveEntryName" class="archive-entry-viewer">
+                <div class="archive-entry-bar">
+                  <button type="button" class="btn btn-xs btn-outline" (click)="backToArchiveTree()">← {{ i18n.translate('Back to Archive Files', 'ወደ ፋይሎች ዝርዝር ተመለስ') }}</button>
+                  <strong style="font-size: 0.82rem;">📄 {{ viewerArchiveEntryName }}</strong>
+                </div>
+                <pre class="file-text-preview">{{ viewerArchiveEntryText }}</pre>
+              </div>
+
+              <div *ngIf="!viewerArchiveEntryName" class="archive-tree-box">
+                <div *ngFor="let entry of viewerData.entries" class="archive-entry-row" [class.is-dir]="entry.directory">
+                  <div class="archive-entry-info">
+                    <span>{{ entry.directory ? '📁' : '📄' }}</span>
+                    <span class="archive-entry-name">{{ entry.name }}</span>
+                  </div>
+                  <div class="archive-entry-actions">
+                    <span *ngIf="!entry.directory" class="entry-size">{{ formatBytes(entry.size) }}</span>
+                    <button *ngIf="entry.previewable" type="button" class="btn btn-xs btn-view-doc" (click)="inspectArchiveEntry(entry.name)">
+                      👁️ {{ i18n.translate('Read', 'አንብብ') }}
+                    </button>
+                  </div>
+                </div>
+                <div *ngIf="!viewerData.entries || viewerData.entries.length === 0" style="padding: 1rem; color: #64748B;">
+                  {{ viewerData.entryError || i18n.translate('No inspectable entries found in this archive.', 'በዚህ ፋይል ውስጥ የሚታዩ ዝርዝሮች አልተገኙም።') }}
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- Binary / Executable (.exe, .msi, .bin, unknown) Inspection Card -->
+            <ng-container *ngIf="!viewerLoading && !viewerError && viewerData?.previewMode === 'BINARY'">
+              <div class="binary-inspect-card">
+                <div class="bin-row"><span>{{ i18n.translate('Detected Format:', 'የፋይል አይነት:') }}</span><strong>{{ viewerData.formatLabel }}</strong></div>
+                <div class="bin-row"><span>{{ i18n.translate('File Size:', 'የፋይል መጠን:') }}</span><strong>{{ formatBytes(viewerData.size) }} ({{ viewerData.size | number }} bytes)</strong></div>
+                <div class="bin-row"><span>{{ i18n.translate('MIME Type:', 'MIME አይነት:') }}</span><strong>{{ viewerData.contentType }}</strong></div>
+                <div class="bin-row"><span>{{ i18n.translate('SHA-256 Checksum:', 'SHA-256 ማረጋገጫ:') }}</span><code>{{ viewerData.sha256 }}</code></div>
+              </div>
+
+              <div *ngIf="viewerData.extractedStrings && viewerData.extractedStrings.length > 0" style="margin-top: 0.9rem;">
+                <strong style="font-size: 0.82rem; display: block; margin-bottom: 0.4rem;">🔍 {{ i18n.translate('Embedded Binary Metadata / Readable Strings:', 'በፋይሉ ውስጥ የተገኙ የመረጃ ጽሁፎች:') }}</strong>
+                <div class="bin-strings-list">
+                  <code *ngFor="let s of viewerData.extractedStrings" class="bin-string-chip">{{ s }}</code>
+                </div>
+              </div>
+
+              <div *ngIf="viewerData.hexHeader" style="margin-top: 0.9rem;">
+                <strong style="font-size: 0.82rem; display: block; margin-bottom: 0.4rem;">🧬 {{ i18n.translate('Binary Header Signature (First 64 Bytes):', 'የፋይል መለያ (Hex Header):') }}</strong>
+                <pre class="file-text-preview" style="max-height: 110px;">{{ viewerData.hexHeader }}</pre>
+              </div>
+            </ng-container>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" (click)="closeFileViewer()">
+              {{ i18n.translate('Close', 'ዝጋ') }}
+            </button>
+            <a *ngIf="viewerCanDownload" [href]="getDeliverableDownloadUrl(viewerAttachment)" download [attr.download]="viewerAttachment.name" class="btn btn-success">
+              📥 {{ i18n.translate('Download File', 'ፋይሉን አውርድ') }}
+            </a>
+            <span *ngIf="!viewerCanDownload" class="badge-lock-inline">
+              🔒 {{ i18n.translate('Download Locked Until Release', 'ክፍያው ሲለቀቅ ማውረድ ይቻላል') }}
             </span>
           </div>
         </div>
@@ -1927,9 +1927,185 @@ import { environment } from '../../../environments/environment';
       color: #64748B;
       line-height: 1.2;
     }
+    .deliv-card-btns {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .viewer-modal-window {
+      max-width: 860px;
+      width: 94vw;
+    }
+    .viewer-lock-strip {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: #1E3A8A;
+      border-radius: 8px;
+      padding: 0.6rem 0.85rem;
+      font-size: 0.8rem;
+      margin-bottom: 0.85rem;
+      line-height: 1.45;
+    }
+    .viewer-loading, .viewer-error-box {
+      padding: 1.5rem;
+      text-align: center;
+      border-radius: 8px;
+      background: #F8FAFC;
+      color: #475569;
+      font-weight: 600;
+    }
+    .viewer-error-box {
+      background: #FEF2F2;
+      color: #991B1B;
+    }
+    .viewer-meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.7rem;
+    }
+    .meta-pill {
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+      border-radius: 999px;
+      padding: 0.2rem 0.65rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .pdf-frame-wrapper {
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #1E293B;
+    }
+    .pdf-viewer-frame {
+      width: 100%;
+      height: 64vh;
+      border: none;
+      display: block;
+    }
+    .file-text-preview {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 0.9rem 1rem;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      max-height: 55vh;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+    }
+    .viewer-truncated-note {
+      margin-top: 0.5rem;
+      font-size: 0.76rem;
+      color: #64748B;
+    }
+    .archive-tree-box {
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      max-height: 52vh;
+      overflow-y: auto;
+      background: #fff;
+    }
+    .archive-entry-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.45rem 0.75rem;
+      border-bottom: 1px solid #F1F5F9;
+      font-size: 0.8rem;
+      gap: 0.5rem;
+    }
+    .archive-entry-row.is-dir {
+      background: #F8FAFC;
+      font-weight: 600;
+      color: #334155;
+    }
+    .archive-entry-info {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-width: 0;
+    }
+    .archive-entry-name {
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.77rem;
+    }
+    .archive-entry-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+    .entry-size {
+      font-size: 0.74rem;
+      color: #64748B;
+    }
+    .archive-entry-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .binary-inspect-card {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .bin-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      border-bottom: 1px dashed #E2E8F0;
+      padding-bottom: 0.35rem;
+      flex-wrap: wrap;
+    }
+    .bin-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .bin-row span {
+      color: #64748B;
+    }
+    .bin-row code {
+      font-size: 0.74rem;
+      color: #0F172A;
+      word-break: break-all;
+    }
+    .bin-strings-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      max-height: 150px;
+      overflow-y: auto;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 0.6rem;
+    }
+    .bin-string-chip {
+      background: #fff;
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      padding: 0.15rem 0.45rem;
+      font-size: 0.73rem;
+      color: #334155;
+    }
   `]
 })
-export class ContractsComponent implements OnInit {
+export class ContractsComponent implements OnInit, OnDestroy {
   contracts: any[] = [];
   loading = true;
   fundingModalMilestone: any = null;
@@ -1965,6 +2141,17 @@ export class ContractsComponent implements OnInit {
   previewImageUrl: string | null = null;
   previewImageCanDownload = false;
   micPermissionError = '';
+
+  viewerAttachment: any = null;
+  viewerCanDownload = false;
+  viewerLoading = false;
+  viewerError = '';
+  viewerData: any = null;
+  viewerPdfSafeUrl: SafeResourceUrl | null = null;
+  private viewerBlobObjectUrl: string | null = null;
+  viewerArchiveEntryName: string | null = null;
+  viewerArchiveEntryText = '';
+  private parsedDeliveryCache = new Map<string, { notes: string; link: string; attachments: any[] }>();
 
   inspectReleaseMilestone: any = null;
   inspectReleaseContract: any = null;
@@ -2002,8 +2189,13 @@ export class ContractsComponent implements OnInit {
     public i18n: I18nService,
     private toastService: ToastService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private sanitizer: DomSanitizer
   ) {}
+
+  ngOnDestroy(): void {
+    this.revokeViewerBlobUrl();
+  }
 
   availablePaymentRails: any[] = [
     { id: 'TELEBIRR', name: 'Telebirr (ቴሌብር)', type: 'MOBILE_MONEY', description: 'Ethio telecom instant USSD & SuperApp QR (Min: 1 ETB, Max: 75,000 ETB)' },
@@ -2231,6 +2423,7 @@ export class ContractsComponent implements OnInit {
   loadContracts(): void {
     this.apiService.getMyContracts().subscribe({
       next: (data) => {
+        this.parsedDeliveryCache.clear();
         this.contracts = data || [];
         this.loading = false;
       },
@@ -2405,7 +2598,7 @@ export class ContractsComponent implements OnInit {
       next: (res) => {
         this.uploadingDeliverables = false;
         this.uploadProgressText = '';
-        const detectedCategory = res?.category || this.detectFileCategory(file.name);
+        const detectedCategory = res?.fileType || this.detectFileCategory(file.name);
         this.deliverableAttachments.push({
           name: file.name,
           url: res.fileUrl || res.url,
@@ -2562,13 +2755,16 @@ export class ContractsComponent implements OnInit {
 
   detectFileCategory(filename: string): string {
     const ext = filename.split('.').pop()?.toLowerCase() || '';
-    if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'].includes(ext)) return 'IMAGE';
-    if (['mp4', 'webm', 'mov', 'mkv', 'avi'].includes(ext)) return 'VIDEO';
+    if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'bmp'].includes(ext)) return 'IMAGE';
+    if (['mp4', 'webm', 'mov', 'mkv', 'avi', '3gp'].includes(ext)) return 'VIDEO';
     if (['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(ext)) return 'AUDIO';
     if (ext === 'pdf') return 'PDF';
-    if (['doc', 'docx', 'txt', 'csv', 'xlsx', 'xls', 'ppt', 'pptx'].includes(ext)) return 'DOCUMENT';
-    if (['exe', 'apk', 'bin', 'msi', 'jar'].includes(ext)) return 'EXECUTABLE';
-    if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return 'ARCHIVE';
+    if (['doc', 'docx', 'txt', 'csv', 'xlsx', 'xls', 'ppt', 'pptx', 'rtf', 'md',
+         'json', 'xml', 'yml', 'yaml', 'html', 'htm', 'css', 'js', 'ts', 'java', 'py', 'sql', 'log', 'properties'].includes(ext)) {
+      return 'DOCUMENT';
+    }
+    if (['exe', 'apk', 'bin', 'msi', 'dmg', 'jar'].includes(ext)) return 'EXECUTABLE';
+    if (['zip', 'rar', '7z', 'tar', 'gz', 'tgz'].includes(ext)) return 'ARCHIVE';
     return 'FILE';
   }
 
@@ -2596,44 +2792,165 @@ export class ContractsComponent implements OnInit {
   parseDeliveryNotes(notes: string | null | undefined): { notes: string; link: string; attachments: any[] } {
     if (!notes) return { notes: '', link: '', attachments: [] };
 
+    const cached = this.parsedDeliveryCache.get(notes);
+    if (cached) return cached;
+
+    const validCategories = new Set(['IMAGE', 'VIDEO', 'AUDIO', 'PDF', 'DOCUMENT', 'EXECUTABLE', 'ARCHIVE']);
+    const normalizeAttachments = (atts: any[]): any[] => {
+      if (!Array.isArray(atts)) return [];
+      return atts.map(att => ({
+        ...att,
+        category: validCategories.has(att?.category)
+          ? att.category
+          : this.detectFileCategory(att?.name || att?.url || '')
+      }));
+    };
+
+    let result: { notes: string; link: string; attachments: any[] } | null = null;
+
     const payloadMatch = notes.match(/__DELIVERY_PAYLOAD__([\s\S]*?)__END_DELIVERY_PAYLOAD__/);
     if (payloadMatch && payloadMatch[1]) {
       try {
         const parsed = JSON.parse(payloadMatch[1]);
-        return {
+        result = {
           notes: parsed.notes || '',
           link: parsed.link || '',
-          attachments: Array.isArray(parsed.attachments) ? parsed.attachments : []
+          attachments: normalizeAttachments(parsed.attachments)
         };
       } catch (e) {}
     }
 
-    if (notes.trim().startsWith('{') && notes.trim().endsWith('}')) {
+    if (!result && notes.trim().startsWith('{') && notes.trim().endsWith('}')) {
       try {
         const parsed = JSON.parse(notes.trim());
         if (parsed.notes !== undefined || parsed.attachments !== undefined) {
-          return {
+          result = {
             notes: parsed.notes || '',
             link: parsed.link || '',
-            attachments: Array.isArray(parsed.attachments) ? parsed.attachments : []
+            attachments: normalizeAttachments(parsed.attachments)
           };
         }
       } catch (e) {}
     }
 
-    let cleanNotes = notes;
-    let link = '';
-    const linkMatch = cleanNotes.match(/🔗 Deliverable URL(?: \/ Repository)?:?\s*(\S+)/);
-    if (linkMatch) {
-      link = linkMatch[1];
-      cleanNotes = cleanNotes.replace(/🔗 Deliverable URL(?: \/ Repository)?:?\s*\S+/, '').trim();
+    if (!result) {
+      let cleanNotes = notes;
+      let link = '';
+      const linkMatch = cleanNotes.match(/🔗 Deliverable URL(?: \/ Repository)?:?\s*(\S+)/);
+      if (linkMatch) {
+        link = linkMatch[1];
+        cleanNotes = cleanNotes.replace(/🔗 Deliverable URL(?: \/ Repository)?:?\s*\S+/, '').trim();
+      }
+      result = {
+        notes: cleanNotes,
+        link: link,
+        attachments: []
+      };
     }
 
-    return {
-      notes: cleanNotes,
-      link: link,
-      attachments: []
-    };
+    this.parsedDeliveryCache.set(notes, result);
+    return result;
+  }
+
+  private extractStoredFilename(attachment: any): string {
+    const raw = (attachment?.url || attachment?.signedUrl || '').split('?')[0];
+    if (!raw) return '';
+    const idx = raw.lastIndexOf('/');
+    return idx >= 0 ? raw.substring(idx + 1) : raw;
+  }
+
+  private revokeViewerBlobUrl(): void {
+    if (this.viewerBlobObjectUrl) {
+      URL.revokeObjectURL(this.viewerBlobObjectUrl);
+      this.viewerBlobObjectUrl = null;
+    }
+  }
+
+  openFileViewer(attachment: any, contract: any, milestone: any): void {
+    this.revokeViewerBlobUrl();
+    this.viewerAttachment = attachment;
+    this.viewerCanDownload = this.canDownloadDeliverables(contract, milestone);
+    this.viewerLoading = true;
+    this.viewerError = '';
+    this.viewerData = null;
+    this.viewerPdfSafeUrl = null;
+    this.viewerArchiveEntryName = null;
+    this.viewerArchiveEntryText = '';
+
+    const storedFilename = this.extractStoredFilename(attachment);
+    if (!storedFilename) {
+      this.viewerLoading = false;
+      this.viewerError = 'Unable to resolve deliverable file path.';
+      return;
+    }
+
+    const isPdf = attachment?.category === 'PDF' || (attachment?.name || '').toLowerCase().endsWith('.pdf');
+    if (isPdf) {
+      this.apiService.inspectDeliverableFile(storedFilename).subscribe({
+        next: (meta) => {
+          this.viewerData = meta;
+        },
+        error: () => {}
+      });
+      this.apiService.fetchDeliverableBlob(storedFilename).subscribe({
+        next: (blob) => {
+          const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+          this.viewerBlobObjectUrl = URL.createObjectURL(pdfBlob);
+          const hashParams = this.viewerCanDownload ? '#navpanes=0' : '#toolbar=0&navpanes=0';
+          this.viewerPdfSafeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.viewerBlobObjectUrl + hashParams);
+          this.viewerLoading = false;
+        },
+        error: (err) => {
+          this.viewerLoading = false;
+          this.viewerError = err?.error?.message || 'Could not load PDF preview.';
+        }
+      });
+      return;
+    }
+
+    this.apiService.inspectDeliverableFile(storedFilename).subscribe({
+      next: (data) => {
+        this.viewerData = data;
+        this.viewerLoading = false;
+      },
+      error: (err) => {
+        this.viewerLoading = false;
+        this.viewerError = err?.error?.message || 'Could not load file inspection preview.';
+      }
+    });
+  }
+
+  inspectArchiveEntry(entryName: string): void {
+    if (!this.viewerAttachment) return;
+    const storedFilename = this.extractStoredFilename(this.viewerAttachment);
+    if (!storedFilename) return;
+    this.viewerLoading = true;
+    this.apiService.inspectDeliverableFile(storedFilename, entryName).subscribe({
+      next: (data) => {
+        this.viewerLoading = false;
+        this.viewerArchiveEntryName = entryName;
+        this.viewerArchiveEntryText = data?.textContent || '(Empty file)';
+      },
+      error: (err) => {
+        this.viewerLoading = false;
+        this.toastService.error(err?.error?.message || 'Cannot preview selected archive entry.');
+      }
+    });
+  }
+
+  backToArchiveTree(): void {
+    this.viewerArchiveEntryName = null;
+    this.viewerArchiveEntryText = '';
+  }
+
+  closeFileViewer(): void {
+    this.revokeViewerBlobUrl();
+    this.viewerAttachment = null;
+    this.viewerData = null;
+    this.viewerPdfSafeUrl = null;
+    this.viewerError = '';
+    this.viewerArchiveEntryName = null;
+    this.viewerArchiveEntryText = '';
   }
 
   getDeliverableFileUrl(attachment: any): string {

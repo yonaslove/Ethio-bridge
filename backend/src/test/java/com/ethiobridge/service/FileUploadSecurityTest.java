@@ -154,4 +154,69 @@ class FileUploadSecurityTest {
         byte[] exeHeader = new byte[] { 0x4D, 0x5A, (byte) 0x90, 0x00 };
         assertFalse(FileUploadController.matchesMagicBytes(exeHeader, exeHeader.length));
     }
+
+    @Test
+    @DisplayName("Inspection: Preview deliverable text, ZIP archive contents & entry, and EXE header without downloading")
+    void testInspectDeliverablesReadOnly() throws Exception {
+        when(customerAuth.isAuthenticated()).thenReturn(true);
+        when(customerAuth.getAuthorities()).thenReturn(Collections.emptyList());
+        when(userService.getOrCreateCurrentUser(customerAuth)).thenReturn(customerUser);
+
+        List<java.nio.file.Path> createdFiles = new ArrayList<>();
+        try {
+            // 1. Text deliverable
+            MockMultipartFile txtFile = new MockMultipartFile(
+                    "file", "report.md", "text/markdown",
+                    "# Milestone Report\nLine 2\n".getBytes(StandardCharsets.UTF_8)
+            );
+            ResponseEntity<Map<String, Object>> txtUpload = fileController.uploadFile(txtFile, "DELIVERABLE", customerAuth);
+            String txtStored = (String) txtUpload.getBody().get("filename");
+            createdFiles.add(java.nio.file.Paths.get("./uploads").toAbsolutePath().normalize().resolve(txtStored));
+
+            assertEquals("DOCUMENT", txtUpload.getBody().get("fileType"));
+            ResponseEntity<Map<String, Object>> txtInspect = fileController.inspectFile(txtStored, null, customerAuth);
+            assertEquals("TEXT", txtInspect.getBody().get("previewMode"));
+            assertTrue(((String) txtInspect.getBody().get("textContent")).contains("# Milestone Report"));
+
+            // 2. ZIP deliverable + nested entry inspection
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            try (java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(baos)) {
+                zos.putNextEntry(new java.util.zip.ZipEntry("src/README.md"));
+                zos.write("Project source archive".getBytes(StandardCharsets.UTF_8));
+                zos.closeEntry();
+            }
+            MockMultipartFile zipFile = new MockMultipartFile("file", "bundle.zip", "application/zip", baos.toByteArray());
+            ResponseEntity<Map<String, Object>> zipUpload = fileController.uploadFile(zipFile, "DELIVERABLE", customerAuth);
+            String zipStored = (String) zipUpload.getBody().get("filename");
+            createdFiles.add(java.nio.file.Paths.get("./uploads").toAbsolutePath().normalize().resolve(zipStored));
+
+            assertEquals("ARCHIVE", zipUpload.getBody().get("fileType"));
+            ResponseEntity<Map<String, Object>> zipInspect = fileController.inspectFile(zipStored, null, customerAuth);
+            assertEquals("ARCHIVE", zipInspect.getBody().get("previewMode"));
+            assertEquals(1, zipInspect.getBody().get("totalFiles"));
+
+            ResponseEntity<Map<String, Object>> entryInspect = fileController.inspectFile(zipStored, "src/README.md", customerAuth);
+            assertEquals("ARCHIVE_ENTRY", entryInspect.getBody().get("previewMode"));
+            assertEquals("Project source archive", entryInspect.getBody().get("textContent"));
+
+            // 3. Executable (.exe) binary header inspection
+            byte[] mzDummy = new byte[128];
+            mzDummy[0] = 'M';
+            mzDummy[1] = 'Z';
+            MockMultipartFile exeFile = new MockMultipartFile("file", "app.exe", "application/x-msdownload", mzDummy);
+            ResponseEntity<Map<String, Object>> exeUpload = fileController.uploadFile(exeFile, "DELIVERABLE", customerAuth);
+            String exeStored = (String) exeUpload.getBody().get("filename");
+            createdFiles.add(java.nio.file.Paths.get("./uploads").toAbsolutePath().normalize().resolve(exeStored));
+
+            assertEquals("EXECUTABLE", exeUpload.getBody().get("fileType"));
+            ResponseEntity<Map<String, Object>> exeInspect = fileController.inspectFile(exeStored, null, customerAuth);
+            assertEquals("BINARY", exeInspect.getBody().get("previewMode"));
+            assertTrue(((String) exeInspect.getBody().get("formatLabel")).contains("Windows"));
+            assertNotNull(exeInspect.getBody().get("sha256"));
+        } finally {
+            for (java.nio.file.Path p : createdFiles) {
+                java.nio.file.Files.deleteIfExists(p);
+            }
+        }
+    }
 }

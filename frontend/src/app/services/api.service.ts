@@ -608,4 +608,24 @@ export class ApiService {
     }
     return this.http.post<any>(`${this.baseUrl}/files/upload`, formData, { headers: httpHeaders });
   }
+
+  inspectDeliverableFile(filename: string, entry?: string): Observable<any> {
+    let url = `${this.baseUrl}/files/inspect/${encodeURIComponent(filename)}`;
+    if (entry) {
+      url += `?entry=${encodeURIComponent(entry)}`;
+    }
+    return this.http.get<any>(url, { headers: this.getHeaders() });
+  }
+
+  fetchDeliverableBlob(filename: string): Observable<Blob> {
+    const headers = this.authService.getAuthHeaders();
+    let httpHeaders = new HttpHeaders();
+    for (const [k, v] of Object.entries(headers)) {
+      httpHeaders = httpHeaders.set(k, v);
+    }
+    return this.http.get(`${this.baseUrl}/files/${encodeURIComponent(filename)}`, {
+      headers: httpHeaders,
+      responseType: 'blob'
+    });
+  }
 }
