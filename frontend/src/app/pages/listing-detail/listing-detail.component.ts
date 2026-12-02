@@ -99,6 +99,9 @@ import { Listing, ProviderProfile } from '../../models/models';
                 <button *ngIf="listing.status === 'DRAFT'" (click)="publishListing()" class="btn btn-secondary w-full">
                   {{ i18n.translate('Publish to Marketplace', 'ወደ ገበያው ይልቀቁ') }}
                 </button>
+                <button *ngIf="listing.status === 'CLOSED'" (click)="publishListing()" class="btn btn-secondary w-full">
+                  ↻ {{ i18n.translate('Reopen Closed Listing', 'የተዘጋውን ስራ እንደገና ክፈት') }}
+                </button>
                 <button *ngIf="listing.status === 'OPEN'" (click)="closeListing()" class="btn btn-secondary w-full">
                   {{ i18n.translate('Close Listing', 'ስራውን ዝጉ') }}
                 </button>

@@ -100,7 +100,7 @@ public class ListingController {
         return listingService.updateListing(user.getId(), id, req);
     }
 
-    @PostMapping("/{id}/publish")
+    @PostMapping({"/{id}/publish", "/{id}/reopen"})
     public ListingDto publishListing(Authentication authentication, @PathVariable UUID id) {
         AppUser user = userService.getOrCreateCurrentUser(authentication);
         return listingService.publishListing(user.getId(), id);

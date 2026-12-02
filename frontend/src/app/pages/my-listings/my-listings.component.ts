@@ -64,7 +64,7 @@ import { Listing } from '../../models/models';
                 </span>
               </td>
               <td>
-                <span class="badge" [ngClass]="l.status === 'OPEN' ? 'badge-status-open' : 'badge-status-draft'">
+                <span class="badge" [ngClass]="l.status === 'OPEN' ? 'badge-status-open' : (l.status === 'CLOSED' ? 'badge-status-closed' : 'badge-status-draft')">
                   {{ l.status }}
                 </span>
               </td>
@@ -92,6 +92,9 @@ import { Listing } from '../../models/models';
                   </button>
                   <button *ngIf="l.status === 'DRAFT'" (click)="publish(l)" class="btn btn-outline btn-sm">
                     Publish
+                  </button>
+                  <button *ngIf="l.status === 'CLOSED'" (click)="reopen(l)" class="btn btn-sm btn-reopen" title="Reopen this closed listing to make it OPEN again">
+                    ↻ Reopen
                   </button>
                   <button *ngIf="l.status === 'OPEN'" (click)="close(l)" class="btn btn-outline btn-sm">
                     Close
@@ -297,6 +300,24 @@ import { Listing } from '../../models/models';
       cursor: pointer;
       font-size: 0.775rem;
       transition: all 0.2s ease;
+    }
+    .btn-reopen {
+      background: #16A34A;
+      color: #FFFFFF;
+      font-weight: 700;
+      border: none;
+      padding: 0.35rem 0.65rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.775rem;
+    }
+    .btn-reopen:hover {
+      background: #15803D;
+    }
+    .badge-status-closed {
+      background: #F1F5F9;
+      color: #475569;
+      border: 1px solid #CBD5E1;
     }
     .btn-featured-promote:hover {
       box-shadow: 0 2px 8px rgba(245, 124, 0, 0.4);
@@ -554,6 +575,18 @@ export class MyListingsComponent implements OnInit {
       next: (res) => {
         l.status = res.status;
         this.toastService.success(`Listing "${l.title}" published and now live!`, 'Listing Published');
+      }
+    });
+  }
+
+  reopen(l: Listing): void {
+    this.apiService.publishListing(l.id).subscribe({
+      next: (res) => {
+        l.status = res.status;
+        this.toastService.success(`Listing "${l.title}" reopened and now OPEN in the marketplace!`, 'Listing Reopened');
+      },
+      error: (err) => {
+        this.toastService.error(err.error?.message || 'Failed to reopen listing.');
       }
     });
   }
