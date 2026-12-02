@@ -72,6 +72,8 @@ public class ProfileService {
         if (dto.getLocationId() != null) {
             Location loc = locationRepository.findById(dto.getLocationId()).orElse(null);
             profile.setLocation(loc);
+        } else if (dto.getCustomLocationName() != null && !dto.getCustomLocationName().isBlank()) {
+            profile.setLocation(ReferenceDataService.resolveOrCreateLocation(dto.getCustomLocationName(), dto.getCustomLocationRegion(), locationRepository));
         }
 
         recomputeProfileText(profile);
@@ -96,13 +98,22 @@ public class ProfileService {
         profile.getSkills().clear();
 
         if (request.getSkills() != null) {
+            Set<Long> seenSkillIds = new HashSet<>();
             for (ProviderSkillInputDto sDto : request.getSkills()) {
-                Skill skill = skillRepository.findById(sDto.getSkillId())
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Skill id not found: " + sDto.getSkillId()));
+                Skill skill = null;
+                if (sDto.getSkillId() != null) {
+                    skill = skillRepository.findById(sDto.getSkillId())
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Skill id not found: " + sDto.getSkillId()));
+                } else if (sDto.getCustomSkillName() != null && !sDto.getCustomSkillName().isBlank()) {
+                    skill = ReferenceDataService.resolveOrCreateSkill(sDto.getCustomSkillName(), com.ethiobridge.model.SkillCategory.OTHER, skillRepository);
+                }
+                if (skill == null || !seenSkillIds.add(skill.getId())) {
+                    continue;
+                }
 
                 ProviderSkill ps = new ProviderSkill(profile, skill, sDto.getProficiency(), sDto.getYearsExperience());
 
-                ProviderSkill old = existingMap.get(sDto.getSkillId());
+                ProviderSkill old = existingMap.get(skill.getId());
                 if (old != null) {
                     ps.setVerified(old.isVerified());
                     ps.setAssessmentScore(old.getAssessmentScore());
@@ -143,6 +154,8 @@ public class ProfileService {
         if (dto.getLocationId() != null) {
             Location loc = locationRepository.findById(dto.getLocationId()).orElse(null);
             profile.setLocation(loc);
+        } else if (dto.getCustomLocationName() != null && !dto.getCustomLocationName().isBlank()) {
+            profile.setLocation(ReferenceDataService.resolveOrCreateLocation(dto.getCustomLocationName(), dto.getCustomLocationRegion(), locationRepository));
         }
 
         SeekerProfile saved = seekerProfileRepository.save(profile);

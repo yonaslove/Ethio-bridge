@@ -80,23 +80,37 @@ import { ProviderProfile, Location, Skill, ProviderSkill } from '../../models/mo
 
             <div class="form-group">
               <label class="form-label">Location (City / Zone)</label>
-              <select [(ngModel)]="profile.locationId" class="form-select">
+              <select [(ngModel)]="locationSelectValue" class="form-select">
                 <option [ngValue]="null">Select location...</option>
-                <option *ngFor="let loc of locations" [ngValue]="loc.id">{{ loc.name }}</option>
+                <option *ngFor="let loc of locations" [ngValue]="loc.id">{{ loc.name }} ({{ loc.region }})</option>
+                <option value="__OTHER__">➕ Other (Add custom location...)</option>
               </select>
+              <div *ngIf="locationSelectValue === '__OTHER__'" style="margin-top: 0.45rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                <input type="text" [(ngModel)]="customLocationName" class="form-input" placeholder="City / Area (e.g. Bishoftu, Bole Bulbula)..." />
+                <input type="text" [(ngModel)]="customLocationRegion" class="form-input" placeholder="Region (optional, e.g. Oromia, Addis Ababa)" />
+              </div>
             </div>
           </div>
 
           <div class="grid grid-cols-3 gap-4">
             <div class="form-group">
               <label class="form-label">Availability</label>
-              <select [(ngModel)]="profile.availability" class="form-select">
+              <select [(ngModel)]="availabilitySelectValue" class="form-select">
                 <option value="FULL_TIME">Full Time</option>
                 <option value="PART_TIME">Part Time</option>
                 <option value="HOURLY">Hourly / Consulting</option>
                 <option value="ONE_OFF">One-Off Gigs</option>
                 <option value="UNAVAILABLE">Unavailable</option>
+                <option value="__OTHER__">➕ Other (Specify custom...)</option>
               </select>
+              <input
+                *ngIf="availabilitySelectValue === '__OTHER__'"
+                type="text"
+                [(ngModel)]="customAvailability"
+                class="form-input"
+                style="margin-top: 0.45rem;"
+                placeholder="e.g. Weekends Only, Night Shift..."
+              />
             </div>
 
             <div class="form-group">
@@ -303,7 +317,17 @@ import { ProviderProfile, Location, Skill, ProviderSkill } from '../../models/mo
               <select [(ngModel)]="selectedSkillId" class="form-select flex-1">
                 <option [ngValue]="null">Select a skill from catalog...</option>
                 <option *ngFor="let s of catalogSkills" [ngValue]="s.id">{{ s.name }} ({{ s.category }})</option>
+                <option value="__OTHER__">➕ Other (Add custom skill...)</option>
               </select>
+
+              <input
+                *ngIf="selectedSkillId === '__OTHER__'"
+                type="text"
+                [(ngModel)]="customSkillInput"
+                (keyup.enter)="addSkill()"
+                class="form-input flex-1"
+                placeholder="Enter custom skill name..."
+              />
 
               <select [(ngModel)]="skillProficiency" class="form-select" style="width: 150px;">
                 <option [ngValue]="5">5 - Expert</option>
@@ -315,7 +339,7 @@ import { ProviderProfile, Location, Skill, ProviderSkill } from '../../models/mo
 
               <input type="number" [(ngModel)]="skillYears" class="form-input" style="width: 110px;" placeholder="Years" min="0" step="0.5" />
 
-              <button (click)="addSkill()" [disabled]="!selectedSkillId" class="btn btn-secondary">+ Add</button>
+              <button (click)="addSkill()" [disabled]="!canAddProfileSkill()" class="btn btn-secondary">+ Add</button>
             </div>
 
             <div class="skills-list" *ngIf="profile.skills && profile.skills.length > 0">
@@ -1131,7 +1155,14 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
   locations: Location[] = [];
   catalogSkills: Skill[] = [];
 
-  selectedSkillId: number | null = null;
+  locationSelectValue: number | '__OTHER__' | null = null;
+  customLocationName = '';
+  customLocationRegion = '';
+  availabilitySelectValue = 'FULL_TIME';
+  customAvailability = '';
+
+  selectedSkillId: number | '__OTHER__' | null = null;
+  customSkillInput = '';
   skillProficiency = 4;
   skillYears = 2.0;
 
@@ -1399,6 +1430,7 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
           p.isPro = !!(p.isPro || (p as any).pro);
         }
         this.profile = p;
+        this.syncSelectionsFromProfile(p);
       },
       error: (err) => {
         this.loadingProfile = false;
@@ -1428,6 +1460,7 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
       isPro: false,
       skills: []
     } as any;
+    this.syncSelectionsFromProfile(this.profile);
   }
 
   onCvFileSelected(event: any): void {
@@ -1518,8 +1551,54 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
     this.toastService.success('Applied and saved verified CV! Your profile is now boosted for AI Candidate Matching.', 'AI Candidate Match Boosted');
   }
 
+  private readonly standardAvailabilities = new Set(['FULL_TIME', 'PART_TIME', 'HOURLY', 'ONE_OFF', 'UNAVAILABLE']);
+
+  private syncSelectionsFromProfile(p: any): void {
+    this.locationSelectValue = p?.locationId ?? null;
+    const avail = p?.availability || 'FULL_TIME';
+    if (this.standardAvailabilities.has(avail)) {
+      this.availabilitySelectValue = avail;
+      this.customAvailability = '';
+    } else {
+      this.availabilitySelectValue = '__OTHER__';
+      this.customAvailability = avail;
+    }
+  }
+
+  canAddProfileSkill(): boolean {
+    if (this.selectedSkillId === '__OTHER__') {
+      return this.customSkillInput.trim().length > 0;
+    }
+    return this.selectedSkillId !== null;
+  }
+
   addSkill(): void {
-    if (!this.profile || !this.selectedSkillId) return;
+    if (!this.profile) return;
+    if (this.selectedSkillId === '__OTHER__') {
+      const name = this.customSkillInput.trim();
+      if (!name) return;
+      if (!this.profile.skills) this.profile.skills = [];
+      const existingByName = this.profile.skills.find(s => (s.skillName || '').toLowerCase() === name.toLowerCase());
+      if (existingByName) {
+        existingByName.proficiency = this.skillProficiency;
+        existingByName.yearsExperience = this.skillYears;
+      } else {
+        const catalogMatch = this.catalogSkills.find(s => s.name.toLowerCase() === name.toLowerCase());
+        this.profile.skills.push({
+          skillId: catalogMatch ? catalogMatch.id : (undefined as any),
+          customSkillName: catalogMatch ? undefined : name,
+          skillName: catalogMatch ? catalogMatch.name : name,
+          skillSlug: catalogMatch?.slug || '',
+          category: catalogMatch?.category || 'OTHER',
+          proficiency: this.skillProficiency,
+          yearsExperience: this.skillYears
+        } as any);
+      }
+      this.customSkillInput = '';
+      this.selectedSkillId = null;
+      return;
+    }
+    if (!this.selectedSkillId) return;
     const skillObj = this.catalogSkills.find(s => s.id === this.selectedSkillId);
     if (skillObj) {
       if (!this.profile.skills) this.profile.skills = [];
@@ -1549,26 +1628,46 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
 
   saveProfile(): void {
     if (!this.profile) return;
+    if (this.locationSelectValue === '__OTHER__' && !this.customLocationName.trim()) {
+      this.toastService.error('Please enter your custom city/location name.');
+      return;
+    }
+    if (this.availabilitySelectValue === '__OTHER__' && !this.customAvailability.trim()) {
+      this.toastService.error('Please specify your custom availability.');
+      return;
+    }
+
+    if (this.selectedSkillId === '__OTHER__' && this.customSkillInput.trim()) {
+      this.addSkill();
+    }
+
     this.saving = true;
     this.savedSuccess = false;
+
+    const resolvedAvailability = this.availabilitySelectValue === '__OTHER__'
+      ? this.customAvailability.trim()
+      : this.availabilitySelectValue;
 
     this.apiService.updateProviderProfile({
       headline: this.profile.headline,
       bio: this.profile.bio,
       yearsExperience: this.profile.yearsExperience,
-      locationId: this.profile.locationId,
-      availability: this.profile.availability,
+      locationId: this.locationSelectValue === '__OTHER__' ? null : this.locationSelectValue,
+      customLocationName: this.locationSelectValue === '__OTHER__' ? this.customLocationName.trim() : undefined,
+      customLocationRegion: this.locationSelectValue === '__OTHER__' && this.customLocationRegion.trim() ? this.customLocationRegion.trim() : undefined,
+      availability: resolvedAvailability,
       hourlyRate: this.profile.hourlyRate,
       categoryFocus: this.profile.categoryFocus,
       avatarUrl: this.profile.avatarUrl,
       portfolioUrl: this.profile.portfolioUrl,
       education: this.profile.education,
       languages: this.profile.languages
-    }).subscribe({
-      next: (updatedProfile) => {
-        // Now update skills
-        const skillsPayload = (this.profile?.skills || []).map(s => ({
+    } as any).subscribe({
+      next: () => {
+        // Now update skills (supporting both catalog IDs and custom skill names)
+        const skillsPayload = (this.profile?.skills || []).map((s: any) => ({
           skillId: s.skillId,
+          customSkillName: s.customSkillName,
           proficiency: s.proficiency,
           yearsExperience: s.yearsExperience
         }));
@@ -1576,6 +1675,11 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
         this.apiService.updateProviderSkills(skillsPayload).subscribe({
           next: (withSkills) => {
             this.profile = withSkills;
+            this.syncSelectionsFromProfile(withSkills);
+            this.customLocationName = '';
+            this.customLocationRegion = '';
+            this.apiService.getLocations().subscribe(l => this.locations = l || []);
+            this.apiService.getSkills().subscribe(s => this.catalogSkills = s || []);
             this.saving = false;
             this.savedSuccess = true;
             setTimeout(() => this.savedSuccess = false, 4000);

@@ -81,7 +81,16 @@ import { ServiceCategory, Location, Skill, ListingType, Seniority, RequirementTy
               <select [(ngModel)]="serviceCategoryId" class="form-select">
                 <option [ngValue]="null">Select category...</option>
                 <option *ngFor="let c of categories" [ngValue]="c.id">{{ c.name }}</option>
+                <option value="__OTHER__">➕ Other (Add custom category...)</option>
               </select>
+              <div *ngIf="serviceCategoryId === '__OTHER__'" class="custom-other-box">
+                <input
+                  type="text"
+                  [(ngModel)]="customCategoryName"
+                  class="form-input"
+                  placeholder="Enter custom category (e.g. Solar Energy, Architecture, Poultry)..."
+                />
+              </div>
             </div>
 
             <div class="form-group">
@@ -91,7 +100,22 @@ import { ServiceCategory, Location, Skill, ListingType, Seniority, RequirementTy
               <select [(ngModel)]="locationId" class="form-select">
                 <option [ngValue]="null">Select location...</option>
                 <option *ngFor="let loc of locations" [ngValue]="loc.id">{{ loc.name }} ({{ loc.region }})</option>
+                <option value="__OTHER__">➕ Other (Add custom location...)</option>
               </select>
+              <div *ngIf="locationId === '__OTHER__'" class="custom-other-box custom-loc-grid">
+                <input
+                  type="text"
+                  [(ngModel)]="customLocationName"
+                  class="form-input"
+                  placeholder="City / Sub-city / Town (e.g. Bishoftu, Bole Bulbula)..."
+                />
+                <input
+                  type="text"
+                  [(ngModel)]="customLocationRegion"
+                  class="form-input"
+                  placeholder="Region (optional, e.g. Oromia, Addis Ababa)"
+                />
+              </div>
             </div>
           </div>
 
@@ -124,7 +148,16 @@ import { ServiceCategory, Location, Skill, ListingType, Seniority, RequirementTy
                   <option value="HOURLY">Scheduled Day Service</option>
                   <option value="PART_TIME">Recurring Maintenance</option>
                 </ng-container>
+                <option value="__OTHER__">➕ Other (Specify custom availability...)</option>
               </select>
+              <div *ngIf="availabilityRequired === '__OTHER__'" class="custom-other-box">
+                <input
+                  type="text"
+                  [(ngModel)]="customAvailability"
+                  class="form-input"
+                  placeholder="e.g. Weekends Only, Night Shift, 3 Days/Week..."
+                />
+              </div>
             </div>
 
             <div class="form-group" *ngIf="listingType === 'JOB' || listingType === 'FREELANCE_PROJECT'">
@@ -157,18 +190,28 @@ import { ServiceCategory, Location, Skill, ListingType, Seniority, RequirementTy
             <select [(ngModel)]="newSkillId" class="form-select flex-1">
               <option [ngValue]="null">Choose a skill to add...</option>
               <option *ngFor="let sk of availableSkills" [ngValue]="sk.id">{{ sk.name }} ({{ sk.category }})</option>
+              <option value="__OTHER__">➕ Other (Add custom skill...)</option>
             </select>
+            <input
+              *ngIf="newSkillId === '__OTHER__'"
+              type="text"
+              [(ngModel)]="customSkillInput"
+              (keyup.enter)="addSkill()"
+              class="form-input flex-1"
+              placeholder="Enter custom skill name (e.g. Solar Inverter Setup)..."
+            />
             <select [(ngModel)]="newSkillRequirement" class="form-select" style="width: 160px;">
               <option value="REQUIRED">Required</option>
               <option value="PREFERRED">Preferred</option>
             </select>
-            <button (click)="addSkill()" [disabled]="!newSkillId" class="btn btn-secondary">+ Add Skill</button>
+            <button (click)="addSkill()" [disabled]="!canAddSkill()" class="btn btn-secondary">+ Add Skill</button>
           </div>
 
           <div class="selected-skills-list" *ngIf="selectedSkills.length > 0">
             <div *ngFor="let s of selectedSkills; let i = index" class="selected-skill-card">
               <div>
                 <strong>{{ s.skillName }}</strong>
+                <span *ngIf="s.customSkillName" class="badge-custom-item">Custom</span>
                 <span class="badge" [ngClass]="s.requirement === 'REQUIRED' ? 'badge-job' : 'badge-local'" style="margin-left: 0.5rem;">
                   {{ s.requirement }}
                 </span>
@@ -341,6 +384,28 @@ import { ServiceCategory, Location, Skill, ListingType, Seniority, RequirementTy
       font-size: 0.85rem;
       font-weight: 600;
     }
+    .custom-other-box {
+      margin-top: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      background: #F8FAFC;
+      padding: 0.5rem;
+      border-radius: 8px;
+      border: 1px dashed #94A3B8;
+    }
+    .custom-loc-grid {
+      gap: 0.45rem;
+    }
+    .badge-custom-item {
+      background: #EDE9FE;
+      color: #5B21B6;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      margin-left: 0.4rem;
+    }
     @media (max-width: 768px) {
       .type-selector-grid, .grid-cols-2, .grid-cols-3 {
         grid-template-columns: 1fr;
@@ -352,10 +417,14 @@ export class ListingCreateComponent implements OnInit {
   listingType: ListingType = 'JOB';
   title = '';
   description = '';
-  serviceCategoryId: number | null = null;
-  locationId: number | null = null;
+  serviceCategoryId: number | '__OTHER__' | null = null;
+  customCategoryName = '';
+  locationId: number | '__OTHER__' | null = null;
+  customLocationName = '';
+  customLocationRegion = '';
   isRemote = false;
   availabilityRequired = 'FULL_TIME';
+  customAvailability = '';
   seniority: Seniority = 'MID';
   budgetMin?: number;
   budgetMax?: number;
@@ -364,24 +433,27 @@ export class ListingCreateComponent implements OnInit {
   locations: Location[] = [];
   availableSkills: Skill[] = [];
 
-  selectedSkills: { skillId: number; skillName: string; requirement: RequirementType; weight: number }[] = [];
-  newSkillId: number | null = null;
+  selectedSkills: { skillId?: number; customSkillName?: string; skillName: string; requirement: RequirementType; weight: number }[] = [];
+  newSkillId: number | '__OTHER__' | null = null;
+  customSkillInput = '';
   newSkillRequirement: RequirementType = 'REQUIRED';
 
   onPillarChange(type: ListingType): void {
     this.listingType = type;
-    if (type === 'JOB') {
-      this.isRemote = false;
-      this.availabilityRequired = 'FULL_TIME';
-      this.seniority = 'MID';
-    } else if (type === 'FREELANCE_PROJECT') {
-      this.isRemote = true;
-      this.availabilityRequired = 'ONE_OFF';
-      this.seniority = 'MID';
-    } else if (type === 'LOCAL_SERVICE_REQUEST') {
-      this.isRemote = false; // Trades like electricians/plumbers must be on-site
-      this.availabilityRequired = 'ONE_OFF';
-      this.seniority = 'ANY';
+    if (this.availabilityRequired !== '__OTHER__') {
+      if (type === 'JOB') {
+        this.isRemote = false;
+        this.availabilityRequired = 'FULL_TIME';
+        this.seniority = 'MID';
+      } else if (type === 'FREELANCE_PROJECT') {
+        this.isRemote = true;
+        this.availabilityRequired = 'ONE_OFF';
+        this.seniority = 'MID';
+      } else if (type === 'LOCAL_SERVICE_REQUEST') {
+        this.isRemote = false; // Trades like electricians/plumbers must be on-site
+        this.availabilityRequired = 'ONE_OFF';
+        this.seniority = 'ANY';
+      }
     }
   }
 
@@ -399,7 +471,32 @@ export class ListingCreateComponent implements OnInit {
     this.apiService.getSkills().subscribe(res => this.availableSkills = res || []);
   }
 
+  canAddSkill(): boolean {
+    if (this.newSkillId === '__OTHER__') {
+      return this.customSkillInput.trim().length > 0;
+    }
+    return this.newSkillId !== null;
+  }
+
   addSkill(): void {
+    if (this.newSkillId === '__OTHER__') {
+      const name = this.customSkillInput.trim();
+      if (!name) return;
+      const alreadyAdded = this.selectedSkills.some(s => s.skillName.toLowerCase() === name.toLowerCase());
+      if (!alreadyAdded) {
+        const catalogMatch = this.availableSkills.find(sk => sk.name.toLowerCase() === name.toLowerCase());
+        this.selectedSkills.push({
+          skillId: catalogMatch ? catalogMatch.id : undefined,
+          customSkillName: catalogMatch ? undefined : name,
+          skillName: catalogMatch ? catalogMatch.name : name,
+          requirement: this.newSkillRequirement,
+          weight: 1.0
+        });
+      }
+      this.customSkillInput = '';
+      this.newSkillId = null;
+      return;
+    }
     if (!this.newSkillId) return;
     const found = this.availableSkills.find(s => s.id === this.newSkillId);
     if (found && !this.selectedSkills.some(s => s.skillId === found.id)) {
@@ -426,24 +523,45 @@ export class ListingCreateComponent implements OnInit {
       this.errorMessage = 'Please enter a description.';
       return;
     }
+    if (this.serviceCategoryId === '__OTHER__' && !this.customCategoryName.trim()) {
+      this.errorMessage = 'Please enter your custom category name.';
+      return;
+    }
+    if (this.locationId === '__OTHER__' && !this.customLocationName.trim()) {
+      this.errorMessage = 'Please enter your custom location name.';
+      return;
+    }
+    if (this.availabilityRequired === '__OTHER__' && !this.customAvailability.trim()) {
+      this.errorMessage = 'Please specify your custom availability or schedule.';
+      return;
+    }
+
+    // If user typed a custom skill in the box without clicking "+ Add Skill", include it cleanly
+    if (this.newSkillId === '__OTHER__' && this.customSkillInput.trim()) {
+      this.addSkill();
+    }
 
     this.submitting = true;
     this.errorMessage = '';
 
-    const payload = {
+    const payload: any = {
       listingType: this.listingType,
       title: this.title,
       description: this.description,
-      serviceCategoryId: this.serviceCategoryId,
-      locationId: this.locationId,
+      serviceCategoryId: this.serviceCategoryId === '__OTHER__' ? null : this.serviceCategoryId,
+      customCategoryName: this.serviceCategoryId === '__OTHER__' ? this.customCategoryName.trim() : undefined,
+      locationId: this.locationId === '__OTHER__' ? null : this.locationId,
+      customLocationName: this.locationId === '__OTHER__' ? this.customLocationName.trim() : undefined,
+      customLocationRegion: this.locationId === '__OTHER__' && this.customLocationRegion.trim() ? this.customLocationRegion.trim() : undefined,
       isRemote: this.isRemote,
-      availabilityRequired: this.availabilityRequired,
+      availabilityRequired: this.availabilityRequired === '__OTHER__' ? this.customAvailability.trim() : this.availabilityRequired,
       seniority: this.seniority,
       budgetMin: this.budgetMin,
       budgetMax: this.budgetMax,
       currency: 'ETB',
       skills: this.selectedSkills.map(s => ({
         skillId: s.skillId,
+        customSkillName: s.customSkillName,
         requirement: s.requirement,
         weight: s.weight
       }))

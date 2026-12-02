@@ -15,6 +15,8 @@ public class ProviderProfileDto {
     private Integer yearsExperience;
     private Long locationId;
     private String locationName;
+    private String customLocationName;
+    private String customLocationRegion;
     private String availability;
     private BigDecimal hourlyRate;
     private String categoryFocus;
@@ -59,6 +61,12 @@ public class ProviderProfileDto {
 
     public String getLocationName() { return locationName; }
     public void setLocationName(String locationName) { this.locationName = locationName; }
+
+    public String getCustomLocationName() { return customLocationName; }
+    public void setCustomLocationName(String customLocationName) { this.customLocationName = customLocationName; }
+
+    public String getCustomLocationRegion() { return customLocationRegion; }
+    public void setCustomLocationRegion(String customLocationRegion) { this.customLocationRegion = customLocationRegion; }
 
     public String getAvailability() { return availability; }
     public void setAvailability(String availability) { this.availability = availability; }

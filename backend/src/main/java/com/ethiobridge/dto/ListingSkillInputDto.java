@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 
 public class ListingSkillInputDto {
     private Long skillId;
+    private String customSkillName;
     private RequirementType requirement = RequirementType.REQUIRED;
     private BigDecimal weight = BigDecimal.valueOf(1.0);
 
@@ -18,6 +19,9 @@ public class ListingSkillInputDto {
 
     public Long getSkillId() { return skillId; }
     public void setSkillId(Long skillId) { this.skillId = skillId; }
+
+    public String getCustomSkillName() { return customSkillName; }
+    public void setCustomSkillName(String customSkillName) { this.customSkillName = customSkillName; }
 
     public RequirementType getRequirement() { return requirement; }
     public void setRequirement(RequirementType requirement) { this.requirement = requirement; }

@@ -377,7 +377,17 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
                   <option value="PART_TIME">{{ i18n.translate('Part Time (20h/wk)', 'የትርፍ ጊዜ (በሳምንት 20 ሰዓት)') }}</option>
                   <option value="HOURLY">{{ i18n.translate('Hourly / Consulting', 'በሰዓት / ማማከር') }}</option>
                   <option value="ONE_OFF">{{ i18n.translate('One-off Gigs / Tasks', 'የአጭር ጊዜ ስራዎች') }}</option>
+                  <option value="__OTHER__">➕ {{ i18n.translate('Other (Specify custom availability...)', 'ሌላ (ልዩ የስራ ጊዜ ይጻፉ)...') }}</option>
                 </select>
+                <input
+                  *ngIf="availability === '__OTHER__'"
+                  type="text"
+                  name="customAvailability"
+                  [(ngModel)]="customAvailability"
+                  [placeholder]="i18n.translate('e.g. Weekends Only, Evening Shifts, 15 hrs/wk...', 'ለምሳሌ ቅዳሜና እሁድ ብቻ፣ የማታ ፈረቃ...')"
+                  class="form-input clean-input"
+                  style="margin-top: 0.45rem;"
+                />
               </div>
             </div>
 
@@ -1133,6 +1143,7 @@ export class RegisterComponent implements OnInit {
   yearsExperience: number | null = 3;
   hourlyRate: number | null = 600;
   availability = 'FULL_TIME';
+  customAvailability = '';
   education = '';
   selectedLanguages: string[] = ['Amharic', 'English'];
   availableLanguages = [
@@ -1364,7 +1375,11 @@ export class RegisterComponent implements OnInit {
       if (this.portfolioUrl.trim()) payload.portfolioUrl = this.portfolioUrl.trim();
       if (this.yearsExperience !== null && this.yearsExperience !== undefined) payload.yearsExperience = Number(this.yearsExperience);
       if (this.hourlyRate !== null && this.hourlyRate !== undefined) payload.hourlyRate = Number(this.hourlyRate);
-      if (this.availability) payload.availability = this.availability;
+      if (this.availability === '__OTHER__' && this.customAvailability.trim()) {
+        payload.availability = this.customAvailability.trim();
+      } else if (this.availability && this.availability !== '__OTHER__') {
+        payload.availability = this.availability;
+      }
       if (this.education.trim()) payload.education = this.education.trim();
       if (this.selectedLanguages.length > 0) payload.languages = this.selectedLanguages.join(', ');
     }

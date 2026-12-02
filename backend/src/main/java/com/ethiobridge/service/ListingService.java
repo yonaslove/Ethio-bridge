@@ -61,22 +61,22 @@ public class ListingService {
         if (req.getServiceCategoryId() != null) {
             ServiceCategory cat = serviceCategoryRepository.findById(req.getServiceCategoryId()).orElse(null);
             listing.setServiceCategory(cat);
+        } else if (req.getCustomCategoryName() != null && !req.getCustomCategoryName().isBlank()) {
+            String appType = req.getListingType() != null ? req.getListingType().name() : "ANY";
+            listing.setServiceCategory(ReferenceDataService.resolveOrCreateCategory(req.getCustomCategoryName(), appType, serviceCategoryRepository));
         }
 
         if (req.getLocationId() != null) {
             Location loc = locationRepository.findById(req.getLocationId()).orElse(null);
             listing.setLocation(loc);
+        } else if (req.getCustomLocationName() != null && !req.getCustomLocationName().isBlank()) {
+            listing.setLocation(ReferenceDataService.resolveOrCreateLocation(req.getCustomLocationName(), req.getCustomLocationRegion(), locationRepository));
         }
 
         Listing saved = listingRepository.save(listing);
 
         if (req.getSkills() != null && !req.getSkills().isEmpty()) {
-            for (ListingSkillInputDto sDto : req.getSkills()) {
-                Skill skill = skillRepository.findById(sDto.getSkillId())
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Skill not found: " + sDto.getSkillId()));
-                ListingSkill ls = new ListingSkill(saved, skill, sDto.getRequirement(), sDto.getWeight());
-                saved.getSkills().add(ls);
-            }
+            attachListingSkills(saved, req.getSkills());
             saved = listingRepository.save(saved);
         }
 
@@ -110,22 +110,22 @@ public class ListingService {
         if (req.getServiceCategoryId() != null) {
             ServiceCategory cat = serviceCategoryRepository.findById(req.getServiceCategoryId()).orElse(null);
             listing.setServiceCategory(cat);
+        } else if (req.getCustomCategoryName() != null && !req.getCustomCategoryName().isBlank()) {
+            String appType = req.getListingType() != null ? req.getListingType().name() : "ANY";
+            listing.setServiceCategory(ReferenceDataService.resolveOrCreateCategory(req.getCustomCategoryName(), appType, serviceCategoryRepository));
         }
 
         if (req.getLocationId() != null) {
             Location loc = locationRepository.findById(req.getLocationId()).orElse(null);
             listing.setLocation(loc);
+        } else if (req.getCustomLocationName() != null && !req.getCustomLocationName().isBlank()) {
+            listing.setLocation(ReferenceDataService.resolveOrCreateLocation(req.getCustomLocationName(), req.getCustomLocationRegion(), locationRepository));
         }
 
         listing.getSkills().clear();
 
         if (req.getSkills() != null) {
-            for (ListingSkillInputDto sDto : req.getSkills()) {
-                Skill skill = skillRepository.findById(sDto.getSkillId())
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Skill not found: " + sDto.getSkillId()));
-                ListingSkill ls = new ListingSkill(listing, skill, sDto.getRequirement(), sDto.getWeight());
-                listing.getSkills().add(ls);
-            }
+            attachListingSkills(listing, req.getSkills());
         }
 
         Listing updated = listingRepository.save(listing);
@@ -137,6 +137,23 @@ public class ListingService {
         }
 
         return toListingDto(updated);
+    }
+
+    private void attachListingSkills(Listing listing, List<ListingSkillInputDto> skills) {
+        Set<Long> seenSkillIds = new HashSet<>();
+        for (ListingSkillInputDto sDto : skills) {
+            Skill skill = null;
+            if (sDto.getSkillId() != null) {
+                skill = skillRepository.findById(sDto.getSkillId())
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Skill not found: " + sDto.getSkillId()));
+            } else if (sDto.getCustomSkillName() != null && !sDto.getCustomSkillName().isBlank()) {
+                skill = ReferenceDataService.resolveOrCreateSkill(sDto.getCustomSkillName(), com.ethiobridge.model.SkillCategory.OTHER, skillRepository);
+            }
+            if (skill != null && seenSkillIds.add(skill.getId())) {
+                ListingSkill ls = new ListingSkill(listing, skill, sDto.getRequirement(), sDto.getWeight());
+                listing.getSkills().add(ls);
+            }
+        }
     }
 
     public ListingDto publishListing(UUID userId, UUID listingId) {
