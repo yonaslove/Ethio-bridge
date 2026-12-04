@@ -128,7 +128,7 @@ fun LoginScreen(
 
         // Quick Personas Helper
         Text(
-            text = "Or tap a pre-seeded account to test instantly:",
+            text = stringResource(R.string.quick_test_prompt),
             style = MaterialTheme.typography.labelSmall,
             color = SlateSteelBlue
         )
@@ -156,7 +156,7 @@ fun LoginScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         TextButton(onClick = onNavigateToRegister) {
-            Text("Don't have an account? Create Account", color = JewelCyan, fontSize = 13.sp)
+            Text(stringResource(R.string.no_account_register), color = JewelCyan, fontSize = 13.sp)
         }
         }
     }

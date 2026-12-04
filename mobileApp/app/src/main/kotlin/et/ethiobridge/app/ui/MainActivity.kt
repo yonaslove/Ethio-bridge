@@ -17,11 +17,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import et.ethiobridge.app.R
 import et.ethiobridge.app.data.repository.AuthRepository
 import et.ethiobridge.app.ui.components.BottomNavBar
 import et.ethiobridge.app.ui.components.EthioBridgeLogo
@@ -110,7 +112,7 @@ class MainActivity : ComponentActivity() {
                                         EthioBridgeLogo(size = 40.dp)
                                         Column {
                                             Text(
-                                                text = "EthioBridge",
+                                                text = stringResource(R.string.app_name),
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 16.sp,
                                                 color = DeepCharcoal
@@ -135,66 +137,66 @@ class MainActivity : ComponentActivity() {
                                     Spacer(modifier = Modifier.height(12.dp))
 
                                     if (isAdmin) {
-                                        DrawerSectionLabel("SYSTEM ADMINISTRATION")
+                                        DrawerSectionLabel(stringResource(R.string.drawer_sys_admin))
                                         DrawerNavItem(
-                                            label = "Moderation & Users",
+                                            label = stringResource(R.string.drawer_moderation_users),
                                             selected = currentRoute == Screen.Admin.route,
                                             onClick = { navigateFromDrawer(Screen.Admin.route) }
                                         )
                                         DrawerNavItem(
-                                            label = "ID Approvals Queue",
+                                            label = stringResource(R.string.drawer_id_queue),
                                             selected = false,
                                             onClick = { navigateFromDrawer(Screen.Admin.route) }
                                         )
                                         DrawerNavItem(
-                                            label = "Escrow Disputes",
+                                            label = stringResource(R.string.drawer_escrow_disputes),
                                             selected = false,
                                             onClick = { navigateFromDrawer(Screen.Admin.route) }
                                         )
                                         DrawerNavItem(
-                                            label = "System Communications",
+                                            label = stringResource(R.string.drawer_sys_comms),
                                             selected = currentRoute == Screen.Messages.route,
                                             onClick = { navigateFromDrawer(Screen.Messages.route) }
                                         )
                                         Spacer(modifier = Modifier.height(12.dp))
                                     }
 
-                                    DrawerSectionLabel("MARKETPLACE DISCOVERY")
+                                    DrawerSectionLabel(stringResource(R.string.drawer_marketplace))
                                     DrawerNavItem(
-                                        label = "Discover",
+                                        label = stringResource(R.string.nav_home),
                                         selected = currentRoute == Screen.Home.route,
                                         onClick = { navigateFromDrawer(Screen.Home.route) }
                                     )
                                     DrawerNavItem(
-                                        label = "Browse Marketplace",
+                                        label = stringResource(R.string.drawer_browse_market),
                                         selected = currentRoute == Screen.Browse.route,
                                         onClick = { navigateFromDrawer(Screen.Browse.route) }
                                     )
                                     DrawerNavItem(
-                                        label = "Contracts & Escrow",
+                                        label = stringResource(R.string.drawer_contracts_escrow),
                                         selected = currentRoute == Screen.Contracts.route,
                                         onClick = { navigateFromDrawer(Screen.Contracts.route) }
                                     )
                                     DrawerNavItem(
-                                        label = "Applications",
+                                        label = stringResource(R.string.drawer_applications),
                                         selected = currentRoute == Screen.Applications.route,
                                         onClick = { navigateFromDrawer(Screen.Applications.route) }
                                     )
 
                                     Spacer(modifier = Modifier.height(12.dp))
-                                    DrawerSectionLabel("ACCOUNT & TRUST")
+                                    DrawerSectionLabel(stringResource(R.string.drawer_account_trust))
                                     DrawerNavItem(
-                                        label = "Profile & Settings",
+                                        label = stringResource(R.string.drawer_profile_settings),
                                         selected = currentRoute == Screen.Profile.route,
                                         onClick = { navigateFromDrawer(Screen.Profile.route) }
                                     )
                                     DrawerNavItem(
-                                        label = "Fayda Verification",
+                                        label = stringResource(R.string.drawer_fayda_verification),
                                         selected = currentRoute == Screen.FaydaVerification.route,
                                         onClick = { navigateFromDrawer(Screen.FaydaVerification.route) }
                                     )
                                     DrawerNavItem(
-                                        label = "Sign Out",
+                                        label = stringResource(R.string.sign_out),
                                         selected = false,
                                         onClick = {
                                             scope.launch { drawerState.close() }
@@ -225,7 +227,7 @@ class MainActivity : ComponentActivity() {
                                             ) {
                                                 EthioBridgeLogo(size = 28.dp)
                                                 Text(
-                                                    text = "EthioBridge",
+                                                    text = stringResource(R.string.app_name),
                                                     fontSize = 17.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = DeepCharcoal
@@ -254,7 +256,7 @@ class MainActivity : ComponentActivity() {
                                                             modifier = Modifier.size(14.dp)
                                                         )
                                                         Text(
-                                                            text = "Admin Console",
+                                                            text = stringResource(R.string.admin_console),
                                                             color = JewelCyan,
                                                             fontSize = 11.sp,
                                                             fontWeight = FontWeight.Bold

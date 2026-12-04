@@ -18,9 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import et.ethiobridge.app.R
 import et.ethiobridge.app.ui.theme.*
 import et.ethiobridge.app.util.Formatters
 
@@ -51,7 +53,7 @@ fun AdminScreen(
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
-                        text = "Platform Administration",
+                        text = stringResource(R.string.platform_administration),
                         color = JewelCyan,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -63,13 +65,13 @@ fun AdminScreen(
                 }
             }
             Text(
-                text = "EthioBridge Governance Console",
+                text = stringResource(R.string.admin_console_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = DeepCharcoal,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "National ID verification, trust & safety moderation, escrow dispute mediation, skill taxonomy, and audit logs.",
+                text = stringResource(R.string.admin_console_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = SlateSteelBlue
             )
@@ -132,7 +134,7 @@ fun AdminScreen(
             AdminTab.FINANCIAL -> {
                 item {
                     Text(
-                        text = "Platform Revenue & Financial Performance",
+                        text = stringResource(R.string.platform_revenue_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = DeepCharcoal,
                         fontWeight = FontWeight.Bold

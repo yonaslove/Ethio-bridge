@@ -2,12 +2,25 @@
     <string name="app_name">EthioBridge</string>
     <string name="app_tagline">Gabaa Hojii fi AI Itoophiyaa Tokkoomaa</string>
 
-    <!-- Navigation -->
+    <!-- Navigation & Drawer -->
     <string name="nav_home">Fuula Duraa</string>
-    <string name="nav_browse">Gabaa Hojii</string>
+    <string name="nav_browse">Gabaa</string>
     <string name="nav_messages">Ergaalee</string>
-    <string name="nav_my_work">Hojii Koo</string>
+    <string name="nav_my_work">Waliigaltee</string>
     <string name="nav_profile">Eenyummeessa</string>
+    <string name="admin_console">Bulchiinsa</string>
+    <string name="drawer_sys_admin">BULCHIINSA SIRNAA</string>
+    <string name="drawer_moderation_users">To\'annoo fi Fayyadamtoota</string>
+    <string name="drawer_id_queue">Tartiiba Mirkaneessa ID</string>
+    <string name="drawer_escrow_disputes">Wal-dhabdee Escrow</string>
+    <string name="drawer_sys_comms">Quunnamtii Sirnaa</string>
+    <string name="drawer_marketplace">ARGANNAA GABAA HOJII</string>
+    <string name="drawer_browse_market">Gabaa Hojii Sakatta\'i</string>
+    <string name="drawer_contracts_escrow">Waliigaltee fi Escrow</string>
+    <string name="drawer_applications">Iyyannoo Hojii</string>
+    <string name="drawer_account_trust">HERREGA FI AMANAMUMMAA</string>
+    <string name="drawer_profile_settings">Eenyummeessa fi Qindaa\'ina</string>
+    <string name="drawer_fayda_verification">Mirkaneessa Fayda ID</string>
 
     <!-- Pillars -->
     <string name="pillar_employment">Qacarrii Idilee</string>
@@ -23,10 +36,32 @@
     <string name="sign_out">Bahi</string>
     <string name="email_or_username">Imeelii ykn Maqaa Fayyadamaa</string>
     <string name="password">Jecha Iccitii</string>
-    <string name="persona_quick_test">Herregaa Qormaataa (Personas)</string>
+    <string name="persona_quick_test">Herrega Qormaataa</string>
+    <string name="quick_test_prompt">Battalumatti yaaluuf herrega armaan gadii keessaa tokko tuqi:</string>
+    <string name="no_account_register">Herrega hin qabduu? Herrega Bani</string>
+    <string name="have_account_login">Duraan herrega qabdaa? Seeni</string>
+    <string name="full_name">Maqaa Guutuu</string>
+    <string name="email_address">Teessoo Imeelii</string>
+    <string name="password_min">Jecha Iccitii (qubee 8+)</string>
+    <string name="phone_number">Lakkoofsa Bilbilaa</string>
+    <string name="joining_as">Akkaataa itti dabalamu:</string>
+    <string name="role_seeker">Hojjechiisaa</string>
+    <string name="role_provider">Ogeessa Hojii</string>
+    <string name="role_both">Lamaanuu</string>
 
-    <!-- Matching -->
+    <!-- Home & Marketplace -->
+    <string name="all_opportunities">Carraa Hunda</string>
+    <string name="ai_for_you">AI Siif</string>
+    <string name="interactive_persona_switcher">Jijjiirraa Herregaa</string>
+    <string name="search_placeholder">Hojii, ogummaa ykn tajaajila barbaadi...</string>
+    <string name="retry">Irra Deebi\'ii Yaali</string>
     <string name="ai_match_fit">%1$d%% Walsimannaa AI</string>
     <string name="explainability_title">Sababoota Walsimannaa AI fi Ibsa</string>
     <string name="apply_now">Amma Iyyadhu</string>
+
+    <!-- Admin Console -->
+    <string name="platform_administration">Bulchiinsa Waltajjii</string>
+    <string name="admin_console_title">Bulchiinsa EthioBridge</string>
+    <string name="admin_console_subtitle">Mirkaneessa ID biyyaalessaa, to\'annoo nageenyaa, furmaata escrow fi galmee odiitii.</string>
+    <string name="platform_revenue_title">Galii Waltajjii fi Raawwii Faayinaansii</string>
 </resources>

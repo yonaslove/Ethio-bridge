@@ -12,11 +12,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import et.ethiobridge.app.R
 import et.ethiobridge.app.ui.navigation.Screen
 import et.ethiobridge.app.ui.theme.*
 
@@ -42,17 +44,17 @@ fun BottomNavBar(navController: NavController) {
     }
 
     val items = listOf(
-        BottomNavItem(Screen.Home, Icons.Default.Home, "Discover"),
-        BottomNavItem(Screen.Browse, Icons.Default.Search, "Market"),
+        BottomNavItem(Screen.Home, Icons.Default.Home, stringResource(R.string.nav_home)),
+        BottomNavItem(Screen.Browse, Icons.Default.Search, stringResource(R.string.nav_browse)),
         BottomNavItem(
             Screen.Messages,
             Icons.Default.Chat,
-            "Messages",
+            stringResource(R.string.nav_messages),
             showBadge = unreadCount > 0,
             badgeCount = unreadCount
         ),
-        BottomNavItem(Screen.Contracts, Icons.Default.AccountBalanceWallet, "Contracts"),
-        BottomNavItem(Screen.Profile, Icons.Default.Person, "Profile")
+        BottomNavItem(Screen.Contracts, Icons.Default.AccountBalanceWallet, stringResource(R.string.nav_my_work)),
+        BottomNavItem(Screen.Profile, Icons.Default.Person, stringResource(R.string.nav_profile))
     )
 
     val navBackStackEntry = navController.currentBackStackEntryAsState()

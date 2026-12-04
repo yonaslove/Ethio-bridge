@@ -110,12 +110,12 @@ fun HomeScreen(
                                     colors = ButtonDefaults.buttonColors(containerColor = AlabasterBackground),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text(text = "Sign Out", color = DeepCharcoal, fontSize = 12.sp)
+                                    Text(text = stringResource(R.string.sign_out), color = DeepCharcoal, fontSize = 12.sp)
                                 }
                             }
                         } else {
                             Text(
-                                text = "Interactive Persona Switcher",
+                                text = stringResource(R.string.interactive_persona_switcher),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = DeepCharcoal
                             )
@@ -177,7 +177,7 @@ fun HomeScreen(
                     }
                     item {
                         PillarFilterChip(
-                            title = "Jobs",
+                            title = stringResource(R.string.pillar_employment),
                             isSelected = !state.isShowingRecommended && state.selectedPillar == ListingType.JOB,
                             color = PillarEmploymentColor,
                             onClick = { viewModel.selectPillar(ListingType.JOB) }
@@ -185,7 +185,7 @@ fun HomeScreen(
                     }
                     item {
                         PillarFilterChip(
-                            title = "Gigs",
+                            title = stringResource(R.string.pillar_freelance),
                             isSelected = !state.isShowingRecommended && state.selectedPillar == ListingType.FREELANCE_PROJECT,
                             color = PillarFreelanceColor,
                             onClick = { viewModel.selectPillar(ListingType.FREELANCE_PROJECT) }

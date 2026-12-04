@@ -81,7 +81,7 @@ fun RegisterScreen(
                 OutlinedTextField(
                     value = state.fullName,
                     onValueChange = { viewModel.onFullNameChange(it) },
-                    label = { Text("Full Name (ሙሉ ስም)") },
+                    label = { Text(stringResource(R.string.full_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp)
@@ -92,7 +92,7 @@ fun RegisterScreen(
                 OutlinedTextField(
                     value = state.emailOrUsername,
                     onValueChange = { viewModel.onEmailChange(it) },
-                    label = { Text("Email Address") },
+                    label = { Text(stringResource(R.string.email_address)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp)
@@ -103,7 +103,7 @@ fun RegisterScreen(
                 OutlinedTextField(
                     value = state.password,
                     onValueChange = { viewModel.onPasswordChange(it) },
-                    label = { Text("Password (8+ characters)") },
+                    label = { Text(stringResource(R.string.password_min)) },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -115,7 +115,7 @@ fun RegisterScreen(
                 OutlinedTextField(
                     value = state.phoneNumber,
                     onValueChange = { viewModel.onPhoneChange(it) },
-                    label = { Text("Phone Number") },
+                    label = { Text(stringResource(R.string.phone_number)) },
                     placeholder = { Text("+251 9XX XXX XXX") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -124,11 +124,15 @@ fun RegisterScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Text("I am joining as:", fontSize = 13.sp, color = SlateSteelBlue)
+                Text(stringResource(R.string.joining_as), fontSize = 13.sp, color = SlateSteelBlue)
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("SEEKER" to "Talent Seeker", "PROVIDER" to "Service Provider", "DUAL" to "Both").forEach { (role, label) ->
+                    listOf(
+                        "SEEKER" to stringResource(R.string.role_seeker),
+                        "PROVIDER" to stringResource(R.string.role_provider),
+                        "DUAL" to stringResource(R.string.role_both)
+                    ).forEach { (role, label) ->
                         val isSelected = state.selectedRole == role
                         Box(
                             modifier = Modifier
@@ -169,7 +173,7 @@ fun RegisterScreen(
                     if (state.isLoading) {
                         CircularProgressIndicator(color = SurfaceWhite, modifier = Modifier.size(20.dp))
                     } else {
-                        Text("Create Account", color = SurfaceWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.register), color = SurfaceWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -178,7 +182,7 @@ fun RegisterScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         TextButton(onClick = onNavigateToLogin) {
-            Text("Already have an account? Sign In", color = JewelCyan, fontSize = 13.sp)
+            Text(stringResource(R.string.have_account_login), color = JewelCyan, fontSize = 13.sp)
         }
 
         Spacer(modifier = Modifier.height(32.dp))

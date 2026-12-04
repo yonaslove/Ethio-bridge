@@ -2,12 +2,25 @@
     <string name="app_name">ኢትዮብሪጅ</string>
     <string name="app_tagline">ዝተዋደደ ዕዳጋ ስራሕን AIን ኢትዮጵያ</string>
 
-    <!-- Navigation -->
+    <!-- Navigation & Drawer -->
     <string name="nav_home">መበገሲ</string>
-    <string name="nav_browse">ዕዳጋ ስራሕ</string>
-    <string name="nav_messages">መልእኽትታት</string>
-    <string name="nav_my_work">ስራሐይ</string>
+    <string name="nav_browse">ዕዳጋ</string>
+    <string name="nav_messages">መልእኽቲ</string>
+    <string name="nav_my_work">ውዕላት</string>
     <string name="nav_profile">መግለጺ</string>
+    <string name="admin_console">ምምሕዳር</string>
+    <string name="drawer_sys_admin">ምምሕዳር ስርዓት</string>
+    <string name="drawer_moderation_users">ቁጽጽርን ተጠቀምትን</string>
+    <string name="drawer_id_queue">መረጋገጺ መንነት</string>
+    <string name="drawer_escrow_disputes">ክትዕ ኤስክሮ</string>
+    <string name="drawer_sys_comms">መልእኽቲ ስርዓት</string>
+    <string name="drawer_marketplace">ድሌት ዕዳጋ ስራሕ</string>
+    <string name="drawer_browse_market">ዕዳጋ ስራሕ ድለ</string>
+    <string name="drawer_contracts_escrow">ውዕላትን ኤስክሮን</string>
+    <string name="drawer_applications">ምምልካታት</string>
+    <string name="drawer_account_trust">ኣካውንትን እምነትን</string>
+    <string name="drawer_profile_settings">መግለጺን ቅንብርን</string>
+    <string name="drawer_fayda_verification">መረጋገጺ ፋይዳ ID</string>
 
     <!-- Pillars -->
     <string name="pillar_employment">ስሩዕ ቁጽሪ</string>
@@ -23,10 +36,32 @@
     <string name="sign_out">ውጻእ</string>
     <string name="email_or_username">ኢመይል ወይ ስም ተጠቃሚ</string>
     <string name="password">መሕለፊ ቃል</string>
-    <string name="persona_quick_test">ናይ ፈተነ መለያታት (Personas)</string>
+    <string name="persona_quick_test">ናይ ፈተነ መለያታት</string>
+    <string name="quick_test_prompt">ብቅልጡፍ ንምፍታን ካብዞም ዝስዕቡ መለያታት ሓደ ጠውቕ:</string>
+    <string name="no_account_register">ኣካውንት የብልካን? ኣካውንት ክፈት</string>
+    <string name="have_account_login">ቅድሚ ሕጂ ኣካውንት ኣለካ? እቶ</string>
+    <string name="full_name">ሙሉእ ስም</string>
+    <string name="email_address">ኣድራሻ ኢመይል</string>
+    <string name="password_min">መሕለፊ ቃል (8+ ፊደላት)</string>
+    <string name="phone_number">ቁጽሪ ስልኪ</string>
+    <string name="joining_as">ዝጽንበረሉ ዓይነት:</string>
+    <string name="role_seeker">ኣስራሒ</string>
+    <string name="role_provider">ሰብ ሞያ</string>
+    <string name="role_both">ክልቲኡ</string>
 
-    <!-- Matching -->
+    <!-- Home & Marketplace -->
+    <string name="all_opportunities">ኩሎም ዕድላት</string>
+    <string name="ai_for_you">AI ንዓኻ</string>
+    <string name="interactive_persona_switcher">መቀየሪ መለያ</string>
+    <string name="search_placeholder">ስራሕ፣ ክእለት ወይ ኣገልግሎት ድለ...</string>
+    <string name="retry">ዳግም ፈትን</string>
     <string name="ai_match_fit">%1$d%% ምስምማዕ AI</string>
     <string name="explainability_title">ምኽንያታት ምስምማዕን መብርሂን</string>
     <string name="apply_now">ሕጂ ኣመልክት</string>
+
+    <!-- Admin Console -->
+    <string name="platform_administration">ምምሕዳር መድረኽ</string>
+    <string name="admin_console_title">ምምሕዳር ኢትዮብሪጅ</string>
+    <string name="admin_console_subtitle">መረጋገጺ ሃገራዊ መንነት፣ ቁጽጽር ድሕነት፣ ፍታሕ ኤስክሮን መዝገብ ኦዲትን።</string>
+    <string name="platform_revenue_title">እቶት መድረኽን ፋይናንሳዊ ኣፈጻጽማን</string>
 </resources>

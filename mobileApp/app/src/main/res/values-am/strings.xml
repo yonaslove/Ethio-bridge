@@ -2,12 +2,25 @@
     <string name="app_name">ኢትዮብሪጅ</string>
     <string name="app_tagline">የኢትዮጵያ የተቀናጀ የስራ ገበያ እና AI</string>
 
-    <!-- Navigation -->
+    <!-- Navigation & Drawer -->
     <string name="nav_home">ዋና ገጽ</string>
-    <string name="nav_browse">የስራ ገበያ</string>
+    <string name="nav_browse">ገበያ</string>
     <string name="nav_messages">መልዕክቶች</string>
-    <string name="nav_my_work">የእኔ ስራ</string>
+    <string name="nav_my_work">ውሎች</string>
     <string name="nav_profile">መገለጫ</string>
+    <string name="admin_console">አስተዳደር</string>
+    <string name="drawer_sys_admin">የስርዓት አስተዳደር</string>
+    <string name="drawer_moderation_users">ቁጥጥር እና ተጠቃሚዎች</string>
+    <string name="drawer_id_queue">የመታወቂያ ማረጋገጫ ወረፋ</string>
+    <string name="drawer_escrow_disputes">የኤስክሮ ክርክሮች</string>
+    <string name="drawer_sys_comms">የስርዓት መልዕክቶች</string>
+    <string name="drawer_marketplace">የገበያ ፍለጋ</string>
+    <string name="drawer_browse_market">የስራ ገበያን ያስሱ</string>
+    <string name="drawer_contracts_escrow">ውሎች እና ኤስክሮ</string>
+    <string name="drawer_applications">ማመልከቻዎች</string>
+    <string name="drawer_account_trust">መለያ እና እምነት</string>
+    <string name="drawer_profile_settings">መገለጫ እና ቅንብሮች</string>
+    <string name="drawer_fayda_verification">የፋይዳ መታወቂያ ማረጋገጫ</string>
 
     <!-- Pillars -->
     <string name="pillar_employment">መደበኛ ቅጥር</string>
@@ -23,10 +36,32 @@
     <string name="sign_out">ውጣ</string>
     <string name="email_or_username">ኢሜይል ወይም የተጠቃሚ ስም</string>
     <string name="password">የይለፍ ቃል</string>
-    <string name="persona_quick_test">የፈተና መለያዎች (Personas)</string>
+    <string name="persona_quick_test">የፈተና መለያዎች</string>
+    <string name="quick_test_prompt">በፍጥነት ለመሞከር ከታች ካሉት መለያዎች አንዱን ይንኩ፡</string>
+    <string name="no_account_register">መለያ የለዎትም? አካውንት ክፈት</string>
+    <string name="have_account_login">ቀድሞ መለያ አለዎት? ግባ</string>
+    <string name="full_name">ሙሉ ስም</string>
+    <string name="email_address">ኢሜይል አድራሻ</string>
+    <string name="password_min">የይለፍ ቃል (8+ ፊደላት)</string>
+    <string name="phone_number">ስልክ ቁጥር</string>
+    <string name="joining_as">የምቀላቀለው እንደ፡</string>
+    <string name="role_seeker">አሰሪ / ቀጣሪ</string>
+    <string name="role_provider">ባለሙያ / ሰራተኛ</string>
+    <string name="role_both">ሁለቱም</string>
 
-    <!-- Matching -->
+    <!-- Home & Marketplace -->
+    <string name="all_opportunities">ሁሉም እድሎች</string>
+    <string name="ai_for_you">AI ለእርስዎ</string>
+    <string name="interactive_persona_switcher">የመለያ መቀየሪያ</string>
+    <string name="search_placeholder">ስራዎችን፣ ክህሎቶችን ወይም አገልግሎቶችን ይፈልጉ...</string>
+    <string name="retry">እንደገና ሞክር</string>
     <string name="ai_match_fit">%1$d%% የ AI ተዛምዶ</string>
     <string name="explainability_title">የማዛመጃ ምክንያቶች እና ማብራሪያ</string>
     <string name="apply_now">አመልክት</string>
+
+    <!-- Admin Console -->
+    <string name="platform_administration">የመድረክ አስተዳደር</string>
+    <string name="admin_console_title">የኢትዮብሪጅ አስተዳደር ኮንሶል</string>
+    <string name="admin_console_subtitle">የብሄራዊ መታወቂያ ማረጋገጫ፣ የደህንነት ቁጥጥር፣ የኤስክሮ ክርክር መፍቻ እና የኦዲት መዝገብ።</string>
+    <string name="platform_revenue_title">የመድረክ ገቢ እና የፋይናንስ አፈጻጸም</string>
 </resources>

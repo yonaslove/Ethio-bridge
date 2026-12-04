@@ -1,13 +1,26 @@
 <resources>
     <string name="app_name">EthioBridge</string>
     <string name="app_tagline">Ethiopia Unified Marketplace &amp; AI</string>
-    
-    <!-- Navigation -->
+
+    <!-- Navigation & Drawer -->
     <string name="nav_home">Discover</string>
-    <string name="nav_browse">Marketplace</string>
+    <string name="nav_browse">Market</string>
     <string name="nav_messages">Messages</string>
-    <string name="nav_my_work">My Work</string>
+    <string name="nav_my_work">Contracts</string>
     <string name="nav_profile">Profile</string>
+    <string name="admin_console">Admin Console</string>
+    <string name="drawer_sys_admin">SYSTEM ADMINISTRATION</string>
+    <string name="drawer_moderation_users">Moderation &amp; Users</string>
+    <string name="drawer_id_queue">ID Approvals Queue</string>
+    <string name="drawer_escrow_disputes">Escrow Disputes</string>
+    <string name="drawer_sys_comms">System Communications</string>
+    <string name="drawer_marketplace">MARKETPLACE DISCOVERY</string>
+    <string name="drawer_browse_market">Browse Marketplace</string>
+    <string name="drawer_contracts_escrow">Contracts &amp; Escrow</string>
+    <string name="drawer_applications">Applications</string>
+    <string name="drawer_account_trust">ACCOUNT &amp; TRUST</string>
+    <string name="drawer_profile_settings">Profile &amp; Settings</string>
+    <string name="drawer_fayda_verification">Fayda Verification</string>
 
     <!-- Pillars -->
     <string name="pillar_employment">Formal Employment</string>
@@ -24,9 +37,31 @@
     <string name="email_or_username">Email or Username</string>
     <string name="password">Password</string>
     <string name="persona_quick_test">Test Personas</string>
-    
-    <!-- Matching -->
+    <string name="quick_test_prompt">Or tap a pre-seeded account to test instantly:</string>
+    <string name="no_account_register">Don\'t have an account? Create Account</string>
+    <string name="have_account_login">Already have an account? Sign In</string>
+    <string name="full_name">Full Name</string>
+    <string name="email_address">Email Address</string>
+    <string name="password_min">Password (8+ characters)</string>
+    <string name="phone_number">Phone Number</string>
+    <string name="joining_as">I am joining as:</string>
+    <string name="role_seeker">Talent Seeker</string>
+    <string name="role_provider">Service Provider</string>
+    <string name="role_both">Both</string>
+
+    <!-- Home & Marketplace -->
+    <string name="all_opportunities">All Opportunities</string>
+    <string name="ai_for_you">AI For You</string>
+    <string name="interactive_persona_switcher">Interactive Persona Switcher</string>
+    <string name="search_placeholder">Search jobs, skills, or services...</string>
+    <string name="retry">Retry</string>
     <string name="ai_match_fit">%1$d%% AI Fit</string>
     <string name="explainability_title">Explainable Match Factor Attribution</string>
     <string name="apply_now">Apply Now</string>
+
+    <!-- Admin Console -->
+    <string name="platform_administration">Platform Administration</string>
+    <string name="admin_console_title">EthioBridge Governance Console</string>
+    <string name="admin_console_subtitle">National ID verification, trust &amp; safety moderation, escrow dispute mediation, skill taxonomy, and audit logs.</string>
+    <string name="platform_revenue_title">Platform Revenue &amp; Financial Performance</string>
 </resources>
