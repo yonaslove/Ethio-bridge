@@ -10,9 +10,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import et.ethiobridge.app.R
 import et.ethiobridge.app.data.model.Contract
 import et.ethiobridge.app.data.model.Milestone
 import et.ethiobridge.app.ui.theme.*
@@ -33,12 +35,12 @@ fun ContractsScreen(
             .padding(16.dp)
     ) {
         Text(
-            text = "Contracts & Milestone Escrow",
+            text = stringResource(R.string.contracts_header),
             style = MaterialTheme.typography.headlineMedium,
             color = DeepCharcoal
         )
         Text(
-            text = "Protected by Telebirr, CBE Birr & Chapa escrow rails",
+            text = stringResource(R.string.contracts_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = SlateSteelBlue
         )
@@ -61,7 +63,7 @@ fun ContractsScreen(
                 ) {
                     Text(state.actionMessage!!, color = SuccessGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     TextButton(onClick = { viewModel.clearActionMessage() }) {
-                        Text("Dismiss", color = DeepCharcoal, fontSize = 11.sp)
+                        Text(stringResource(R.string.dismiss), color = DeepCharcoal, fontSize = 11.sp)
                     }
                 }
             }
@@ -74,7 +76,7 @@ fun ContractsScreen(
             }
         } else if (state.contracts.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No active contracts found.", color = SlateSteelBlue)
+                Text(stringResource(R.string.no_contracts_found), color = SlateSteelBlue)
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {

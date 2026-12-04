@@ -18,9 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import et.ethiobridge.app.R
 import et.ethiobridge.app.data.model.ListingType
 import et.ethiobridge.app.ui.components.ListingCard
 import et.ethiobridge.app.ui.theme.*
@@ -46,7 +48,7 @@ fun BrowseScreen(
         OutlinedTextField(
             value = state.searchQuery,
             onValueChange = { viewModel.onQueryChange(it) },
-            placeholder = { Text("Search Java, React, Electrician, Bole...", color = SlateSteelBlue) },
+            placeholder = { Text(stringResource(R.string.search_placeholder), color = SlateSteelBlue) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = SlateSteelBlue) },
             trailingIcon = {
                 if (state.searchQuery.isNotEmpty()) {
@@ -74,24 +76,24 @@ fun BrowseScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             BrowsePillarChip(
-                title = "All",
+                title = stringResource(R.string.pillar_all),
                 isSelected = state.selectedType == null,
                 onClick = { viewModel.onTypeSelect(null) }
             )
             BrowsePillarChip(
-                title = "Employment",
+                title = stringResource(R.string.pillar_employment),
                 isSelected = state.selectedType == ListingType.JOB,
                 color = PillarEmploymentColor,
                 onClick = { viewModel.onTypeSelect(ListingType.JOB) }
             )
             BrowsePillarChip(
-                title = "Freelance",
+                title = stringResource(R.string.pillar_freelance),
                 isSelected = state.selectedType == ListingType.FREELANCE_PROJECT,
                 color = PillarFreelanceColor,
                 onClick = { viewModel.onTypeSelect(ListingType.FREELANCE_PROJECT) }
             )
             BrowsePillarChip(
-                title = "Local Trades",
+                title = stringResource(R.string.pillar_local_trades),
                 isSelected = state.selectedType == ListingType.LOCAL_SERVICE_REQUEST,
                 color = PillarLocalTradesColor,
                 onClick = { viewModel.onTypeSelect(ListingType.LOCAL_SERVICE_REQUEST) }

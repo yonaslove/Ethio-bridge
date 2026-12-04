@@ -51,13 +51,31 @@
 
     <!-- Home & Marketplace -->
     <string name="all_opportunities">ሁሉም እድሎች</string>
-    <string name="ai_for_you">AI ለእርስዎ</string>
+    <string name="ai_for_you">ለእርስዎ (AI)</string>
     <string name="interactive_persona_switcher">የመለያ መቀየሪያ</string>
+    <string name="persona_switcher_desc">የአሰሪ ወይም የባለሙያ ፍሰቶችን ለመሞከር ከታች ካሉት መለያዎች አንዱን ይንኩ፡</string>
+    <string name="marketplace_pillars">የገበያ ምሰሶዎች</string>
+    <string name="pillar_all">ሁሉም</string>
+    <string name="ai_banner_desc">በክህሎትዎ፣ በማረጋገጫዎ እና ባለፉ ግምገማዎችዎ ላይ የተመሰረቱ የግል AI ተዛምዶዎች።</string>
+    <string name="no_ai_recs">እስካሁን ምንም የ AI ምክሮች አልተገኙም።</string>
+    <string name="no_listings_found">ምንም የስራ ዝርዝሮች አልተገኙም።</string>
     <string name="search_placeholder">ስራዎችን፣ ክህሎቶችን ወይም አገልግሎቶችን ይፈልጉ...</string>
     <string name="retry">እንደገና ሞክር</string>
     <string name="ai_match_fit">%1$d%% የ AI ተዛምዶ</string>
     <string name="explainability_title">የማዛመጃ ምክንያቶች እና ማብራሪያ</string>
     <string name="apply_now">አመልክት</string>
+
+    <!-- Contracts & Profile -->
+    <string name="contracts_header">ውሎች እና የኤስክሮ ክፍያ</string>
+    <string name="contracts_subtitle">በቴሌብር፣ በሲቢኢ ብር እና በቻፓ ኤስክሮ የተጠበቀ</string>
+    <string name="no_contracts_found">ምንም ንቁ ውሎች አልተገኙም።</string>
+    <string name="dismiss">ዝጋ</string>
+    <string name="connects_balance">የኮኔክትስ ቀሪ</string>
+    <string name="trust_score">የእምነት ነጥብ</string>
+    <string name="verified_badge">100% የተረጋገጠ</string>
+    <string name="fayda_verification_btn">የብሄራዊ መታወቂያ (ፋይዳ) ማረጋገጫ</string>
+    <string name="manage_skills_btn">ክህሎቶችን እና መግለጫን ያስተዳድሩ</string>
+    <string name="my_applications_btn">ያስገባኋቸው ማመልከቻዎች</string>
 
     <!-- Admin Console -->
     <string name="platform_administration">የመድረክ አስተዳደር</string>

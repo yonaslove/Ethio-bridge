@@ -51,13 +51,31 @@
 
     <!-- Home & Marketplace -->
     <string name="all_opportunities">ኩሎም ዕድላት</string>
-    <string name="ai_for_you">AI ንዓኻ</string>
+    <string name="ai_for_you">ንዓኻ (AI)</string>
     <string name="interactive_persona_switcher">መቀየሪ መለያ</string>
+    <string name="persona_switcher_desc">ኣሰራርሓ ኣስራሒ ወይ ሰብ ሞያ ንምፍታን ካብዞም መለያታት ሓደ ጠውቕ:</string>
+    <string name="marketplace_pillars">ዓምድታት ዕዳጋ ስራሕ</string>
+    <string name="pillar_all">ኩሉ</string>
+    <string name="ai_banner_desc">ኣብ ክእለትካ፣ መረጋገጺኻን ዝሓለፉ ግምገማታትን ዝተመስረተ ውልቃዊ AI ምስምማዕ።</string>
+    <string name="no_ai_recs">ክሳብ ሕጂ ዝተረኽበ ምኽሪ AI የለን።</string>
+    <string name="no_listings_found">ዝተረኽበ ዝርዝር ስራሕ የለን።</string>
     <string name="search_placeholder">ስራሕ፣ ክእለት ወይ ኣገልግሎት ድለ...</string>
     <string name="retry">ዳግም ፈትን</string>
     <string name="ai_match_fit">%1$d%% ምስምማዕ AI</string>
     <string name="explainability_title">ምኽንያታት ምስምማዕን መብርሂን</string>
     <string name="apply_now">ሕጂ ኣመልክት</string>
+
+    <!-- Contracts & Profile -->
+    <string name="contracts_header">ውዕላትን ክፍሊት ኤስክሮን</string>
+    <string name="contracts_subtitle">ብቴሌብር፣ ሲቢኢ ብርን ቻፓ ኤስክሮን ዝተሓለወ</string>
+    <string name="no_contracts_found">ንጡፍ ውዕል ኣይተረኽበን።</string>
+    <string name="dismiss">ዕጾ</string>
+    <string name="connects_balance">ቀሪ ኮኔክትስ</string>
+    <string name="trust_score">ነጥቢ እምነት</string>
+    <string name="verified_badge">100% ዝተረጋገጸ</string>
+    <string name="fayda_verification_btn">መረጋገጺ ሃገራዊ መንነት (ፋይዳ)</string>
+    <string name="manage_skills_btn">ክእለትን መግለጽን ኣመሓድር</string>
+    <string name="my_applications_btn">ዘቕረብክዎም ምምልካታት</string>
 
     <!-- Admin Console -->
     <string name="platform_administration">ምምሕዳር መድረኽ</string>

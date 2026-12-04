@@ -120,7 +120,7 @@ fun HomeScreen(
                                 color = DeepCharcoal
                             )
                             Text(
-                                text = "Tap any pre-seeded account to test client or provider flows:",
+                                text = stringResource(R.string.persona_switcher_desc),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = SlateSteelBlue
                             )
@@ -159,7 +159,7 @@ fun HomeScreen(
             // 3 Pillars Horizontal Filter Tabs + AI Recommendations
             item {
                 Text(
-                    text = "Marketplace Pillars",
+                    text = stringResource(R.string.marketplace_pillars),
                     style = MaterialTheme.typography.titleLarge,
                     color = DeepCharcoal
                 )
@@ -170,7 +170,7 @@ fun HomeScreen(
                 ) {
                     item {
                         PillarFilterChip(
-                            title = "All",
+                            title = stringResource(R.string.pillar_all),
                             isSelected = !state.isShowingRecommended && state.selectedPillar == null,
                             onClick = { viewModel.selectPillar(null) }
                         )
@@ -193,7 +193,7 @@ fun HomeScreen(
                     }
                     item {
                         PillarFilterChip(
-                            title = "Trades",
+                            title = stringResource(R.string.pillar_local_trades),
                             isSelected = !state.isShowingRecommended && state.selectedPillar == ListingType.LOCAL_SERVICE_REQUEST,
                             color = PillarLocalTradesColor,
                             onClick = { viewModel.selectPillar(ListingType.LOCAL_SERVICE_REQUEST) }
@@ -222,7 +222,7 @@ fun HomeScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "For You (AI)",
+                                        text = stringResource(R.string.ai_for_you),
                                         color = if (state.isShowingRecommended) SurfaceWhite else DeepCharcoal,
                                         fontWeight = if (state.isShowingRecommended) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 12.sp
@@ -249,7 +249,7 @@ fun HomeScreen(
                             Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = JewelCyan, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Personalized AI matches based on your profile skills, verification and past reviews.",
+                                text = stringResource(R.string.ai_banner_desc),
                                 fontSize = 12.sp,
                                 color = DeepCharcoal
                             )
@@ -286,7 +286,7 @@ fun HomeScreen(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = if (state.isShowingRecommended) "No AI recommendations available yet." else "No listings found. Spring Boot backend may be offline.",
+                                text = if (state.isShowingRecommended) stringResource(R.string.no_ai_recs) else stringResource(R.string.no_listings_found),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = SlateSteelBlue
                             )

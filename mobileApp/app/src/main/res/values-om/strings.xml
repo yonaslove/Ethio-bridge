@@ -51,13 +51,31 @@
 
     <!-- Home & Marketplace -->
     <string name="all_opportunities">Carraa Hunda</string>
-    <string name="ai_for_you">AI Siif</string>
+    <string name="ai_for_you">Siif (AI)</string>
     <string name="interactive_persona_switcher">Jijjiirraa Herregaa</string>
+    <string name="persona_switcher_desc">Adeemsa hojjechiisaa ykn ogeessaa yaaluuf herrega armaan gadii tuqi:</string>
+    <string name="marketplace_pillars">Utubaalee Gabaa Hojii</string>
+    <string name="pillar_all">Hunda</string>
+    <string name="ai_banner_desc">Walsimannaa AI dhuunfaa ogummaa, mirkaneessaa fi yaada darban irratti hundaa\'e.</string>
+    <string name="no_ai_recs">Hanga ammaatti gorsi AI hin jiru.</string>
+    <string name="no_listings_found">Tarreen hojii hin argamne.</string>
     <string name="search_placeholder">Hojii, ogummaa ykn tajaajila barbaadi...</string>
     <string name="retry">Irra Deebi\'ii Yaali</string>
     <string name="ai_match_fit">%1$d%% Walsimannaa AI</string>
     <string name="explainability_title">Sababoota Walsimannaa AI fi Ibsa</string>
     <string name="apply_now">Amma Iyyadhu</string>
+
+    <!-- Contracts & Profile -->
+    <string name="contracts_header">Waliigaltee fi Kaffaltii Escrow</string>
+    <string name="contracts_subtitle">Sirna eegumsa Telebirr, CBE Birr fi Chapa tiin kan eegame</string>
+    <string name="no_contracts_found">Waliigalteen hojiirra jiru hin argamne.</string>
+    <string name="dismiss">Cufi</string>
+    <string name="connects_balance">Haftee Connects</string>
+    <string name="trust_score">Qabxii Amanamummaa</string>
+    <string name="verified_badge">100% Mirkanaa\'e</string>
+    <string name="fayda_verification_btn">Mirkaneessa Waraqaa Eenyummaa (Fayda)</string>
+    <string name="manage_skills_btn">Ogummaa fi Seenaa Kee Bulchi</string>
+    <string name="my_applications_btn">Iyyannoowwan Koo</string>
 
     <!-- Admin Console -->
     <string name="platform_administration">Bulchiinsa Waltajjii</string>

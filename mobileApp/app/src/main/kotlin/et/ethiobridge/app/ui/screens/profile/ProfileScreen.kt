@@ -15,9 +15,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import et.ethiobridge.app.R
 import et.ethiobridge.app.data.repository.AuthRepository
 import et.ethiobridge.app.ui.theme.*
 
@@ -119,13 +121,13 @@ fun ProfileScreen(
                 horizontalArrangement = Arrangement.SpaceAround
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Connects Balance", style = MaterialTheme.typography.labelSmall, color = SlateSteelBlue)
+                    Text(stringResource(R.string.connects_balance), style = MaterialTheme.typography.labelSmall, color = SlateSteelBlue)
                     Text("${currentUser?.connectsBalance ?: 40} Tokens", style = MaterialTheme.typography.titleMedium, color = JewelCyan, fontWeight = FontWeight.Bold)
                 }
                 Divider(modifier = Modifier.height(30.dp).width(1.dp), color = WarmTaupe.copy(alpha = 0.3f))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Trust Score", style = MaterialTheme.typography.labelSmall, color = SlateSteelBlue)
-                    Text("100% Verified", style = MaterialTheme.typography.titleMedium, color = SuccessGreen, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.trust_score), style = MaterialTheme.typography.labelSmall, color = SlateSteelBlue)
+                    Text(stringResource(R.string.verified_badge), style = MaterialTheme.typography.titleMedium, color = SuccessGreen, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -146,7 +148,7 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("National ID (Fayda) Verification", color = DeepCharcoal, fontSize = 14.sp)
+                        Text(stringResource(R.string.fayda_verification_btn), color = DeepCharcoal, fontSize = 14.sp)
                         Text("Certified ✓", color = SuccessGreen, fontSize = 12.sp)
                     }
                 }
@@ -160,7 +162,7 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Manage Skills & Matching Bio", color = DeepCharcoal, fontSize = 14.sp)
+                        Text(stringResource(R.string.manage_skills_btn), color = DeepCharcoal, fontSize = 14.sp)
                         Text("Edit →", color = SlateSteelBlue, fontSize = 12.sp)
                     }
                 }
@@ -174,7 +176,7 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("My Submitted Applications", color = DeepCharcoal, fontSize = 14.sp)
+                        Text(stringResource(R.string.my_applications_btn), color = DeepCharcoal, fontSize = 14.sp)
                         Text("View →", color = SlateSteelBlue, fontSize = 12.sp)
                     }
                 }
@@ -191,7 +193,7 @@ fun ProfileScreen(
             colors = ButtonDefaults.buttonColors(containerColor = DangerRed.copy(alpha = 0.12f)),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
         ) {
-            Text("Sign Out", color = DangerRed, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.sign_out), color = DangerRed, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

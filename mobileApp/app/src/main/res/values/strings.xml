@@ -51,13 +51,31 @@
 
     <!-- Home & Marketplace -->
     <string name="all_opportunities">All Opportunities</string>
-    <string name="ai_for_you">AI For You</string>
+    <string name="ai_for_you">For You (AI)</string>
     <string name="interactive_persona_switcher">Interactive Persona Switcher</string>
+    <string name="persona_switcher_desc">Tap any pre-seeded account to test client or provider flows:</string>
+    <string name="marketplace_pillars">Marketplace Pillars</string>
+    <string name="pillar_all">All</string>
+    <string name="ai_banner_desc">Personalized AI matches based on your profile skills, verification and past reviews.</string>
+    <string name="no_ai_recs">No AI recommendations available yet.</string>
+    <string name="no_listings_found">No listings found.</string>
     <string name="search_placeholder">Search jobs, skills, or services...</string>
     <string name="retry">Retry</string>
     <string name="ai_match_fit">%1$d%% AI Fit</string>
     <string name="explainability_title">Explainable Match Factor Attribution</string>
     <string name="apply_now">Apply Now</string>
+
+    <!-- Contracts & Profile -->
+    <string name="contracts_header">Contracts &amp; Milestone Escrow</string>
+    <string name="contracts_subtitle">Protected by Telebirr, CBE Birr &amp; Chapa escrow rails</string>
+    <string name="no_contracts_found">No active contracts found.</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="connects_balance">Connects Balance</string>
+    <string name="trust_score">Trust Score</string>
+    <string name="verified_badge">100% Verified</string>
+    <string name="fayda_verification_btn">National ID (Fayda) Verification</string>
+    <string name="manage_skills_btn">Manage Skills &amp; Matching Bio</string>
+    <string name="my_applications_btn">My Submitted Applications</string>
 
     <!-- Admin Console -->
     <string name="platform_administration">Platform Administration</string>
