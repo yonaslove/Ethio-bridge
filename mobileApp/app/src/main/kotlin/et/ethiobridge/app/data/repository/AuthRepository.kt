@@ -13,6 +13,8 @@ import et.ethiobridge.app.data.model.User
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONObject
+import retrofit2.HttpException
 
 data class TestPersona(
     val id: String,
@@ -79,7 +81,7 @@ object AuthRepository {
 
     suspend fun login(emailOrUsername: String, password: String = "password123"): Result<AuthResponse> {
         return try {
-            val response = api.login(LoginRequest(emailOrUsername = emailOrUsername, password = password))
+            val response = api.login(LoginRequest(emailOrUsername = emailOrUsername.trim(), password = password))
             setSession(response)
             Result.success(response)
         } catch (e: Exception) {
@@ -88,7 +90,7 @@ object AuthRepository {
                 setSession(fallback)
                 Result.success(fallback)
             } else {
-                Result.failure(e)
+                Result.failure(Exception(parseApiError(e)))
             }
         }
     }
@@ -103,10 +105,10 @@ object AuthRepository {
         return try {
             val response = api.register(
                 RegisterRequest(
-                    email = email,
-                    fullName = fullName,
+                    email = email.trim(),
+                    fullName = fullName.trim(),
                     password = password,
-                    phoneNumber = phoneNumber,
+                    phoneNumber = phoneNumber.trim(),
                     role = role
                 )
             )
@@ -120,10 +122,10 @@ object AuthRepository {
                 }
                 val user = User(
                     userId = "offline-${email.hashCode()}",
-                    email = email,
+                    email = email.trim(),
                     fullName = fullName.ifBlank { email.substringBefore("@") },
                     roles = roles,
-                    phoneNumber = phoneNumber,
+                    phoneNumber = phoneNumber.trim(),
                     isVerified = false,
                     connectsBalance = 40,
                     trustScore = 90
@@ -136,8 +138,50 @@ object AuthRepository {
                 setSession(fallback)
                 Result.success(fallback)
             } else {
-                Result.failure(e)
+                Result.failure(Exception(parseApiError(e)))
             }
+        }
+    }
+
+    private fun parseApiError(e: Exception): String {
+        if (e is HttpException) {
+            val code = e.code()
+            val rawBody = try { e.response()?.errorBody()?.string() } catch (_: Exception) { null }
+            val detail = extractMessageFromJson(rawBody)
+            val typeLabel = when (code) {
+                400 -> "Validation Error (400)"
+                401 -> "Authentication Error (401)"
+                403 -> "Access Denied (403)"
+                404 -> "Not Found (404)"
+                409 -> "Duplicate Account (409)"
+                in 500..599 -> "Server Error ($code)"
+                else -> "Request Error ($code)"
+            }
+            return if (!detail.isNullOrBlank()) "$typeLabel: $detail" else typeLabel
+        }
+        return e.message ?: "Unexpected error occurred"
+    }
+
+    private fun extractMessageFromJson(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        return try {
+            val json = JSONObject(raw)
+            val msg = json.optString("message").takeIf { it.isNotBlank() }
+                ?: json.optString("error").takeIf { it.isNotBlank() }
+                ?: json.optString("detail").takeIf { it.isNotBlank() }
+            val errorsObj = json.optJSONObject("errors") ?: json.optJSONObject("fieldErrors")
+            if (errorsObj != null) {
+                val parts = mutableListOf<String>()
+                val keys = errorsObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    parts.add("$k: ${errorsObj.optString(k)}")
+                }
+                if (parts.isNotEmpty()) return parts.joinToString("; ")
+            }
+            msg
+        } catch (_: Exception) {
+            raw.take(160)
         }
     }
 

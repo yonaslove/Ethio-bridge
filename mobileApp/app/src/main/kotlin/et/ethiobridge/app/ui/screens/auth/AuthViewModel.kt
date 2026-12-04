@@ -47,10 +47,15 @@ class AuthViewModel : ViewModel() {
     }
 
     fun login() {
+        val email = _uiState.value.emailOrUsername.trim()
+        if (email.isBlank()) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Validation Error: Email or username is required.")
+            return
+        }
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             val password = _uiState.value.password.ifBlank { "password123" }
-            val result = AuthRepository.login(_uiState.value.emailOrUsername, password)
+            val result = AuthRepository.login(email, password)
             result.onSuccess {
                 _uiState.value = _uiState.value.copy(isLoading = false, isSuccess = true)
             }.onFailure { err ->
@@ -78,14 +83,32 @@ class AuthViewModel : ViewModel() {
     }
 
     fun register() {
+        val s = _uiState.value
+        val email = s.emailOrUsername.trim()
+        val fullName = s.fullName.trim()
+        val phone = s.phoneNumber.trim()
+
+        val validationError = when {
+            fullName.isBlank() -> "Validation Error: Full name is required."
+            !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() ->
+                "Validation Error: Please enter a valid email address (e.g. name@gmail.com)."
+            s.password.length < 6 -> "Validation Error: Password must be at least 6 characters."
+            phone.replace(" ", "").length < 9 ->
+                "Validation Error: Enter a valid phone number (e.g. +251 912345678)."
+            else -> null
+        }
+        if (validationError != null) {
+            _uiState.value = s.copy(errorMessage = validationError)
+            return
+        }
+
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
-            val s = _uiState.value
             val result = AuthRepository.register(
-                email = s.emailOrUsername,
-                fullName = s.fullName,
+                email = email,
+                fullName = fullName,
                 password = s.password,
-                phoneNumber = s.phoneNumber,
+                phoneNumber = phone,
                 role = s.selectedRole
             )
             result.onSuccess {
