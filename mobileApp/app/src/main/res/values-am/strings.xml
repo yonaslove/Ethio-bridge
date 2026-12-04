@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">ኢትዮብሪጅ</string>
+    <string name="app_tagline">የኢትዮጵያ የተቀናጀ የስራ ገበያ እና AI</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">ዋና ገጽ</string>
+    <string name="nav_browse">የስራ ገበያ</string>
+    <string name="nav_messages">መልዕክቶች</string>
+    <string name="nav_my_work">የእኔ ስራ</string>
+    <string name="nav_profile">መገለጫ</string>
+
+    <!-- Pillars -->
+    <string name="pillar_employment">መደበኛ ቅጥር</string>
+    <string name="pillar_employment_desc">ቋሚ እና የኮንትራት የስራ እድሎች በኢትዮጵያ</string>
+    <string name="pillar_freelance">ፍሪላንስ ፕሮጀክቶች</string>
+    <string name="pillar_freelance_desc">የቴክኖሎጂ፣ ዲዛይን እና የትርጉም ዲጂታል ስራዎች</string>
+    <string name="pillar_local_trades">የአካባቢ አገልግሎቶች</string>
+    <string name="pillar_local_trades_desc">የኤሌክትሪክ ባለሙያዎች፣ የቧንቧ እና የጥገና ስራዎች</string>
+
+    <!-- Auth -->
+    <string name="sign_in">ግባ</string>
+    <string name="register">አካውንት ክፈት</string>
+    <string name="sign_out">ውጣ</string>
+    <string name="email_or_username">ኢሜይል ወይም የተጠቃሚ ስም</string>
+    <string name="password">የይለፍ ቃል</string>
+    <string name="persona_quick_test">የፈተና መለያዎች (Personas)</string>
+
+    <!-- Matching -->
+    <string name="ai_match_fit">%1$d%% የ AI ተዛምዶ</string>
+    <string name="explainability_title">የማዛመጃ ምክንያቶች እና ማብራሪያ</string>
+    <string name="apply_now">አመልክት</string>
+</resources>

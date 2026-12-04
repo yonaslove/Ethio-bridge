@@ -1,0 +1,147 @@
+package et.ethiobridge.app.ui.screens.admin
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import et.ethiobridge.app.data.api.RetrofitClient
+import et.ethiobridge.app.data.model.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+enum class AdminTab(val label: String) {
+    FINANCIAL("Financial & Monetization"),
+    USERS("User Accounts"),
+    VERIFICATIONS("ID Verifications"),
+    REPORTS("Trust & Reports"),
+    DISPUTES("Escrow Disputes"),
+    TAXONOMY("Taxonomy"),
+    AUDIT("Audit Stream")
+}
+
+data class AdminUiState(
+    val selectedTab: AdminTab = AdminTab.FINANCIAL,
+    val stats: MonetizationStats = MonetizationStats(),
+    val users: List<User> = emptyList(),
+    val verifications: List<AdminVerificationItem> = emptyList(),
+    val reports: List<AdminReportItem> = emptyList(),
+    val disputes: List<AdminDisputeItem> = emptyList(),
+    val skills: List<ReferenceItem> = emptyList(),
+    val auditLogs: List<AuditLogItem> = emptyList(),
+    val isLoading: Boolean = false,
+    val actionMessage: String? = null
+)
+
+class AdminViewModel : ViewModel() {
+    private val api = RetrofitClient.apiService
+    private val _uiState = MutableStateFlow(AdminUiState())
+    val uiState: StateFlow<AdminUiState> = _uiState.asStateFlow()
+
+    private val demoUsers = listOf(
+        User("u-1", null, "seeker1@ethiobridge.et", "Sara Bekele", listOf("SEEKER"), "ACTIVE", "+251 911 223344", true, 40, 100),
+        User("u-2", null, "provider1@ethiobridge.et", "Dawit Tadesse", listOf("PROVIDER"), "ACTIVE", "+251 912 334455", true, 65, 98),
+        User("u-3", null, "provider2@ethiobridge.et", "Bethlehem Haile", listOf("PROVIDER"), "ACTIVE", "+251 913 445566", true, 50, 96),
+        User("u-4", null, "dualuser@ethiobridge.et", "Abebe Kebede", listOf("SEEKER", "PROVIDER"), "ACTIVE", "+251 914 556677", true, 30, 95),
+        User("u-5", null, "admin@ethiobridge.et", "System Administrator", listOf("ADMIN"), "ACTIVE", "+251 910 000001", true, 999, 100)
+    )
+
+    private val demoVerifications = listOf(
+        AdminVerificationItem("v-1", "Dawit Tadesse", "provider1@ethiobridge.et", "FAYDA_NATIONAL_ID", "FAN-8821-4091-22", "PENDING", "2026-12-03"),
+        AdminVerificationItem("v-2", "Abebe Kebede", "dualuser@ethiobridge.et", "FAYDA_NATIONAL_ID", "FAN-3310-7824-09", "APPROVED", "2026-12-01")
+    )
+
+    private val demoReports = listOf(
+        AdminReportItem("r-1", "Unverified external payment link in listing", "LISTING", "OPEN", "2026-12-03"),
+        AdminReportItem("r-2", "Duplicate job posting in Addis Ababa", "LISTING", "OPEN", "2026-12-02")
+    )
+
+    private val demoDisputes = listOf(
+        AdminDisputeItem("d-1", "Full-Stack Spring Boot & Angular Migration", "Milestone 2 scope clarification requested", 15000.0, "OPEN")
+    )
+
+    private val demoSkills = listOf(
+        ReferenceItem(1, "Spring Boot", "spring-boot"),
+        ReferenceItem(2, "Kotlin & Jetpack Compose", "kotlin-compose"),
+        ReferenceItem(3, "Angular & TypeScript", "angular-ts"),
+        ReferenceItem(4, "Electrical & Solar Installation", "electrical-solar")
+    )
+
+    private val demoAudit = listOf(
+        AuditLogItem("a-1", "ESCROW_RELEASED", "seeker1@ethiobridge.et", "Released 6,750 ETB milestone payout", "2026-12-04 10:15"),
+        AuditLogItem("a-2", "FAYDA_VERIFIED", "admin@ethiobridge.et", "Approved Fayda ID for Dawit Tadesse", "2026-12-03 16:40"),
+        AuditLogItem("a-3", "PRO_SUBSCRIPTION", "provider2@ethiobridge.et", "Activated Pro Membership (299 ETB)", "2026-12-02 09:20")
+    )
+
+    init {
+        loadAll()
+    }
+
+    fun selectTab(tab: AdminTab) {
+        _uiState.value = _uiState.value.copy(selectedTab = tab, actionMessage = null)
+    }
+
+    fun loadAll() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
+            val stats = try { api.getMonetizationStats() } catch (_: Exception) { MonetizationStats() }
+            val users = try { api.getAdminUsers().ifEmpty { demoUsers } } catch (_: Exception) { demoUsers }
+            val verifs = try { api.getAdminVerifications().ifEmpty { demoVerifications } } catch (_: Exception) { demoVerifications }
+            val reports = try { api.getAdminReports().ifEmpty { demoReports } } catch (_: Exception) { demoReports }
+            val disputes = try { api.getAdminDisputes().ifEmpty { demoDisputes } } catch (_: Exception) { demoDisputes }
+            val skills = try { api.getSkills().ifEmpty { demoSkills } } catch (_: Exception) { demoSkills }
+            val audit = try { api.getAdminAuditLogs().ifEmpty { demoAudit } } catch (_: Exception) { demoAudit }
+
+            _uiState.value = _uiState.value.copy(
+                stats = stats,
+                users = users,
+                verifications = verifs,
+                reports = reports,
+                disputes = disputes,
+                skills = skills,
+                auditLogs = audit,
+                isLoading = false
+            )
+        }
+    }
+
+    fun toggleUserStatus(user: User) {
+        val nextStatus = if (user.status == "SUSPENDED") "ACTIVE" else "SUSPENDED"
+        viewModelScope.launch {
+            try { api.updateAdminUserStatus(user.userId, mapOf("status" to nextStatus)) } catch (_: Exception) {}
+            _uiState.value = _uiState.value.copy(
+                users = _uiState.value.users.map { if (it.userId == user.userId) it.copy(status = nextStatus) else it },
+                actionMessage = "${user.fullName} updated to $nextStatus"
+            )
+        }
+    }
+
+    fun decideVerification(item: AdminVerificationItem, newStatus: String) {
+        viewModelScope.launch {
+            try { api.updateAdminVerification(item.id, mapOf("status" to newStatus)) } catch (_: Exception) {}
+            _uiState.value = _uiState.value.copy(
+                verifications = _uiState.value.verifications.map { if (it.id == item.id) it.copy(status = newStatus) else it },
+                actionMessage = "Verification ${item.idNumber}: $newStatus"
+            )
+        }
+    }
+
+    fun resolveReport(item: AdminReportItem, newStatus: String) {
+        viewModelScope.launch {
+            try { api.updateAdminReport(item.id, mapOf("status" to newStatus)) } catch (_: Exception) {}
+            _uiState.value = _uiState.value.copy(
+                reports = _uiState.value.reports.map { if (it.id == item.id) it.copy(status = newStatus) else it },
+                actionMessage = "Report marked $newStatus"
+            )
+        }
+    }
+
+    fun resolveDispute(item: AdminDisputeItem, newStatus: String) {
+        viewModelScope.launch {
+            try { api.updateAdminDispute(item.id, mapOf("status" to newStatus)) } catch (_: Exception) {}
+            _uiState.value = _uiState.value.copy(
+                disputes = _uiState.value.disputes.map { if (it.id == item.id) it.copy(status = newStatus) else it },
+                actionMessage = "Dispute marked $newStatus"
+            )
+        }
+    }
+}

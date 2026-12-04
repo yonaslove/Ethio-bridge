@@ -1,0 +1,179 @@
+package et.ethiobridge.app.data.model
+
+import com.google.gson.annotations.SerializedName
+
+data class User(
+    @SerializedName("userId") val userId: String,
+    @SerializedName("keycloakSubject") val keycloakSubject: String? = null,
+    @SerializedName("email") val email: String,
+    @SerializedName("fullName") val fullName: String,
+    @SerializedName("roles") val roles: List<String> = emptyList(),
+    @SerializedName("status") val status: String? = "ACTIVE",
+    @SerializedName("phoneNumber") val phoneNumber: String? = null,
+    @SerializedName("isVerified") val isVerified: Boolean = false,
+    @SerializedName("connectsBalance") val connectsBalance: Int = 40,
+    @SerializedName("trustScore") val trustScore: Int = 100
+)
+
+data class AuthResponse(
+    @SerializedName("token") val token: String,
+    @SerializedName("tokenType") val tokenType: String = "Bearer",
+    @SerializedName("user") val user: User,
+    @SerializedName("roles") val roles: List<String> = emptyList(),
+    @SerializedName("refreshToken") val refreshToken: String? = null
+)
+
+data class LoginRequest(
+    @SerializedName("emailOrUsername") val emailOrUsername: String,
+    @SerializedName("password") val password: String = "password123"
+)
+
+data class RegisterRequest(
+    @SerializedName("email") val email: String,
+    @SerializedName("fullName") val fullName: String,
+    @SerializedName("password") val password: String,
+    @SerializedName("phoneNumber") val phoneNumber: String,
+    @SerializedName("role") val role: String = "SEEKER"
+)
+
+data class ApplicationStatusRequest(
+    @SerializedName("status") val status: String
+)
+
+data class MessageThread(
+    @SerializedName("id") val id: String,
+    @SerializedName("participantName") val participantName: String,
+    @SerializedName("participantRole") val participantRole: String = "",
+    @SerializedName("lastMessage") val lastMessage: String = "",
+    @SerializedName("lastMessageTime") val lastMessageTime: String = "",
+    @SerializedName("unreadCount") val unreadCount: Int = 0,
+    @SerializedName("listingTitle") val listingTitle: String? = null
+)
+
+data class Message(
+    @SerializedName("id") val id: String,
+    @SerializedName("senderId") val senderId: String,
+    @SerializedName("content") val content: String,
+    @SerializedName("sentAt") val sentAt: String = "",
+    @SerializedName("isFromMe") val isFromMe: Boolean = false
+)
+
+data class SendMessageRequest(
+    @SerializedName("content") val content: String
+)
+
+data class NotificationItem(
+    @SerializedName("id") val id: String,
+    @SerializedName("type") val type: String,
+    @SerializedName("title") val title: String,
+    @SerializedName("message") val message: String,
+    @SerializedName("isRead") val isRead: Boolean = false,
+    @SerializedName("createdAt") val createdAt: String = ""
+)
+
+data class UnreadCountResponse(
+    @SerializedName("unreadCount") val count: Int = 0
+)
+
+data class FundMilestoneRequest(
+    @SerializedName("paymentMethod") val paymentMethod: String = "TELEBIRR"
+)
+
+data class DisputeRequest(
+    @SerializedName("reason") val reason: String = "Contract dispute raised from mobile",
+    @SerializedName("details") val details: String = "",
+    @SerializedName("evidenceFileUrls") val evidenceFileUrls: String? = null
+)
+
+data class RevisionRequest(
+    @SerializedName("revisionReason") val revisionReason: String
+)
+
+data class ReferenceItem(
+    @SerializedName("id") val id: Long,
+    @SerializedName("name") val name: String,
+    @SerializedName("slug") val slug: String? = null
+)
+
+data class CustomReferenceRequest(
+    @SerializedName("name") val name: String
+)
+
+data class VerificationStatusResponse(
+    @SerializedName("status") val status: String = "UNVERIFIED",
+    @SerializedName("idType") val idType: String? = null,
+    @SerializedName("phoneVerified") val phoneVerified: Boolean = false
+)
+
+data class SendOtpRequest(
+    @SerializedName("phoneNumber") val phoneNumber: String
+)
+
+data class VerifyOtpRequest(
+    @SerializedName("phoneNumber") val phoneNumber: String,
+    @SerializedName("code") val code: String
+)
+
+data class VerificationSubmitRequest(
+    @SerializedName("idType") val idType: String = "FAYDA_NATIONAL_ID",
+    @SerializedName("idNumber") val idNumber: String,
+    @SerializedName("phoneNumber") val phoneNumber: String
+)
+
+data class AdminVerificationItem(
+    @SerializedName("id") val id: String,
+    @SerializedName("userName") val userName: String = "",
+    @SerializedName("userEmail") val userEmail: String = "",
+    @SerializedName("idType") val idType: String = "FAYDA_NATIONAL_ID",
+    @SerializedName("idNumber") val idNumber: String = "",
+    @SerializedName("status") val status: String = "PENDING",
+    @SerializedName("submittedAt") val submittedAt: String = ""
+)
+
+data class AdminReportItem(
+    @SerializedName("id") val id: String,
+    @SerializedName("reason") val reason: String = "",
+    @SerializedName("targetType") val targetType: String = "LISTING",
+    @SerializedName("status") val status: String = "OPEN",
+    @SerializedName("createdAt") val createdAt: String = ""
+)
+
+data class AdminDisputeItem(
+    @SerializedName("id") val id: String,
+    @SerializedName("contractTitle") val contractTitle: String = "",
+    @SerializedName("reason") val reason: String = "",
+    @SerializedName("amount") val amount: Double = 0.0,
+    @SerializedName("status") val status: String = "OPEN"
+)
+
+data class AuditLogItem(
+    @SerializedName("id") val id: String,
+    @SerializedName("action") val action: String = "",
+    @SerializedName("actorEmail") val actorEmail: String = "",
+    @SerializedName("details") val details: String = "",
+    @SerializedName("createdAt") val createdAt: String = ""
+)
+
+data class MonetizationStats(
+    @SerializedName("totalRevenue") val totalRevenue: Double = 14043.0,
+    @SerializedName("escrowCommissions") val escrowCommissions: Double = 6750.0,
+    @SerializedName("connectsSales") val connectsSales: Double = 2200.0,
+    @SerializedName("featuredFees") val featuredFees: Double = 3000.0,
+    @SerializedName("proSubscriptions") val proSubscriptions: Double = 2093.0
+)
+
+data class ProviderProfile(
+    @SerializedName("userId") val userId: String,
+    @SerializedName("headline") val headline: String = "",
+    @SerializedName("bio") val bio: String = "",
+    @SerializedName("skills") val skills: List<ProfileSkill> = emptyList()
+)
+
+data class ProfileSkill(
+    @SerializedName("name") val name: String,
+    @SerializedName("proficiency") val proficiency: String = "INTERMEDIATE" // BEGINNER, INTERMEDIATE, ADVANCED, EXPERT
+)
+
+data class SkillsUpdateRequest(
+    @SerializedName("skills") val skills: List<ProfileSkill>
+)

@@ -1,0 +1,350 @@
+package et.ethiobridge.app.ui
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import et.ethiobridge.app.data.repository.AuthRepository
+import et.ethiobridge.app.ui.components.BottomNavBar
+import et.ethiobridge.app.ui.components.EthioBridgeLogo
+import et.ethiobridge.app.ui.components.LanguageToggleButton
+import et.ethiobridge.app.ui.navigation.AppNavGraph
+import et.ethiobridge.app.ui.navigation.Screen
+import et.ethiobridge.app.ui.theme.*
+import et.ethiobridge.app.util.LocaleManager
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    @OptIn(ExperimentalMaterial3Api::class)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        LocaleManager.applySavedLocale(this)
+        setContent {
+            EthioBridgeTheme {
+                val navController = rememberNavController()
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = navBackStackEntry?.destination?.route
+                val currentUser by AuthRepository.currentUser.collectAsState()
+                val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+                val scope = rememberCoroutineScope()
+
+                // Auth guard: redirect to login if not authenticated
+                val protectedRoutes = listOf(
+                    Screen.Home.route, Screen.Browse.route, Screen.Messages.route,
+                    Screen.Contracts.route, Screen.Profile.route, Screen.Applications.route,
+                    Screen.SkillsManagement.route, Screen.FaydaVerification.route,
+                    Screen.CreateListing.route, Screen.Admin.route
+                )
+                val isOnProtectedRoute = protectedRoutes.any { currentRoute?.startsWith(it.substringBefore("{")) == true }
+                if (currentUser == null && isOnProtectedRoute) {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+
+                // Determine start destination
+                val startDest = if (currentUser != null) Screen.Home.route else Screen.Login.route
+
+                val isMainScreen = currentRoute in listOf(
+                    Screen.Home.route,
+                    Screen.Browse.route,
+                    Screen.Messages.route,
+                    Screen.Contracts.route,
+                    Screen.Profile.route,
+                    Screen.Admin.route
+                )
+                val isAdmin = currentUser?.roles?.any { it.equals("ADMIN", ignoreCase = true) } == true
+
+                var showSplash by remember { mutableStateOf(savedInstanceState == null) }
+                LaunchedEffect(Unit) {
+                    delay(1200)
+                    showSplash = false
+                }
+
+                fun navigateFromDrawer(route: String) {
+                    scope.launch { drawerState.close() }
+                    navController.navigate(route) {
+                        launchSingleTop = true
+                    }
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    ModalNavigationDrawer(
+                        drawerState = drawerState,
+                        gesturesEnabled = isMainScreen,
+                        drawerContent = {
+                            ModalDrawerSheet(
+                                drawerContainerColor = SurfaceWhite,
+                                modifier = Modifier.width(290.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(16.dp)
+                                ) {
+                                    // Brand Header
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        EthioBridgeLogo(size = 40.dp)
+                                        Column {
+                                            Text(
+                                                text = "EthioBridge",
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 16.sp,
+                                                color = DeepCharcoal
+                                            )
+                                            Surface(
+                                                color = if (isAdmin) PillarFreelanceColor.copy(alpha = 0.14f) else JewelCyan.copy(alpha = 0.14f),
+                                                shape = RoundedCornerShape(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = if (isAdmin) "System Admin" else (currentUser?.roles?.firstOrNull() ?: "Member"),
+                                                    color = if (isAdmin) PillarFreelanceColor else JewelCyan,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    HorizontalDivider(color = AlabasterBackground)
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    if (isAdmin) {
+                                        DrawerSectionLabel("SYSTEM ADMINISTRATION")
+                                        DrawerNavItem(
+                                            label = "Moderation & Users",
+                                            selected = currentRoute == Screen.Admin.route,
+                                            onClick = { navigateFromDrawer(Screen.Admin.route) }
+                                        )
+                                        DrawerNavItem(
+                                            label = "ID Approvals Queue",
+                                            selected = false,
+                                            onClick = { navigateFromDrawer(Screen.Admin.route) }
+                                        )
+                                        DrawerNavItem(
+                                            label = "Escrow Disputes",
+                                            selected = false,
+                                            onClick = { navigateFromDrawer(Screen.Admin.route) }
+                                        )
+                                        DrawerNavItem(
+                                            label = "System Communications",
+                                            selected = currentRoute == Screen.Messages.route,
+                                            onClick = { navigateFromDrawer(Screen.Messages.route) }
+                                        )
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                    }
+
+                                    DrawerSectionLabel("MARKETPLACE DISCOVERY")
+                                    DrawerNavItem(
+                                        label = "Discover",
+                                        selected = currentRoute == Screen.Home.route,
+                                        onClick = { navigateFromDrawer(Screen.Home.route) }
+                                    )
+                                    DrawerNavItem(
+                                        label = "Browse Marketplace",
+                                        selected = currentRoute == Screen.Browse.route,
+                                        onClick = { navigateFromDrawer(Screen.Browse.route) }
+                                    )
+                                    DrawerNavItem(
+                                        label = "Contracts & Escrow",
+                                        selected = currentRoute == Screen.Contracts.route,
+                                        onClick = { navigateFromDrawer(Screen.Contracts.route) }
+                                    )
+                                    DrawerNavItem(
+                                        label = "Applications",
+                                        selected = currentRoute == Screen.Applications.route,
+                                        onClick = { navigateFromDrawer(Screen.Applications.route) }
+                                    )
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    DrawerSectionLabel("ACCOUNT & TRUST")
+                                    DrawerNavItem(
+                                        label = "Profile & Settings",
+                                        selected = currentRoute == Screen.Profile.route,
+                                        onClick = { navigateFromDrawer(Screen.Profile.route) }
+                                    )
+                                    DrawerNavItem(
+                                        label = "Fayda Verification",
+                                        selected = currentRoute == Screen.FaydaVerification.route,
+                                        onClick = { navigateFromDrawer(Screen.FaydaVerification.route) }
+                                    )
+                                    DrawerNavItem(
+                                        label = "Sign Out",
+                                        selected = false,
+                                        onClick = {
+                                            scope.launch { drawerState.close() }
+                                            AuthRepository.logout()
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    ) {
+                        Scaffold(
+                            topBar = {
+                                if (isMainScreen) {
+                                    TopAppBar(
+                                        navigationIcon = {
+                                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Menu,
+                                                    contentDescription = "Open Menu",
+                                                    tint = DeepCharcoal
+                                                )
+                                            }
+                                        },
+                                        title = {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                EthioBridgeLogo(size = 28.dp)
+                                                Text(
+                                                    text = "EthioBridge",
+                                                    fontSize = 17.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = DeepCharcoal
+                                                )
+                                            }
+                                        },
+                                        actions = {
+                                            LanguageToggleButton(modifier = Modifier.padding(end = 6.dp))
+                                            if (isAdmin) {
+                                                Surface(
+                                                    color = JewelCyan.copy(alpha = 0.14f),
+                                                    shape = RoundedCornerShape(16.dp),
+                                                    modifier = Modifier
+                                                        .padding(end = 10.dp)
+                                                        .clickable { navigateFromDrawer(Screen.Admin.route) }
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Shield,
+                                                            contentDescription = null,
+                                                            tint = JewelCyan,
+                                                            modifier = Modifier.size(14.dp)
+                                                        )
+                                                        Text(
+                                                            text = "Admin Console",
+                                                            color = JewelCyan,
+                                                            fontSize = 11.sp,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceWhite)
+                                    )
+                                }
+                            },
+                            bottomBar = {
+                                if (isMainScreen) {
+                                    BottomNavBar(navController = navController)
+                                }
+                            }
+                        ) { innerPadding ->
+                            AppNavGraph(
+                                navController = navController,
+                                startDestination = startDest,
+                                modifier = Modifier.padding(innerPadding)
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = showSplash,
+                        exit = fadeOut()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(AlabasterBackground),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            EthioBridgeLogo(size = 96.dp)
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "EthioBridge",
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = DeepCharcoal,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Ethiopia's Unified Talent Marketplace",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = SlateSteelBlue
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerSectionLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Bold,
+        color = SlateSteelBlue,
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+    )
+}
+
+@Composable
+private fun DrawerNavItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        color = if (selected) JewelCyan.copy(alpha = 0.14f) else SurfaceWhite,
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp)
+            .clickable(onClick = onClick)
+    ) {
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) JewelCyan else DeepCharcoal,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+        )
+    }
+}

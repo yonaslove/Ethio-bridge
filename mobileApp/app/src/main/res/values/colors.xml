@@ -1,0 +1,15 @@
+<resources>
+    <!-- EthioBridge Curated Dahlia Palette -->
+    <color name="alabaster_canvas">#F2F1EF</color>
+    <color name="warm_taupe">#B1A6A4</color>
+    <color name="slate_steel_blue">#697184</color>
+    <color name="misty_rose">#D8CFD0</color>
+    <color name="deep_charcoal">#413F3D</color>
+    <color name="jewel_cyan">#1CB8CD</color>
+    
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="success">#10B981</color>
+    <color name="warning">#F59E0B</color>
+    <color name="danger">#EF4444</color>
+</resources>

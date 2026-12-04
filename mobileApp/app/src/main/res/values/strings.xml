@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">EthioBridge</string>
+    <string name="app_tagline">Ethiopia Unified Marketplace &amp; AI</string>
+    
+    <!-- Navigation -->
+    <string name="nav_home">Discover</string>
+    <string name="nav_browse">Marketplace</string>
+    <string name="nav_messages">Messages</string>
+    <string name="nav_my_work">My Work</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Pillars -->
+    <string name="pillar_employment">Formal Employment</string>
+    <string name="pillar_employment_desc">Full-time &amp; permanent technology and corporate careers</string>
+    <string name="pillar_freelance">Freelance Projects</string>
+    <string name="pillar_freelance_desc">Milestone contracts, digital design &amp; remote gigs</string>
+    <string name="pillar_local_trades">Local Services</string>
+    <string name="pillar_local_trades_desc">Electricians, plumbers &amp; verified neighborhood technicians</string>
+
+    <!-- Auth -->
+    <string name="sign_in">Sign In</string>
+    <string name="register">Create Account</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="email_or_username">Email or Username</string>
+    <string name="password">Password</string>
+    <string name="persona_quick_test">Test Personas</string>
+    
+    <!-- Matching -->
+    <string name="ai_match_fit">%1$d%% AI Fit</string>
+    <string name="explainability_title">Explainable Match Factor Attribution</string>
+    <string name="apply_now">Apply Now</string>
+</resources>
