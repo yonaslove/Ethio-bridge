@@ -48,6 +48,11 @@
     <string name="role_seeker">ኣስራሒ</string>
     <string name="role_provider">ሰብ ሞያ</string>
     <string name="role_both">ክልቲኡ</string>
+    <string name="continue_google">ብ Google ቀጽል</string>
+    <string name="continue_facebook">ብ Facebook ቀጽል</string>
+    <string name="or_divider">ወይ</string>
+    <string name="remember_me">ዘክረኒ</string>
+    <string name="forgot_password">መሕለፊ ቃል ረሲዕካ?</string>
 
     <!-- Home & Marketplace -->
     <string name="all_opportunities">ኩሎም ዕድላት</string>

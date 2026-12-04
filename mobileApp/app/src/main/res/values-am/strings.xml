@@ -48,6 +48,11 @@
     <string name="role_seeker">አሰሪ / ቀጣሪ</string>
     <string name="role_provider">ባለሙያ / ሰራተኛ</string>
     <string name="role_both">ሁለቱም</string>
+    <string name="continue_google">በ Google ይቀጥሉ</string>
+    <string name="continue_facebook">በ Facebook ይቀጥሉ</string>
+    <string name="or_divider">ወይም</string>
+    <string name="remember_me">አስታውሰኝ</string>
+    <string name="forgot_password">የይለፍ ቃል ረስተዋል?</string>
 
     <!-- Home & Marketplace -->
     <string name="all_opportunities">ሁሉም እድሎች</string>

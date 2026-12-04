@@ -15,9 +15,11 @@ data class AuthUiState(
     val fullName: String = "",
     val phoneNumber: String = "+251 9",
     val selectedRole: String = "PROVIDER", // SEEKER, PROVIDER, DUAL
+    val rememberMe: Boolean = true,
     val isLoading: Boolean = false,
     val isSuccess: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val infoMessage: String? = null
 )
 
 class AuthViewModel : ViewModel() {
@@ -44,6 +46,46 @@ class AuthViewModel : ViewModel() {
 
     fun onRoleChange(role: String) {
         _uiState.value = _uiState.value.copy(selectedRole = role)
+    }
+
+    fun onRememberMeChange(checked: Boolean) {
+        _uiState.value = _uiState.value.copy(rememberMe = checked)
+    }
+
+    fun socialLogin(provider: String, email: String, fullName: String) {
+        val cleanEmail = email.trim()
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Validation Error: Please enter a valid $provider email.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, infoMessage = null)
+            val result = AuthRepository.socialLogin(provider, cleanEmail, fullName)
+            result.onSuccess {
+                _uiState.value = _uiState.value.copy(isLoading = false, isSuccess = true)
+            }.onFailure { err ->
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = err.message ?: "$provider sign-in failed."
+                )
+            }
+        }
+    }
+
+    fun sendForgotPassword(identifier: String) {
+        if (identifier.isBlank()) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Validation Error: Enter your email to reset password.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, infoMessage = null)
+            val result = AuthRepository.forgotPassword(identifier)
+            result.onSuccess { msg ->
+                _uiState.value = _uiState.value.copy(isLoading = false, infoMessage = msg)
+            }.onFailure { err ->
+                _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = err.message)
+            }
+        }
     }
 
     fun login() {

@@ -13,6 +13,9 @@ interface ApiService {
     @POST("auth/register")
     suspend fun register(@Body request: RegisterRequest): AuthResponse
 
+    @POST("auth/forgot-password")
+    suspend fun forgotPassword(@Body body: Map<String, String>): Map<String, String>
+
     @GET("me")
     suspend fun getMe(): User
 

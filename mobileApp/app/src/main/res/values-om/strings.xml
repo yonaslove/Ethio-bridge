@@ -48,6 +48,11 @@
     <string name="role_seeker">Hojjechiisaa</string>
     <string name="role_provider">Ogeessa Hojii</string>
     <string name="role_both">Lamaanuu</string>
+    <string name="continue_google">Google\'n Itti Fufi</string>
+    <string name="continue_facebook">Facebook\'n Itti Fufi</string>
+    <string name="or_divider">YKN</string>
+    <string name="remember_me">Na Yaadadhu</string>
+    <string name="forgot_password">Jecha Iccitii Dagattee?</string>
 
     <!-- Home & Marketplace -->
     <string name="all_opportunities">Carraa Hunda</string>
