@@ -8,12 +8,29 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 
+data class AppLanguage(
+    val code: String,
+    val nativeName: String,
+    val shortLabel: String
+)
+
 object LocaleManager {
     private const val PREFS_NAME = "ethiobridge_prefs"
     private const val KEY_LANG = "app_lang"
 
+    val supportedLanguages = listOf(
+        AppLanguage("en", "English", "EN"),
+        AppLanguage("am", "አማርኛ", "አማ"),
+        AppLanguage("om", "Afaan Oromoo", "OM"),
+        AppLanguage("ti", "ትግርኛ", "ትግ")
+    )
+
     private val _currentLanguage = MutableStateFlow("en")
     val currentLanguage: StateFlow<String> = _currentLanguage.asStateFlow()
+
+    fun getLanguageInfo(code: String): AppLanguage {
+        return supportedLanguages.find { it.code == code } ?: supportedLanguages.first()
+    }
 
     fun applySavedLocale(context: Context) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -22,12 +39,8 @@ object LocaleManager {
         updateResources(context, lang)
     }
 
-    fun toggleLanguage(activity: Activity) {
-        val nextLang = if (_currentLanguage.value == "am") "en" else "am"
-        setLanguage(activity, nextLang)
-    }
-
     fun setLanguage(activity: Activity, lang: String) {
+        if (_currentLanguage.value == lang) return
         activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_LANG, lang)

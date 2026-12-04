@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">EthioBridge</string>
+    <string name="app_tagline">Gabaa Hojii fi AI Itoophiyaa Tokkoomaa</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Fuula Duraa</string>
+    <string name="nav_browse">Gabaa Hojii</string>
+    <string name="nav_messages">Ergaalee</string>
+    <string name="nav_my_work">Hojii Koo</string>
+    <string name="nav_profile">Eenyummeessa</string>
+
+    <!-- Pillars -->
+    <string name="pillar_employment">Qacarrii Idilee</string>
+    <string name="pillar_employment_desc">Carraa hojii dhaabbii fi kontiraataa teeknooloojii fi dhaabbilee</string>
+    <string name="pillar_freelance">Pirojektoota Freelance</string>
+    <string name="pillar_freelance_desc">Waliigaltee hojii, dizaayinii dijitaalaa fi hojii fageenyaa</string>
+    <string name="pillar_local_trades">Tajaajila Naannoo</string>
+    <string name="pillar_local_trades_desc">Ogeeyyii elektirikaa, ujummoo bishaanii fi suphaa mirkanaa\'an</string>
+
+    <!-- Auth -->
+    <string name="sign_in">Seeni</string>
+    <string name="register">Herrega Bani</string>
+    <string name="sign_out">Bahi</string>
+    <string name="email_or_username">Imeelii ykn Maqaa Fayyadamaa</string>
+    <string name="password">Jecha Iccitii</string>
+    <string name="persona_quick_test">Herregaa Qormaataa (Personas)</string>
+
+    <!-- Matching -->
+    <string name="ai_match_fit">%1$d%% Walsimannaa AI</string>
+    <string name="explainability_title">Sababoota Walsimannaa AI fi Ibsa</string>
+    <string name="apply_now">Amma Iyyadhu</string>
+</resources>

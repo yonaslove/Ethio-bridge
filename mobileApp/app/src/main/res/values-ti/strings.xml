@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">ኢትዮብሪጅ</string>
+    <string name="app_tagline">ዝተዋደደ ዕዳጋ ስራሕን AIን ኢትዮጵያ</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">መበገሲ</string>
+    <string name="nav_browse">ዕዳጋ ስራሕ</string>
+    <string name="nav_messages">መልእኽትታት</string>
+    <string name="nav_my_work">ስራሐይ</string>
+    <string name="nav_profile">መግለጺ</string>
+
+    <!-- Pillars -->
+    <string name="pillar_employment">ስሩዕ ቁጽሪ</string>
+    <string name="pillar_employment_desc">ቀዋሚን ናይ ኮንትራትን ዕድላት ስራሕ ኣብ ኢትዮጵያ</string>
+    <string name="pillar_freelance">ፕሮጀክትታት ፍሪላንስ</string>
+    <string name="pillar_freelance_desc">ናይ ቴክኖሎጂ፣ ዲዛይንን ዲጂታል ስራሕትን</string>
+    <string name="pillar_local_trades">ናይ ከባቢ ኣገልግሎታት</string>
+    <string name="pillar_local_trades_desc">ሰብ ሞያ ኤሌክትሪክ፣ ቧምቧን ዝተረጋገጹ ቴክኒሻናትን</string>
+
+    <!-- Auth -->
+    <string name="sign_in">እቶ</string>
+    <string name="register">ኣካውንት ክፈት</string>
+    <string name="sign_out">ውጻእ</string>
+    <string name="email_or_username">ኢመይል ወይ ስም ተጠቃሚ</string>
+    <string name="password">መሕለፊ ቃል</string>
+    <string name="persona_quick_test">ናይ ፈተነ መለያታት (Personas)</string>
+
+    <!-- Matching -->
+    <string name="ai_match_fit">%1$d%% ምስምማዕ AI</string>
+    <string name="explainability_title">ምኽንያታት ምስምማዕን መብርሂን</string>
+    <string name="apply_now">ሕጂ ኣመልክት</string>
+</resources>
