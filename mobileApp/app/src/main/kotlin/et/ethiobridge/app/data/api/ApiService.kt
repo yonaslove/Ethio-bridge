@@ -1,6 +1,8 @@
 package et.ethiobridge.app.data.api
 
 import et.ethiobridge.app.data.model.*
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.http.*
 
 interface ApiService {
@@ -135,8 +137,18 @@ interface ApiService {
     @GET("me/provider-profile")
     suspend fun getProviderProfile(): ProviderProfile
 
+    @PUT("me/provider-profile")
+    suspend fun updateProviderProfile(@Body profile: ProviderProfile): ProviderProfile
+
     @PUT("me/provider-profile/skills")
     suspend fun updateSkills(@Body request: SkillsUpdateRequest): ProviderProfile
+
+    @Multipart
+    @POST("files/upload")
+    suspend fun uploadFile(
+        @Part file: MultipartBody.Part,
+        @Part("category") category: RequestBody
+    ): FileUploadResponse
 
     // Verification (Fayda & Phone OTP)
     @GET("verification/status")

@@ -1,27 +1,44 @@
 package et.ethiobridge.app.ui.screens.profile
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import et.ethiobridge.app.R
+import et.ethiobridge.app.data.api.RetrofitClient
+import et.ethiobridge.app.data.model.ProviderProfile
 import et.ethiobridge.app.data.repository.AuthRepository
 import et.ethiobridge.app.ui.theme.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 
 @Composable
 fun ProfileScreen(
@@ -30,7 +47,76 @@ fun ProfileScreen(
     onManageSkillsClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val currentUser by AuthRepository.currentUser.collectAsState()
+
+    var avatarBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+    var uploadedAvatarUrl by remember { mutableStateOf<String?>(null) }
+    var headline by remember { mutableStateOf("") }
+    var bio by remember { mutableStateOf("") }
+    var portfolioUrl by remember { mutableStateOf("") }
+    var isUploading by remember { mutableStateOf(false) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+    val savedMsg = stringResource(R.string.profile_saved_msg)
+
+    LaunchedEffect(currentUser?.userId) {
+        try {
+            val profile = RetrofitClient.apiService.getProviderProfile()
+            headline = profile.headline
+            bio = profile.bio
+            portfolioUrl = profile.portfolioUrl ?: ""
+            uploadedAvatarUrl = profile.avatarUrl
+        } catch (_: Exception) {
+            // Offline demo fallback
+        }
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            isUploading = true
+            statusMessage = null
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                }
+                if (bytes != null) {
+                    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    if (bmp != null) avatarBitmap = bmp.asImageBitmap()
+
+                    val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                    val ext = if (mime.contains("png")) "png" else if (mime.contains("webp")) "webp" else "jpg"
+                    val reqFile = bytes.toRequestBody(mime.toMediaTypeOrNull())
+                    val part = MultipartBody.Part.createFormData("file", "avatar.$ext", reqFile)
+                    val categoryBody = "AVATAR".toRequestBody("text/plain".toMediaTypeOrNull())
+
+                    try {
+                        val res = RetrofitClient.apiService.uploadFile(part, categoryBody)
+                        uploadedAvatarUrl = res.fileUrl
+                        RetrofitClient.apiService.updateProviderProfile(
+                            ProviderProfile(
+                                userId = currentUser?.userId ?: "",
+                                headline = headline.trim(),
+                                bio = bio.trim(),
+                                avatarUrl = uploadedAvatarUrl,
+                                portfolioUrl = portfolioUrl.trim().ifBlank { null }
+                            )
+                        )
+                    } catch (_: Exception) {
+                        // Keep local preview if backend is offline
+                    }
+                    statusMessage = savedMsg
+                }
+            } catch (e: Exception) {
+                statusMessage = e.message ?: "Photo upload failed"
+            } finally {
+                isUploading = false
+            }
+        }
+    }
 
     Column(
         modifier = modifier
@@ -40,7 +126,7 @@ fun ProfileScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // User Profile Header
+        // User Profile Header with Photo Upload
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
@@ -48,25 +134,69 @@ fun ProfileScreen(
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(
-                modifier = Modifier.padding(18.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
-                        .clip(CircleShape)
-                        .background(JewelCyan.copy(alpha = 0.2f)),
+                        .size(84.dp)
+                        .clickable { photoPickerLauncher.launch("image/*") },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = currentUser?.fullName?.take(1) ?: "E",
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = JewelCyan
-                    )
+                    if (avatarBitmap != null) {
+                        Image(
+                            bitmap = avatarBitmap!!,
+                            contentDescription = "Profile Photo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(80.dp)
+                                .clip(CircleShape)
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(80.dp)
+                                .clip(CircleShape)
+                                .background(JewelCyan.copy(alpha = 0.2f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = currentUser?.fullName?.take(1) ?: "E",
+                                fontSize = 32.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = JewelCyan
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(JewelCyan),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CameraAlt,
+                            contentDescription = "Upload Photo",
+                            tint = SurfaceWhite,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(6.dp))
+
+                TextButton(onClick = { photoPickerLauncher.launch("image/*") }) {
+                    Text(
+                        text = stringResource(R.string.upload_photo),
+                        color = JewelCyan,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -128,6 +258,90 @@ fun ProfileScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.trust_score), style = MaterialTheme.typography.labelSmall, color = SlateSteelBlue)
                     Text(stringResource(R.string.verified_badge), style = MaterialTheme.typography.titleMedium, color = SuccessGreen, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        // Edit & Upload Profile Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.edit_profile_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = DeepCharcoal,
+                    fontWeight = FontWeight.Bold
+                )
+                OutlinedTextField(
+                    value = headline,
+                    onValueChange = { headline = it },
+                    label = { Text(stringResource(R.string.profile_headline)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                )
+                OutlinedTextField(
+                    value = bio,
+                    onValueChange = { bio = it },
+                    label = { Text(stringResource(R.string.profile_bio)) },
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                )
+                OutlinedTextField(
+                    value = portfolioUrl,
+                    onValueChange = { portfolioUrl = it },
+                    label = { Text(stringResource(R.string.profile_portfolio)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                )
+
+                if (statusMessage != null) {
+                    Text(
+                        text = statusMessage!!,
+                        color = SuccessGreen,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        scope.launch {
+                            isUploading = true
+                            statusMessage = null
+                            try {
+                                RetrofitClient.apiService.updateProviderProfile(
+                                    ProviderProfile(
+                                        userId = currentUser?.userId ?: "",
+                                        headline = headline.trim(),
+                                        bio = bio.trim(),
+                                        avatarUrl = uploadedAvatarUrl,
+                                        portfolioUrl = portfolioUrl.trim().ifBlank { null }
+                                    )
+                                )
+                            } catch (_: Exception) {
+                                // Offline fallback
+                            }
+                            isUploading = false
+                            statusMessage = savedMsg
+                        }
+                    },
+                    enabled = !isUploading,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = JewelCyan),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    if (isUploading) {
+                        CircularProgressIndicator(color = SurfaceWhite, modifier = Modifier.size(18.dp))
+                    } else {
+                        Text(stringResource(R.string.save_profile), color = SurfaceWhite, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }

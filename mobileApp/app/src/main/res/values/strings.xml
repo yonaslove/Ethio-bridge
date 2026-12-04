@@ -76,6 +76,13 @@
     <string name="fayda_verification_btn">National ID (Fayda) Verification</string>
     <string name="manage_skills_btn">Manage Skills &amp; Matching Bio</string>
     <string name="my_applications_btn">My Submitted Applications</string>
+    <string name="upload_photo">Upload Profile Photo</string>
+    <string name="edit_profile_title">Edit &amp; Upload Profile</string>
+    <string name="profile_headline">Professional Headline</string>
+    <string name="profile_bio">Bio / Experience Summary</string>
+    <string name="profile_portfolio">Portfolio / Website URL</string>
+    <string name="save_profile">Save &amp; Upload Profile</string>
+    <string name="profile_saved_msg">Profile uploaded successfully!</string>
 
     <!-- Admin Console -->
     <string name="platform_administration">Platform Administration</string>

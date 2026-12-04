@@ -76,6 +76,13 @@
     <string name="fayda_verification_btn">የብሄራዊ መታወቂያ (ፋይዳ) ማረጋገጫ</string>
     <string name="manage_skills_btn">ክህሎቶችን እና መግለጫን ያስተዳድሩ</string>
     <string name="my_applications_btn">ያስገባኋቸው ማመልከቻዎች</string>
+    <string name="upload_photo">የመገለጫ ፎቶ ይጫኑ</string>
+    <string name="edit_profile_title">መገለጫን ያስተካክሉ እና ይጫኑ</string>
+    <string name="profile_headline">የሙያ አርዕስት</string>
+    <string name="profile_bio">አጭር መግለጫ እና ልምድ</string>
+    <string name="profile_portfolio">የፖርትፎሊዮ / ድረ-ገጽ አድራሻ</string>
+    <string name="save_profile">መገለጫን አስቀምጥ እና ጫን</string>
+    <string name="profile_saved_msg">መገለጫው በተሳካ ሁኔታ ተጭኗል!</string>
 
     <!-- Admin Console -->
     <string name="platform_administration">የመድረክ አስተዳደር</string>

@@ -76,6 +76,13 @@
     <string name="fayda_verification_btn">መረጋገጺ ሃገራዊ መንነት (ፋይዳ)</string>
     <string name="manage_skills_btn">ክእለትን መግለጽን ኣመሓድር</string>
     <string name="my_applications_btn">ዘቕረብክዎም ምምልካታት</string>
+    <string name="upload_photo">ስእሊ መግለጺ ጽዓን</string>
+    <string name="edit_profile_title">መግለጺ ኣስተኻኽልን ጽዓንን</string>
+    <string name="profile_headline">ኣርእስቲ ሞያ</string>
+    <string name="profile_bio">ሓጺር መግለጽን ልምድን</string>
+    <string name="profile_portfolio">ኣድራሻ ፖርትፎሊዮ / መርበብ ሓበሬታ</string>
+    <string name="save_profile">መግለጺ ዓቅብን ጽዓንን</string>
+    <string name="profile_saved_msg">መግለጺ ብዓወት ተጻዒኑ!</string>
 
     <!-- Admin Console -->
     <string name="platform_administration">ምምሕዳር መድረኽ</string>

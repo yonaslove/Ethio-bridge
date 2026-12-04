@@ -163,10 +163,21 @@ data class MonetizationStats(
 )
 
 data class ProviderProfile(
-    @SerializedName("userId") val userId: String,
+    @SerializedName("userId") val userId: String = "",
     @SerializedName("headline") val headline: String = "",
     @SerializedName("bio") val bio: String = "",
+    @SerializedName("avatarUrl") val avatarUrl: String? = null,
+    @SerializedName("portfolioUrl") val portfolioUrl: String? = null,
+    @SerializedName("education") val education: String? = null,
+    @SerializedName("languages") val languages: String? = null,
     @SerializedName("skills") val skills: List<ProfileSkill> = emptyList()
+)
+
+data class FileUploadResponse(
+    @SerializedName("success") val success: Boolean = false,
+    @SerializedName("filename") val filename: String = "",
+    @SerializedName("fileUrl") val fileUrl: String = "",
+    @SerializedName("signedUrl") val signedUrl: String = ""
 )
 
 data class ProfileSkill(

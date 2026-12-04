@@ -76,6 +76,13 @@
     <string name="fayda_verification_btn">Mirkaneessa Waraqaa Eenyummaa (Fayda)</string>
     <string name="manage_skills_btn">Ogummaa fi Seenaa Kee Bulchi</string>
     <string name="my_applications_btn">Iyyannoowwan Koo</string>
+    <string name="upload_photo">Suuraa Eenyummeessaa Olkaa\'i</string>
+    <string name="edit_profile_title">Eenyummeessa Gulaali fi Olkaa\'i</string>
+    <string name="profile_headline">Mata-duree Ogummaa</string>
+    <string name="profile_bio">Ibsa Gabaabaa fi Muuxannoo</string>
+    <string name="profile_portfolio">Teessoo Poortifooliyoo / Marsariitii</string>
+    <string name="save_profile">Eenyummeessa Olkaa\'i</string>
+    <string name="profile_saved_msg">Eenyummeessi milkaa\'inaan olkaa\'ameera!</string>
 
     <!-- Admin Console -->
     <string name="platform_administration">Bulchiinsa Waltajjii</string>
