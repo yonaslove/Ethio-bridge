@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -223,29 +224,31 @@ class MainActivity : ComponentActivity() {
                                         title = {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
-                                                EthioBridgeLogo(size = 28.dp)
+                                                EthioBridgeLogo(size = 26.dp)
                                                 Text(
                                                     text = stringResource(R.string.app_name),
-                                                    fontSize = 17.sp,
+                                                    fontSize = 15.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = DeepCharcoal
+                                                    color = DeepCharcoal,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                             }
                                         },
                                         actions = {
-                                            LanguageToggleButton(modifier = Modifier.padding(end = 6.dp))
+                                            LanguageToggleButton(modifier = Modifier.padding(end = 4.dp))
                                             if (isAdmin) {
                                                 Surface(
                                                     color = JewelCyan.copy(alpha = 0.14f),
                                                     shape = RoundedCornerShape(16.dp),
                                                     modifier = Modifier
-                                                        .padding(end = 10.dp)
+                                                        .padding(end = 6.dp)
                                                         .clickable { navigateFromDrawer(Screen.Admin.route) }
                                                 ) {
                                                     Row(
-                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
                                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                                     ) {
@@ -253,13 +256,14 @@ class MainActivity : ComponentActivity() {
                                                             imageVector = Icons.Default.Shield,
                                                             contentDescription = null,
                                                             tint = JewelCyan,
-                                                            modifier = Modifier.size(14.dp)
+                                                            modifier = Modifier.size(13.dp)
                                                         )
                                                         Text(
                                                             text = stringResource(R.string.admin_console),
                                                             color = JewelCyan,
-                                                            fontSize = 11.sp,
-                                                            fontWeight = FontWeight.Bold
+                                                            fontSize = 10.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            maxLines = 1
                                                         )
                                                     }
                                                 }
