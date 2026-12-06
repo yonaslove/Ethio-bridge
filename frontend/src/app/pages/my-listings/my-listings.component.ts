@@ -80,6 +80,9 @@ import { Listing } from '../../models/models';
                   <a [routerLink]="['/listings', l.id, 'applications']" class="btn btn-secondary btn-sm">
                     Applications
                   </a>
+                  <a [routerLink]="['/listings', l.id, 'edit']" class="btn btn-outline btn-sm" title="Edit Listing Details">
+                    ✏️ Edit
+                  </a>
                   <span *ngIf="isListingFeatured(l)" class="badge-promoted-tag" title="Active until {{ l.featuredUntil | date:'mediumDate' }}">
                     ⭐ Promoted (14 Days)
                   </span>

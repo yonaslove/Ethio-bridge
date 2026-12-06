@@ -24,6 +24,12 @@ public class ContractService {
     private final AppUserRepository userRepository;
     private final MonetizationService monetizationService;
     private final EscrowLedgerService escrowLedgerService;
+    private ProviderPayoutSettingsRepository payoutSettingsRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPayoutSettingsRepository(ProviderPayoutSettingsRepository payoutSettingsRepository) {
+        this.payoutSettingsRepository = payoutSettingsRepository;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public ContractService(ContractRepository contractRepository,
@@ -273,9 +279,17 @@ public class ContractService {
 
         milestone = milestoneRepository.save(milestone);
 
-        // Fetch provider user for payout destination
+        // Fetch provider user & saved payout settings for payout destination
         AppUser provider = userRepository.findById(contract.getProviderUserId()).orElse(null);
+        String payoutMethod = "TELEBIRR";
         String payoutAccount = (provider != null && provider.getPhoneNumber() != null) ? provider.getPhoneNumber() : "TELEBIRR_REGISTERED_PHONE";
+        if (payoutSettingsRepository != null) {
+            ProviderPayoutSettings settings = payoutSettingsRepository.findById(contract.getProviderUserId()).orElse(null);
+            if (settings != null && settings.getPayoutAccount() != null && !settings.getPayoutAccount().isBlank()) {
+                payoutMethod = settings.getPayoutMethod();
+                payoutAccount = settings.getPayoutAccount();
+            }
+        }
 
         String payoutRef = "PAYOUT-ESC-" + System.currentTimeMillis();
         if (escrowLedgerService != null) {
@@ -287,7 +301,7 @@ public class ContractService {
                     milestone.getAmount(),
                     feeAmount,
                     netPayout,
-                    "TELEBIRR",
+                    payoutMethod,
                     payoutAccount
             );
             if (payout != null && payout.getPayoutReference() != null) {

@@ -5,6 +5,8 @@ import { AuthService } from '../../services/auth.service';
 import { ApiService } from '../../services/api.service';
 import { I18nService, Language } from '../../services/i18n.service';
 import { SidebarService } from '../../services/sidebar.service';
+import { RealtimeService, RealtimeCallSignalEvent } from '../../services/realtime.service';
+import { ToastService } from '../../services/toast.service';
 import { User, NotificationItem } from '../../models/models';
 import { Subscription, interval } from 'rxjs';
 
@@ -257,6 +259,22 @@ import { Subscription, interval } from 'rxjs';
                   </a>
 
                   <a
+                    routerLink="/wallet"
+                    (click)="showProfileDropdown = false"
+                    class="profile-menu-item">
+                    <span class="p-icon">💰</span>
+                    <span>{{ i18n.translate('Wallet & Payouts', 'ዋሌት እና ክፍያዎች', 'ዋሌትን ክፍሊታትን', 'Kiisha & Kaffaltii') }}</span>
+                  </a>
+
+                  <a
+                    routerLink="/saved"
+                    (click)="showProfileDropdown = false"
+                    class="profile-menu-item">
+                    <span class="p-icon">🔖</span>
+                    <span>{{ i18n.translate('Saved & Job Alerts', 'የተቀመጡ እና ማሳወቂያዎች', 'ዝተዓቀቡን መፍለጢታትን', 'Ol-kaa\'aman & Beeksisa') }}</span>
+                  </a>
+
+                  <a
                     routerLink="/messages"
                     (click)="showProfileDropdown = false"
                     class="profile-menu-item">
@@ -289,6 +307,22 @@ import { Subscription, interval } from 'rxjs';
         </div>
       </div>
     </header>
+
+    <!-- Live Incoming Video Call Banner (WebSocket Push) -->
+    <div *ngIf="incomingCall" class="incoming-call-banner">
+      <div class="call-banner-left">
+        <span class="call-pulse-dot"></span>
+        <span>📞 <strong>{{ incomingCall.callerName }}</strong> {{ i18n.translate('is calling you for a video interview', 'ለቪዲዮ ቃለ-መጠይቅ እየደወለልዎት ነው', 'ንቪድዮ ቃለ-መሕተት ይድውለልኩም ኣሎ', 'af-gaaffii viidiyootiif isinitti bilbilaa jira') }}</span>
+      </div>
+      <div class="call-banner-actions">
+        <button type="button" class="btn-call-accept" (click)="acceptIncomingCall()">
+          🎥 {{ i18n.translate('Join Call', 'ጥሪውን ተቀላቀል', 'ጻውዒት ተጸንበር', 'Bilbila Seeni') }}
+        </button>
+        <button type="button" class="btn-call-decline" (click)="declineIncomingCall()">
+          ✕ {{ i18n.translate('Dismiss', 'ዝጋ', 'ዕጾ', 'Dhiisi') }}
+        </button>
+      </div>
+    </div>
   `,
   styles: [`
     /* Static fixed navbar that NEVER hides when scrolling */
@@ -796,6 +830,59 @@ import { Subscription, interval } from 'rxjs';
         display: none;
       }
     }
+
+    .incoming-call-banner {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1200;
+      background: linear-gradient(135deg, #0E7F8F 0%, #095965 100%);
+      color: #FFFFFF;
+      padding: 0.75rem 1.25rem;
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      max-width: 92vw;
+    }
+    .call-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.9rem;
+    }
+    .call-pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.3);
+    }
+    .call-banner-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .btn-call-accept {
+      background: #10B981;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      padding: 0.4rem 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-call-decline {
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 8px;
+      padding: 0.4rem 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
   `]
 })
 export class NavbarComponent implements OnInit, OnDestroy {
@@ -805,15 +892,20 @@ export class NavbarComponent implements OnInit, OnDestroy {
   notifications: NotificationItem[] = [];
   showNotifications = false;
   showProfileDropdown = false;
+  incomingCall: RealtimeCallSignalEvent | null = null;
 
   private pollSub?: Subscription;
+  private notifSub?: Subscription;
+  private callSub?: Subscription;
 
   constructor(
     public sidebarService: SidebarService,
     public authService: AuthService,
     private apiService: ApiService,
     public i18n: I18nService,
-    private router: Router
+    private router: Router,
+    private realtimeService: RealtimeService,
+    private toastService: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -826,10 +918,32 @@ export class NavbarComponent implements OnInit, OnDestroy {
         this.unreadNotificationsCount = 0;
         this.unreadMessagesCount = 0;
         this.showProfileDropdown = false;
+        this.incomingCall = null;
       }
     });
 
-    // Poll unread counts every 30 seconds instead of hammering the backend every 5 seconds
+    this.notifSub = this.realtimeService.notification$.subscribe(notif => {
+      this.notifications = [notif as NotificationItem, ...this.notifications.filter(n => n.id !== notif.id)];
+      if (notif.type === 'MESSAGE') {
+        this.unreadMessagesCount++;
+      } else {
+        this.unreadNotificationsCount++;
+      }
+      this.toastService.info(notif.message, notif.title);
+    });
+
+    this.callSub = this.realtimeService.callSignal$.subscribe(sig => {
+      if (sig.signalType === 'CALL_RINGING') {
+        this.incomingCall = sig;
+        this.realtimeService.playIncomingCallTone();
+      } else if (sig.signalType === 'CALL_ENDED' || sig.signalType === 'CALL_DECLINED') {
+        if (this.incomingCall?.threadId === sig.threadId) {
+          this.incomingCall = null;
+        }
+      }
+    });
+
+    // Fallback refresh every 30s in addition to WebSocket push
     this.pollSub = interval(30000).subscribe(() => {
       if (this.currentUser && this.authService.token) {
         this.fetchAlerts();
@@ -837,10 +951,34 @@ export class NavbarComponent implements OnInit, OnDestroy {
     });
   }
 
+  acceptIncomingCall(): void {
+    if (!this.incomingCall) return;
+    const call = this.incomingCall;
+    this.incomingCall = null;
+    if (call.threadId) {
+      this.apiService.sendCallSignal(call.threadId, 'CALL_ACCEPTED', call.roomUrl).subscribe({ next: () => {}, error: () => {} });
+    }
+    if (call.roomUrl) {
+      window.open(call.roomUrl, '_blank', 'noopener,noreferrer,width=1280,height=800');
+    }
+    this.router.navigate(['/messages'], { queryParams: { threadId: call.threadId } });
+  }
+
+  declineIncomingCall(): void {
+    if (!this.incomingCall) return;
+    const call = this.incomingCall;
+    this.incomingCall = null;
+    if (call.threadId) {
+      this.apiService.sendCallSignal(call.threadId, 'CALL_DECLINED', call.roomUrl).subscribe({ next: () => {}, error: () => {} });
+    }
+  }
+
   ngOnDestroy(): void {
     if (this.pollSub) {
       this.pollSub.unsubscribe();
     }
+    this.notifSub?.unsubscribe();
+    this.callSub?.unsubscribe();
   }
 
   toggleSidebar(): void {

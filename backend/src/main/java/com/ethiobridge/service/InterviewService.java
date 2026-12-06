@@ -1,11 +1,13 @@
 package com.ethiobridge.service;
 
+import com.ethiobridge.config.RealtimeWebSocketHandler;
 import com.ethiobridge.entity.AppUser;
 import com.ethiobridge.entity.Interview;
 import com.ethiobridge.entity.Listing;
 import com.ethiobridge.repository.AppUserRepository;
 import com.ethiobridge.repository.InterviewRepository;
 import com.ethiobridge.repository.ListingRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,7 @@ public class InterviewService {
     private final ListingRepository listingRepository;
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
+    private RealtimeWebSocketHandler realtimeWebSocketHandler;
 
     public InterviewService(InterviewRepository interviewRepository,
                             AppUserRepository userRepository,
@@ -34,6 +37,11 @@ public class InterviewService {
         this.listingRepository = listingRepository;
         this.notificationService = notificationService;
         this.auditLogService = auditLogService;
+    }
+
+    @Autowired(required = false)
+    public void setRealtimeWebSocketHandler(RealtimeWebSocketHandler realtimeWebSocketHandler) {
+        this.realtimeWebSocketHandler = realtimeWebSocketHandler;
     }
 
     public Map<String, Object> scheduleInterview(UUID employerUserId, Map<String, Object> request) {

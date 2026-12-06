@@ -11,5 +11,6 @@ import java.util.UUID;
 @Repository
 public interface PaymentTransactionRepository extends JpaRepository<PaymentTransaction, UUID> {
     List<PaymentTransaction> findByContractIdOrderByCreatedAtDesc(UUID contractId);
+    List<PaymentTransaction> findByUserIdOrderByCreatedAtDesc(UUID userId);
     Optional<PaymentTransaction> findByTransactionRef(String transactionRef);
 }

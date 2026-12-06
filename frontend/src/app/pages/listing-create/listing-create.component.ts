@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
 import { ServiceCategory, Location, Skill, ListingType, Seniority, RequirementType } from '../../models/models';
@@ -12,8 +12,8 @@ import { ServiceCategory, Location, Skill, ListingType, Seniority, RequirementTy
   template: `
     <div class="container create-page">
       <div class="create-header">
-        <h1>Post a New Listing</h1>
-        <p>Connect with vetted Ethiopian professionals, freelancers, and trade specialists</p>
+        <h1>{{ editingListingId ? 'Edit Listing' : 'Post a New Listing' }}</h1>
+        <p>{{ editingListingId ? 'Update requirements, budget, location, or required skills' : 'Connect with vetted Ethiopian professionals, freelancers, and trade specialists' }}</p>
       </div>
 
       <div class="card create-card">
@@ -260,11 +260,17 @@ import { ServiceCategory, Location, Skill, ListingType, Seniority, RequirementTy
         </div>
 
         <div class="create-actions">
-          <button (click)="submitListing(false)" [disabled]="submitting" class="btn btn-secondary">
+          <a *ngIf="editingListingId" routerLink="/listings/my" class="btn btn-secondary">
+            Cancel
+          </a>
+          <button *ngIf="!editingListingId" (click)="submitListing(false)" [disabled]="submitting" class="btn btn-secondary">
             Save as Draft
           </button>
-          <button (click)="submitListing(true)" [disabled]="submitting" class="btn btn-primary">
-            {{ submitting ? 'Publishing...' : 'Publish Listing Now' }}
+          <button *ngIf="editingListingId && existingStatus === 'DRAFT'" (click)="submitListing(false)" [disabled]="submitting" class="btn btn-secondary">
+            {{ submitting ? 'Saving...' : 'Save Draft Changes' }}
+          </button>
+          <button (click)="submitListing(!editingListingId || existingStatus === 'DRAFT')" [disabled]="submitting || loadingExisting" class="btn btn-primary">
+            {{ submitting ? 'Saving...' : (editingListingId ? (existingStatus === 'DRAFT' ? 'Save & Publish' : 'Save Changes') : 'Publish Listing Now') }}
           </button>
         </div>
       </div>
@@ -457,18 +463,60 @@ export class ListingCreateComponent implements OnInit {
     }
   }
 
+  editingListingId: string | null = null;
+  existingStatus: string = 'DRAFT';
+  loadingExisting = false;
   submitting = false;
   errorMessage = '';
 
   constructor(
     private apiService: ApiService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
     this.apiService.getCategories().subscribe(res => this.categories = res || []);
     this.apiService.getLocations().subscribe(res => this.locations = res || []);
     this.apiService.getSkills().subscribe(res => this.availableSkills = res || []);
+
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.editingListingId = id;
+      this.loadingExisting = true;
+      this.apiService.getListing(id).subscribe({
+        next: (listing: any) => {
+          this.listingType = listing.listingType || 'JOB';
+          this.title = listing.title || '';
+          this.description = listing.description || '';
+          this.serviceCategoryId = listing.serviceCategoryId ?? listing.serviceCategory?.id ?? null;
+          this.locationId = listing.locationId ?? listing.location?.id ?? null;
+          this.isRemote = !!(listing.isRemote ?? listing.remote);
+          const stdAvail = ['FULL_TIME', 'PART_TIME', 'ONE_OFF', 'FLEXIBLE'];
+          if (listing.availabilityRequired && !stdAvail.includes(listing.availabilityRequired)) {
+            this.availabilityRequired = '__OTHER__';
+            this.customAvailability = listing.availabilityRequired;
+          } else {
+            this.availabilityRequired = listing.availabilityRequired || 'FULL_TIME';
+          }
+          this.seniority = listing.seniority || 'MID';
+          this.budgetMin = listing.budgetMin ?? undefined;
+          this.budgetMax = listing.budgetMax ?? undefined;
+          this.existingStatus = listing.status || 'OPEN';
+          this.selectedSkills = (listing.skills || []).map((ls: any) => ({
+            skillId: ls.skill?.id ?? ls.skillId,
+            skillName: ls.skill?.name ?? ls.skillName ?? 'Skill',
+            requirement: ls.requirement || 'REQUIRED',
+            weight: ls.weight ?? 1.0
+          }));
+          this.loadingExisting = false;
+        },
+        error: () => {
+          this.loadingExisting = false;
+          this.errorMessage = 'Failed to load listing details for editing.';
+        }
+      });
+    }
   }
 
   canAddSkill(): boolean {
@@ -567,27 +615,31 @@ export class ListingCreateComponent implements OnInit {
       }))
     };
 
-    this.apiService.createListing(payload).subscribe({
-      next: (created) => {
-        if (publish) {
-          this.apiService.publishListing(created.id).subscribe({
+    const request$ = this.editingListingId
+      ? this.apiService.updateListing(this.editingListingId, payload)
+      : this.apiService.createListing(payload);
+
+    request$.subscribe({
+      next: (saved) => {
+        if (publish && (!this.editingListingId || this.existingStatus === 'DRAFT')) {
+          this.apiService.publishListing(saved.id).subscribe({
             next: () => {
               this.submitting = false;
-              this.router.navigate(['/listings', created.id]);
+              this.router.navigate(['/listings', saved.id]);
             },
             error: () => {
               this.submitting = false;
-              this.router.navigate(['/listings', created.id]);
+              this.router.navigate(['/listings', saved.id]);
             }
           });
         } else {
           this.submitting = false;
-          this.router.navigate(['/listings', created.id]);
+          this.router.navigate(['/listings', saved.id]);
         }
       },
       error: (err) => {
         this.submitting = false;
-        this.errorMessage = err.error?.message || 'Failed to create listing. Please check required fields.';
+        this.errorMessage = err.error?.message || `Failed to ${this.editingListingId ? 'update' : 'create'} listing. Please check required fields.`;
       }
     });
   }

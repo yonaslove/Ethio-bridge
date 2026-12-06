@@ -89,4 +89,15 @@ public class MessagingController {
         long count = messagingService.getUnreadCount(user.getId());
         return ResponseEntity.ok(Map.of("unreadCount", count));
     }
+
+    @PostMapping("/threads/{id}/call-signal")
+    public ResponseEntity<Map<String, Object>> sendCallSignal(
+            @PathVariable UUID id,
+            @RequestBody Map<String, String> body,
+            Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        String signalType = body.getOrDefault("signalType", "CALL_RINGING");
+        String roomUrl = body.get("roomUrl");
+        return ResponseEntity.ok(messagingService.sendCallSignal(id, user.getId(), signalType, roomUrl));
+    }
 }

@@ -8,6 +8,7 @@ import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n.service';
 import { ToastService } from '../../services/toast.service';
+import { RealtimeService } from '../../services/realtime.service';
 
 @Component({
   selector: 'app-messages',
@@ -917,6 +918,8 @@ export class MessagesComponent implements OnInit, OnDestroy {
   pollInterval: any;
   targetThreadId: string | null = null;
   private routeSub?: Subscription;
+  private realtimeChatSub?: Subscription;
+  private realtimeCallSub?: Subscription;
 
   // New Chat Modal state
   showNewChatModal = false;
@@ -942,7 +945,8 @@ export class MessagesComponent implements OnInit, OnDestroy {
     public i18n: I18nService,
     private route: ActivatedRoute,
     private router: Router,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private realtimeService: RealtimeService
   ) {}
 
   ngOnInit(): void {
@@ -961,18 +965,44 @@ export class MessagesComponent implements OnInit, OnDestroy {
 
     this.loadThreads();
 
-    // Fast 3-second background polling for real-time messaging
+    // Real-time WebSocket message & call signal subscriptions
+    this.realtimeChatSub = this.realtimeService.chatMessage$.subscribe(msg => {
+      if (this.selectedThread && msg.threadId === this.selectedThread.id) {
+        const alreadyExists = this.messages.some(m => m.id === msg.id);
+        if (!alreadyExists) {
+          this.messages.push(msg);
+          this.scrollToBottom();
+        }
+        this.selectedThread.lastMessageContent = msg.content;
+        this.selectedThread.lastMessageAt = msg.createdAt;
+        this.selectedThread.unreadCount = 0;
+      } else {
+        this.refreshThreadsQuietly();
+      }
+    });
+
+    this.realtimeCallSub = this.realtimeService.callSignal$.subscribe(sig => {
+      if (sig.signalType === 'CALL_ACCEPTED' && this.selectedThread?.id === sig.threadId) {
+        this.toastService.success(`${sig.callerName} joined the video interview!`, 'Call Connected');
+      } else if (sig.signalType === 'CALL_DECLINED' && this.selectedThread?.id === sig.threadId) {
+        this.toastService.warning(`${sig.callerName} declined the video call right now.`, 'Call Declined');
+      }
+    });
+
+    // Light 30-second fallback sync alongside instant WebSockets
     this.pollInterval = setInterval(() => {
       this.refreshThreadsQuietly();
       if (this.selectedThread) {
         this.loadMessages(this.selectedThread.id, false);
       }
-    }, 3000);
+    }, 30000);
   }
 
   ngOnDestroy(): void {
     if (this.pollInterval) clearInterval(this.pollInterval);
     if (this.routeSub) this.routeSub.unsubscribe();
+    this.realtimeChatSub?.unsubscribe();
+    this.realtimeCallSub?.unsubscribe();
   }
 
   loadThreads(): void {
@@ -1041,7 +1071,9 @@ export class MessagesComponent implements OnInit, OnDestroy {
     const content = this.newMessageText.trim();
     this.apiService.sendMessage(this.selectedThread.id, content).subscribe({
       next: (sent) => {
-        this.messages.push(sent);
+        if (!this.messages.some(existing => existing.id === sent.id)) {
+          this.messages.push(sent);
+        }
         this.newMessageText = '';
         this.sending = false;
         if (this.selectedThread) {
@@ -1259,11 +1291,16 @@ export class MessagesComponent implements OnInit, OnDestroy {
     // Immediately launch full HD video window on direct user click
     window.open(this.videoRoomUrl, '_blank', 'noopener,noreferrer,width=1280,height=800');
 
+    // Ring recipient live via WebSocket call signal
+    this.apiService.sendCallSignal(this.selectedThread.id, 'CALL_RINGING', this.videoRoomUrl).subscribe({ next: () => {}, error: () => {} });
+
     // Send invitation message into thread to notify the provider / other party in real-time
     const inviteMessage = `🎥 [Video Interview Room] I have started our live video interview room. Please click below to join: ${this.videoRoomUrl}`;
     this.apiService.sendMessage(this.selectedThread.id, inviteMessage).subscribe({
       next: (m) => {
-        this.messages.push(m);
+        if (!this.messages.some(existing => existing.id === m.id)) {
+          this.messages.push(m);
+        }
         this.scrollToBottom();
         this.toastService.success(`Interview invitation sent to ${this.selectedThread.otherUserName}`, 'Video Room Started');
       },

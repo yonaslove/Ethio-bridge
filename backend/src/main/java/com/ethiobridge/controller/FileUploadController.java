@@ -105,6 +105,11 @@ public class FileUploadController {
             contentType = detectContentTypeFromExtension(extension);
         }
 
+        String lowerMime = contentType.toLowerCase();
+        if ("text/html".equals(lowerMime) || "application/javascript".equals(lowerMime) || "text/javascript".equals(lowerMime)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid file format: HTML/script uploads are not permitted.");
+        }
+
         if (isKyc) {
             // Strict KYC verification checks
             if (!ALLOWED_KYC_MIME_TYPES.contains(contentType.toLowerCase())) {

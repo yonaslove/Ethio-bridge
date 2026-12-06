@@ -636,4 +636,47 @@ export class ApiService {
       responseType: 'blob'
     });
   }
+
+  // Real-Time Signaling & Mobile Device Push Registration
+  sendCallSignal(threadId: string, signalType: string, roomUrl?: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/messages/threads/${threadId}/call-signal`, { signalType, roomUrl }, { headers: this.getHeaders() });
+  }
+
+  registerDeviceToken(token: string, platform: string = 'WEB', deviceName?: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/notifications/register-device`, { token, platform, deviceName }, { headers: this.getHeaders() });
+  }
+
+  // Saved Searches & Job Alerts (alias to getMySavedSearches)
+  getSavedSearches(): Observable<any[]> {
+    return this.getMySavedSearches();
+  }
+
+  // Provider Payout Settings, Wallet & Receipts
+  getMyProviderPayouts(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/payments/escrow/payouts/me`, { headers: this.getHeaders() });
+  }
+
+  getPayoutSettings(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/payments/payout-settings`, { headers: this.getHeaders() });
+  }
+
+  updatePayoutSettings(payload: { payoutMethod: string; payoutAccount: string; payoutAccountName: string; bankName?: string }): Observable<any> {
+    return this.http.put<any>(`${this.baseUrl}/payments/payout-settings`, payload, { headers: this.getHeaders() });
+  }
+
+  getMyPaymentHistory(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/payments/me`, { headers: this.getHeaders() });
+  }
+
+  downloadPaymentReceiptPdf(txRef: string): Observable<Blob> {
+    const headers = this.authService.getAuthHeaders();
+    let httpHeaders = new HttpHeaders();
+    for (const [k, v] of Object.entries(headers)) {
+      httpHeaders = httpHeaders.set(k, v);
+    }
+    return this.http.get(`${this.baseUrl}/payments/receipt/${encodeURIComponent(txRef)}/pdf`, {
+      headers: httpHeaders,
+      responseType: 'blob'
+    });
+  }
 }

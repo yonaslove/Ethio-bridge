@@ -54,6 +54,14 @@ app:
   payment:
     simulation:
       enabled: ${APP_PAYMENT_SIMULATION_ENABLED:true} # Default true during active development/testing; disabled in prod profile
+  rate-limit:
+    enabled: ${APP_RATE_LIMIT_ENABLED:true}
+  fcm:
+    server-key: ${APP_FCM_SERVER_KEY:}
+  sms:
+    enabled: ${APP_SMS_ENABLED:true}
+    gateway-url: ${APP_SMS_GATEWAY_URL:}
+    api-key: ${APP_SMS_API_KEY:}
 
 eureka:
   client:

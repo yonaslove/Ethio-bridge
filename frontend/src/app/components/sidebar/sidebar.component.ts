@@ -93,6 +93,14 @@ import { Subscription, interval } from 'rxjs';
                 <span class="item-label">{{ i18n.translate('Escrow & Contracts', 'የውል እና ክፍያ ዋስትና') }}</span>
               </a>
 
+              <a
+                routerLink="/wallet"
+                routerLinkActive="active"
+                (click)="onLinkClick()"
+                class="sidebar-item">
+                <span class="item-label">💰 {{ i18n.translate('Wallet & Receipts', 'ዋሌት እና ደረሰኞች', 'ዋሌትን ደረሰኛትን', 'Kiisha & Nagahee') }}</span>
+              </a>
+
               <!-- Candidate Messaging -->
               <a
                 routerLink="/messages"
@@ -153,6 +161,14 @@ import { Subscription, interval } from 'rxjs';
                 (click)="onLinkClick()"
                 class="sidebar-item">
                 <span class="item-label">{{ i18n.translate('My Work & Escrows', 'የስራ ውሎች እና ክፍያ') }}</span>
+              </a>
+
+              <a
+                routerLink="/wallet"
+                routerLinkActive="active"
+                (click)="onLinkClick()"
+                class="sidebar-item">
+                <span class="item-label">💰 {{ i18n.translate('Wallet & Payouts', 'ዋሌት እና ክፍያዎች', 'ዋሌትን ክፍሊታትን', 'Kiisha & Kaffaltii') }}</span>
               </a>
 
               <!-- Client Messages -->
@@ -249,6 +265,15 @@ import { Subscription, interval } from 'rxjs';
                 (click)="onLinkClick()"
                 class="sidebar-item map-sidebar-link">
                 <span class="item-label">🗺️ {{ i18n.translate('Live Ethiopian Map', 'የቀጥታ የኢትዮጵያ ካርታ') }}</span>
+              </a>
+
+              <a
+                *ngIf="currentUser"
+                routerLink="/saved"
+                routerLinkActive="active"
+                (click)="onLinkClick()"
+                class="sidebar-item">
+                <span class="item-label">🔖 {{ i18n.translate('Saved & Job Alerts', 'የተቀመጡ እና ማሳወቂያዎች', 'ዝተዓቀቡን መፍለጢታትን', 'Ol-kaa\'aman & Beeksisa') }}</span>
               </a>
             </div>
 

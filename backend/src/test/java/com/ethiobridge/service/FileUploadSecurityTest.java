@@ -63,7 +63,7 @@ class FileUploadSecurityTest {
         );
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                fileController.uploadFile(file, "GENERAL", customerAuth)
+                fileController.uploadFile(file, "KYC", customerAuth)
         );
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         assertTrue(ex.getReason().contains("Invalid file format"));
@@ -79,22 +79,22 @@ class FileUploadSecurityTest {
         );
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                fileController.uploadFile(file, "GENERAL", customerAuth)
+                fileController.uploadFile(file, "KYC", customerAuth)
         );
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         assertTrue(ex.getReason().contains("magic bytes"));
     }
 
     @Test
-    @DisplayName("Security: Reject oversized files exceeding 5 MB limit")
+    @DisplayName("Security: Reject oversized KYC files exceeding 10 MB limit")
     void testOversizedFileRejection() {
-        byte[] largeBytes = new byte[6 * 1024 * 1024]; // 6 MB
+        byte[] largeBytes = new byte[11 * 1024 * 1024]; // 11 MB > 10 MB KYC limit
         MockMultipartFile file = new MockMultipartFile(
                 "file", "huge.pdf", "application/pdf", largeBytes
         );
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                fileController.uploadFile(file, "GENERAL", customerAuth)
+                fileController.uploadFile(file, "KYC", customerAuth)
         );
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         assertTrue(ex.getReason().contains("maximum permitted size"));

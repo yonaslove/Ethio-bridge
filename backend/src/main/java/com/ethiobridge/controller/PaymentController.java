@@ -1,11 +1,20 @@
 package com.ethiobridge.controller;
 
 import com.ethiobridge.entity.*;
+import com.ethiobridge.repository.AppUserRepository;
+import com.ethiobridge.repository.PaymentTransactionRepository;
+import com.ethiobridge.repository.ProviderPayoutRepository;
+import com.ethiobridge.repository.ProviderPayoutSettingsRepository;
+import com.ethiobridge.service.AuditLogService;
 import com.ethiobridge.service.ContractService;
 import com.ethiobridge.service.EscrowLedgerService;
 import com.ethiobridge.service.PaymentService;
+import com.ethiobridge.service.ReceiptPdfService;
 import com.ethiobridge.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -23,6 +32,13 @@ public class PaymentController {
     private final ContractService contractService;
     private final EscrowLedgerService escrowLedgerService;
 
+    private ProviderPayoutSettingsRepository payoutSettingsRepository;
+    private PaymentTransactionRepository paymentTransactionRepository;
+    private ProviderPayoutRepository providerPayoutRepository;
+    private ReceiptPdfService receiptPdfService;
+    private AppUserRepository appUserRepository;
+    private AuditLogService auditLogService;
+
     public PaymentController(PaymentService paymentService,
                              UserService userService,
                              ContractService contractService,
@@ -31,6 +47,22 @@ public class PaymentController {
         this.userService = userService;
         this.contractService = contractService;
         this.escrowLedgerService = escrowLedgerService;
+    }
+
+    @Autowired(required = false)
+    public void setWalletDependencies(
+            ProviderPayoutSettingsRepository payoutSettingsRepository,
+            PaymentTransactionRepository paymentTransactionRepository,
+            ProviderPayoutRepository providerPayoutRepository,
+            ReceiptPdfService receiptPdfService,
+            AppUserRepository appUserRepository,
+            AuditLogService auditLogService) {
+        this.payoutSettingsRepository = payoutSettingsRepository;
+        this.paymentTransactionRepository = paymentTransactionRepository;
+        this.providerPayoutRepository = providerPayoutRepository;
+        this.receiptPdfService = receiptPdfService;
+        this.appUserRepository = appUserRepository;
+        this.auditLogService = auditLogService;
     }
 
     @GetMapping("/methods")
@@ -298,5 +330,149 @@ public class PaymentController {
     @GetMapping("/escrow/reconciliation")
     public ResponseEntity<List<EscrowReconciliationRecord>> getReconciliationHistory() {
         return ResponseEntity.ok(escrowLedgerService.getReconciliationHistory());
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<List<PaymentTransaction>> getMyPaymentTransactions(Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        if (paymentTransactionRepository == null) {
+            return ResponseEntity.ok(List.of());
+        }
+        return ResponseEntity.ok(paymentTransactionRepository.findByUserIdOrderByCreatedAtDesc(user.getId()));
+    }
+
+    @GetMapping("/payout-settings")
+    public ResponseEntity<Map<String, Object>> getMyPayoutSettings(Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        if (payoutSettingsRepository != null) {
+            Optional<ProviderPayoutSettings> opt = payoutSettingsRepository.findById(user.getId());
+            if (opt.isPresent()) {
+                ProviderPayoutSettings s = opt.get();
+                Map<String, Object> res = new HashMap<>();
+                res.put("payoutMethod", s.getPayoutMethod());
+                res.put("payoutAccount", s.getPayoutAccount());
+                res.put("payoutAccountName", s.getPayoutAccountName());
+                res.put("bankName", s.getBankName() != null ? s.getBankName() : "");
+                res.put("verified", s.isVerified());
+                res.put("updatedAt", s.getUpdatedAt());
+                return ResponseEntity.ok(res);
+            }
+        }
+        return ResponseEntity.ok(Map.of(
+                "payoutMethod", "TELEBIRR",
+                "payoutAccount", user.getPhoneNumber() != null ? user.getPhoneNumber() : "",
+                "payoutAccountName", user.getFullName() != null ? user.getFullName() : "",
+                "bankName", "",
+                "verified", false
+        ));
+    }
+
+    @PutMapping("/payout-settings")
+    public ResponseEntity<Map<String, Object>> saveMyPayoutSettings(
+            @RequestBody Map<String, String> body,
+            Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        String method = body.getOrDefault("payoutMethod", "TELEBIRR").trim().toUpperCase();
+        String account = body.getOrDefault("payoutAccount", "").trim();
+        String accountName = body.getOrDefault("payoutAccountName", user.getFullName() != null ? user.getFullName() : "").trim();
+        String bankName = body.getOrDefault("bankName", "").trim();
+
+        if (account.isBlank() || accountName.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payout account number/phone and account holder name are required");
+        }
+        if ("TELEBIRR".equals(method) && !account.matches("^(\\+?251|0)?[79]\\d{8}$")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter a valid Ethiopian Telebirr phone number (e.g. 0911223344)");
+        }
+
+        ProviderPayoutSettings saved = new ProviderPayoutSettings(user.getId(), method, account, accountName, bankName.isEmpty() ? null : bankName);
+        saved.setVerified(user.isVerified());
+        if (payoutSettingsRepository != null) {
+            saved = payoutSettingsRepository.save(saved);
+        }
+        if (auditLogService != null) {
+            auditLogService.log(user.getId(), "PAYOUT_SETTINGS_UPDATED", "ProviderPayoutSettings", user.getId().toString(),
+                    "Updated payout rail to " + method + " (" + account + ")", null);
+        }
+
+        Map<String, Object> res = new HashMap<>();
+        res.put("payoutMethod", saved.getPayoutMethod());
+        res.put("payoutAccount", saved.getPayoutAccount());
+        res.put("payoutAccountName", saved.getPayoutAccountName());
+        res.put("bankName", saved.getBankName() != null ? saved.getBankName() : "");
+        res.put("verified", saved.isVerified());
+        res.put("updatedAt", saved.getUpdatedAt());
+        return ResponseEntity.ok(res);
+    }
+
+    @GetMapping("/receipt/{ref}/pdf")
+    public ResponseEntity<byte[]> downloadReceiptPdf(@PathVariable String ref, Authentication auth) {
+        AppUser caller = userService.getOrCreateCurrentUser(auth);
+        boolean isAdmin = auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+
+        if (receiptPdfService == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "PDF generator unavailable");
+        }
+
+        byte[] pdfBytes = null;
+
+        if (paymentTransactionRepository != null) {
+            Optional<PaymentTransaction> txOpt = paymentTransactionRepository.findByTransactionRef(ref);
+            if (txOpt.isPresent()) {
+                PaymentTransaction tx = txOpt.get();
+                if (!tx.getUserId().equals(caller.getId()) && !isAdmin) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to download this receipt");
+                }
+                AppUser owner = appUserRepository != null ? appUserRepository.findById(tx.getUserId()).orElse(caller) : caller;
+                pdfBytes = receiptPdfService.buildReceiptPdf(
+                        "Payment Transaction Receipt",
+                        tx.getTransactionRef(),
+                        tx.getCreatedAt() != null ? tx.getCreatedAt().toString() : "",
+                        owner.getFullName(),
+                        owner.getEmail(),
+                        tx.getPaymentMethod(),
+                        tx.getContractId() != null ? "Contract " + tx.getContractId().toString().substring(0, 8) : "Marketplace Checkout",
+                        tx.getAmount().toPlainString(),
+                        null,
+                        tx.getAmount().toPlainString(),
+                        tx.getStatus(),
+                        "EthioBridge payment processed via " + tx.getPaymentMethod()
+                );
+            }
+        }
+
+        if (pdfBytes == null && providerPayoutRepository != null) {
+            Optional<ProviderPayout> pOpt = providerPayoutRepository.findByPayoutReference(ref);
+            if (pOpt.isPresent()) {
+                ProviderPayout p = pOpt.get();
+                if (!p.getProviderUserId().equals(caller.getId()) && !isAdmin) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to download this payout receipt");
+                }
+                AppUser prov = appUserRepository != null ? appUserRepository.findById(p.getProviderUserId()).orElse(caller) : caller;
+                pdfBytes = receiptPdfService.buildReceiptPdf(
+                        "Provider Escrow Disbursement Receipt",
+                        p.getPayoutReference(),
+                        (p.getSettledAt() != null ? p.getSettledAt() : p.getCreatedAt()).toString(),
+                        prov.getFullName(),
+                        prov.getEmail(),
+                        p.getPayoutMethod(),
+                        p.getPayoutAccount(),
+                        p.getGrossAmount().toPlainString(),
+                        p.getFeeAmount().toPlainString(),
+                        p.getNetAmount().toPlainString(),
+                        p.getStatus(),
+                        "Milestone escrow settlement after 10% EthioBridge service fee"
+                );
+            }
+        }
+
+        if (pdfBytes == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Receipt reference not found: " + ref);
+        }
+
+        String safeFile = ref.replaceAll("[^a-zA-Z0-9._-]", "_");
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"EthioBridge-Receipt-" + safeFile + ".pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdfBytes);
     }
 }

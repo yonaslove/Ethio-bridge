@@ -4,6 +4,8 @@ import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
 import { I18nService } from '../../services/i18n.service';
+import { ToastService } from '../../services/toast.service';
+import { AuthService } from '../../services/auth.service';
 import { Listing, ServiceCategory, Location, ListingType, ProviderProfile } from '../../models/models';
 import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map.component';
 
@@ -85,6 +87,9 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
           <!-- Action buttons -->
           <div class="filter-item filter-actions">
             <button (click)="applyFilters()" class="btn btn-primary" style="margin-top: auto;">{{ i18n.translate('Filter', 'አጣራ') }}</button>
+            <button *ngIf="activeTab === 'listings'" (click)="saveCurrentSearchAsAlert()" class="btn btn-outline" style="margin-top: auto;" title="Create a Job Alert for these filters">
+              🔔 {{ i18n.translate('Save Alert', 'ማንቂያ ፍጠር', 'መፍለጢ ዓቅብ', 'Beeksisa Ol-kaa\'i') }}
+            </button>
             <button (click)="toggleMapView()" class="btn btn-outline" style="margin-top: auto;">
               {{ showMap ? '📋 List View' : '🗺️ Map View' }}
             </button>
@@ -481,7 +486,9 @@ export class ListingsBrowseComponent implements OnInit {
     private apiService: ApiService,
     private route: ActivatedRoute,
     private router: Router,
-    public i18n: I18nService
+    public i18n: I18nService,
+    private toastService: ToastService,
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
@@ -736,5 +743,31 @@ export class ListingsBrowseComponent implements OnInit {
       return new Date(l.featuredUntil).getTime() > Date.now();
     }
     return true;
+  }
+
+  saveCurrentSearchAsAlert(): void {
+    if (!this.authService.isAuthenticated()) {
+      this.toastService.info('Please sign in to save job alerts.');
+      this.router.navigate(['/login']);
+      return;
+    }
+    const labelParts = [
+      this.searchQuery?.trim() || 'All Opportunities',
+      this.selectedType || '',
+    ].filter(Boolean);
+    this.apiService.createSavedSearch({
+      name: labelParts.join(' • '),
+      queryText: this.searchQuery?.trim() || undefined,
+      pillar: this.selectedType || undefined,
+      locationId: this.selectedLocation ? String(this.selectedLocation) : undefined,
+      alertFrequency: 'DAILY'
+    }).subscribe({
+      next: () => {
+        this.toastService.success('Job alert saved! Manage your alerts under Saved & Job Alerts.', 'Alert Created');
+      },
+      error: () => {
+        this.toastService.error('Could not save job alert.');
+      }
+    });
   }
 }

@@ -1,5 +1,6 @@
 package com.ethiobridge.service;
 
+import com.ethiobridge.config.RealtimeWebSocketHandler;
 import com.ethiobridge.entity.AppUser;
 import com.ethiobridge.entity.Contract;
 import com.ethiobridge.entity.Message;
@@ -7,6 +8,7 @@ import com.ethiobridge.entity.MessageThread;
 import com.ethiobridge.repository.AppUserRepository;
 import com.ethiobridge.repository.MessageRepository;
 import com.ethiobridge.repository.MessageThreadRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,6 +29,7 @@ public class MessagingService {
     private final NotificationService notificationService;
     private final ContractService contractService;
     private final ScamDetectionService scamDetectionService;
+    private RealtimeWebSocketHandler realtimeWebSocketHandler;
 
     public MessagingService(MessageThreadRepository threadRepository,
                             MessageRepository messageRepository,
@@ -40,6 +43,11 @@ public class MessagingService {
         this.notificationService = notificationService;
         this.contractService = contractService;
         this.scamDetectionService = scamDetectionService;
+    }
+
+    @Autowired(required = false)
+    public void setRealtimeWebSocketHandler(RealtimeWebSocketHandler realtimeWebSocketHandler) {
+        this.realtimeWebSocketHandler = realtimeWebSocketHandler;
     }
 
     public UUID findUserIdByEmail(String email) {
@@ -164,7 +172,50 @@ public class MessagingService {
                 "/messages?threadId=" + threadId
         );
 
+        if (realtimeWebSocketHandler != null) {
+            Map<String, Object> msgPayload = new HashMap<>();
+            msgPayload.put("id", message.getId());
+            msgPayload.put("threadId", message.getThreadId());
+            msgPayload.put("senderUserId", message.getSenderUserId());
+            msgPayload.put("recipientUserId", message.getRecipientUserId());
+            msgPayload.put("senderName", senderName);
+            msgPayload.put("content", message.getContent());
+            msgPayload.put("isRead", message.isRead());
+            msgPayload.put("createdAt", message.getCreatedAt());
+            realtimeWebSocketHandler.sendToUser(recipientUserId, "CHAT_MESSAGE", msgPayload);
+            realtimeWebSocketHandler.sendToUser(senderUserId, "CHAT_MESSAGE", msgPayload);
+        }
+
         return message;
+    }
+
+    public Map<String, Object> sendCallSignal(UUID threadId, UUID callerUserId, String signalType, String roomUrl) {
+        MessageThread thread = threadRepository.findById(threadId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Thread not found"));
+
+        if (!thread.getParticipant1UserId().equals(callerUserId) && !thread.getParticipant2UserId().equals(callerUserId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to thread");
+        }
+
+        UUID recipientUserId = thread.getParticipant1UserId().equals(callerUserId)
+                ? thread.getParticipant2UserId()
+                : thread.getParticipant1UserId();
+
+        AppUser caller = userRepository.findById(callerUserId).orElse(null);
+        String callerName = caller != null ? caller.getFullName() : "EthioBridge Member";
+
+        Map<String, Object> signalPayload = new HashMap<>();
+        signalPayload.put("threadId", threadId.toString());
+        signalPayload.put("callerUserId", callerUserId.toString());
+        signalPayload.put("callerName", callerName);
+        signalPayload.put("signalType", signalType != null ? signalType : "CALL_RINGING");
+        signalPayload.put("roomUrl", roomUrl != null ? roomUrl : "");
+
+        if (realtimeWebSocketHandler != null) {
+            realtimeWebSocketHandler.sendToUser(recipientUserId, "CALL_SIGNAL", signalPayload);
+        }
+
+        return signalPayload;
     }
 
     @Transactional(readOnly = true)

@@ -264,6 +264,10 @@ class PaymentSecurityAndEscrowTest {
         milestone.setAmount(new BigDecimal("20000.00"));
         milestone.setStatus("FUNDED");
 
+        AppUser seeker = new AppUser();
+        seeker.setId(seekerId);
+        seeker.setEmail("seeker@ethiobridge.et");
+
         AppUser provider = new AppUser();
         provider.setId(providerId);
         provider.setPhoneNumber("+251911223344");
@@ -271,6 +275,7 @@ class PaymentSecurityAndEscrowTest {
         when(milestoneRepository.findById(milestoneId)).thenReturn(Optional.of(milestone));
         when(contractRepository.findById(contractId)).thenReturn(Optional.of(contract));
         when(milestoneRepository.save(any(ContractMilestone.class))).thenAnswer(i -> i.getArgument(0));
+        when(userRepository.findById(seekerId)).thenReturn(Optional.of(seeker));
         when(userRepository.findById(providerId)).thenReturn(Optional.of(provider));
         when(milestoneRepository.findByContractIdOrderByCreatedAtAsc(contractId)).thenReturn(List.of(milestone));
 
