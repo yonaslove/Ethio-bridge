@@ -1,159 +1,131 @@
 # EthioBridge Mobile (Native Android with Kotlin)
 
-Native Android mobile application for **EthioBridge (ኢትዮ-ብሪጅ)** — an AI-powered unified employment, freelancing, and local-service marketplace for Ethiopia. Built using **Kotlin 1.9.23**, **Jetpack Compose (Material 3)**, **Retrofit 2**, and **Coroutines / StateFlow**, directly connected to the Spring Boot 3.3 REST API and FastAPI AI service.
+Native Android mobile application for **EthioBridge (ኢትዮ-ብሪጅ)** — Ethiopia's AI-powered unified employment, freelancing, and local-service marketplace. Built with **Kotlin**, **Jetpack Compose (Material 3)**, **Retrofit 2**, and **Coroutines / StateFlow**, sharing the same **Spring Boot 3.3**, **PostgreSQL 16**, **Keycloak 25**, and **FastAPI AI** backend as the web application, with full offline SQLite + demo-mode fallback.
 
 ---
 
-## 1. WebProject Analysis & Architecture Alignment
+## 1. Key Features
 
-### A. Core Backend & AI Stack
-* **Spring Boot REST API:** `http://10.0.2.2:8080/api/v1/` (from Android Emulator)
-* **FastAPI AI Matching Engine:** `http://10.0.2.2:8000/ai/v1/` (Sublinear TF-IDF + Sentence-BERT multilingual matching)
-* **MySQL Database Integration:** `jdbc:mysql://10.0.2.2:3306/ethiobridge` (`root` / `MyPassword123`)
-* **Local Mobile SQL Engine:** Native SQLite relational database mirroring the MySQL schema for instant offline browsing
-* **Token Persistence:** Encrypted SharedPreferences with fallback to private SharedPreferences
+### A. Authentication & Social Sign-In
+* **Email / Username Login & Registration:** Role-based onboarding (`SEEKER`, `PROVIDER`, `DUAL`) with client-side validation and structured backend HTTP error parsing (`Validation Error (400)`, `Authentication Error (401)`, `Duplicate Account (409)`, etc.).
+* **Social Sign-In:** **Continue with Google** (native Android `AccountManager` Google account chooser) and **Continue with Facebook**, plus **Password visibility toggle**, **Remember me**, and **Forgot Password?** (`/api/v1/auth/forgot-password`).
+* **Pre-Seeded Test Personas:** One-tap quick login for `seeker1`, `provider1`, `provider2`, `dualuser`, and `admin`.
 
-### B. The 3 Marketplace Pillars (Kotlin Implementation)
-1. **Formal Employment (`ListingType.JOB`):** Full-time careers, software development roles, and corporate vacancies.
-2. **Freelance Projects (`ListingType.FREELANCE_PROJECT`):** Milestone-based digital gigs with Telebirr/Chapa escrow.
-3. **Local Services (`ListingType.LOCAL_SERVICE_REQUEST`):** Neighborhood trades (electricians, plumbers, repair technicians) filtered by location.
+### B. Multilingual Support (4 Languages)
+Real-time language switcher (`LanguageToggleButton` + `LocaleManager`) supporting:
+1. **English** (`values/strings.xml`)
+2. **አማርኛ / Amharic** (`values-am/strings.xml`)
+3. **Afaan Oromoo** (`values-om/strings.xml`)
+4. **ትግርኛ / Tigrigna** (`values-ti/strings.xml`)
 
-### C. Curated Dahlia Color System (`ui.theme.Color.kt`)
-* `AlabasterBackground` (`#F2F1EF`) — Clean Alabaster / Canvas
-* `WarmTaupe` (`#B1A6A4`) — Borders & Dividers
-* `SlateSteelBlue` (`#697184`) — Secondary Structural Typography
-* `MistyRose` (`#D8CFD0`) — Card Accents & Soft Surfaces
-* `DeepCharcoal` (`#413F3D`) — High-Contrast Dark Text
-* `JewelCyan` (`#1CB8CD`) — Vibrant Jewel Cyan / Primary & AI Highlights
-* `PillarEmploymentColor` (`#1CB8CD`) — Formal Jobs Accent
-* `PillarFreelanceColor` (`#8B5CF6`) — Freelance Gigs Accent
-* `PillarLocalTradesColor` (`#F59E0B`) — Local Trades Accent
+### C. 3 Marketplace Pillars & Explainable AI
+1. **Formal Employment (`ListingType.JOB`)** — Full-time & contract corporate/tech roles.
+2. **Freelance Projects (`ListingType.FREELANCE_PROJECT`)** — Milestone contracts with Telebirr, CBE Birr & Chapa escrow.
+3. **Local Services (`ListingType.LOCAL_SERVICE_REQUEST`)** — Verified neighborhood trades (electricians, plumbers, solar technicians).
+4. **AI Matching & Explainability** — Personalized *"For You (AI)"* feed and side-by-side factor attribution (`CandidatesScreen`).
+
+### D. Profile Upload, Skills & Fayda Verification
+* **Profile Photo Upload:** Pick an image from the phone gallery and upload via `POST /api/v1/files/upload` (`category=AVATAR`).
+* **Profile Editing:** Update headline, bio, and portfolio URL via `PUT /api/v1/me/provider-profile`.
+* **Skills & Fayda ID Verification:** Manage skill proficiency (`BEGINNER` to `EXPERT`) and submit Fayda National ID verification (`POST /api/v1/verification/submit`).
+
+### E. Admin Governance Console & Navigation Drawer
+* **Top-Left Menu Drawer (`≡`):** Quick access to **System Administration**, **Marketplace Discovery**, and **Account & Trust**.
+* **Admin Governance Console (`AdminScreen`):** Accessible to `ADMIN` users with 7 management tabs:
+  * **Financial & Monetization** (Total revenue, 10% escrow commissions, Connects sales, featured fees, Pro subscriptions)
+  * **User Accounts** (Activate / Suspend users)
+  * **ID Verifications** (Approve / Reject Fayda ID queue)
+  * **Trust & Reports** (Resolve / Dismiss moderation reports)
+  * **Escrow Disputes** (Mediate & resolve contract disputes)
+  * **Taxonomy** (Platform skills & categories)
+  * **Audit Stream** (Administrative action logs)
 
 ---
 
-## 2. Kotlin Android Project Architecture
+## 2. Backend, Database & Offline Architecture
 
-```
+* **Shared WebProject Backend:** Connects to `Ethio-bridge/backend` (Spring Boot on port `8080`, `/api/v1/`) backed by **PostgreSQL 16** (`5432`), **Keycloak 25** (`8180`), and **FastAPI AI** (`8000`).
+* **Automatic Host Detection (`RetrofitClient.kt`):**
+  * **Android Emulator:** Automatically uses `http://10.0.2.2:8080/api/v1/`.
+  * **Physical Android Phone:** Uses `BuildConfig.BASE_URL` configured in `app/build.gradle.kts` (PC's local Wi-Fi IP or deployed HTTPS URL).
+* **Offline-First Resilience:**
+  * Local SQLite cache (`EthioBridgeSqlDatabase.kt` / `ethiobridge_mobile.db`) stores listings, contracts, milestones, and applications.
+  * `AuthRepository` and `ListingRepository` automatically fall back to demo data if the backend server is unreachable.
+* **Token Storage:** `EncryptedSharedPreferences` with fallback to private `SharedPreferences`.
+
+---
+
+## 3. Project Structure
+
+```text
 mobileApp/
-├── build.gradle.kts                        # Root project build configuration
-├── settings.gradle.kts                     # Module inclusion (:app) & repo configuration
-├── gradle.properties                       # JVM memory and AndroidX flags
-├── README.md                               # Project documentation
-│
+├── build.gradle.kts
+├── settings.gradle.kts
+├── gradle.properties                             # Uses JBR 21 (org.gradle.java.home)
+├── gradle/wrapper/gradle-wrapper.properties      # Gradle 8.6
+├── README.md
 └── app/
-    ├── build.gradle.kts                    # App module dependencies (Jetpack Compose, Retrofit, Security-Crypto)
-    ├── proguard-rules.pro                  # Serialization & model obfuscation rules
-    └── src/
-        └── main/
-            ├── AndroidManifest.xml         # Internet permission & MainActivity definition
-            ├── kotlin/et/ethiobridge/app/
-            │   ├── EthioBridgeApp.kt       # Application class singleton
-            │   │
-            │   ├── data/
-            │   │   ├── api/
-            │   │   │   ├── ApiService.kt        # Retrofit endpoints (Listings, AI, Auth, Escrow, Messages, Skills)
-            │   │   │   ├── AuthInterceptor.kt   # Dynamic Bearer JWT header injection
-            │   │   │   └── RetrofitClient.kt    # OkHttpClient + Gson singleton
-            │   │   │
-            │   │   ├── local/
-            │   │   │   ├── EthioBridgeSqlDatabase.kt # Mobile SQL relational database (SQLite/MySQL schema)
-            │   │   │   └── MySqlConfig.kt       # MySQL settings & offline SQL manager
-            │   │   │
-            │   │   ├── model/
-            │   │   │   ├── User.kt              # User, AuthResponse, LoginRequest, RegisterRequest, ProviderProfile
-            │   │   │   ├── Listing.kt           # Listing, ListingType, PagedResponse
-            │   │   │   ├── CandidateMatch.kt    # Factor, Explanation, CandidateMatchResult, MatchRunResponse
-            │   │   │   ├── Application.kt       # Application, ApplyRequest
-            │   │   │   └── Contract.kt          # Contract, Milestone (Escrow lifecycle)
-            │   │   │
-            │   │   └── repository/
-            │   │       ├── AuthRepository.kt    # JWT session, secure token storage & test personas
-            │   │       └── ListingRepository.kt # Listings, candidate matches & recommendations
-            │   │
-            │   ├── ui/
-            │   │   ├── MainActivity.kt          # Auth guard, Bottom Navigation & NavHost
-            │   │   │
-            │   │   ├── theme/
-            │   │   │   ├── Color.kt             # Dahlia Palette definitions
-            │   │   │   ├── Type.kt              # Typography hierarchy
-            │   │   │   └── Theme.kt             # Material 3 EthioBridgeTheme
-            │   │   │
-            │   │   ├── components/
-            │   │   │   ├── BottomNavBar.kt      # Material 3 bottom navigation bar
-            │   │   │   ├── FactorBreakdownBar.kt # AI Explainability factor attribution cards
-            │   │   │   └── ListingCard.kt       # 3-Pillar listing cards with status tags
-            │   │   │
-            │   │   ├── navigation/
-            │   │   │   ├── Screen.kt            # Sealed routes definition
-            │   │   │   └── NavGraph.kt          # Complete 12-route navigation graph wiring
-            │   │   │
-            │   │   └── screens/
-            │   │       ├── auth/
-            │   │       │   ├── LoginScreen.kt        # Pre-seeded test personas quick login
-            │   │       │   ├── RegisterScreen.kt     # Full registration with role selector
-            │   │       │   └── AuthViewModel.kt      # StateFlow auth management
-            │   │       ├── home/
-            │   │       │   ├── HomeScreen.kt         # Feed, pillar filter chips, AI 'For You' tab
-            │   │       │   └── HomeViewModel.kt      # Feed + AI recommendation states
-            │   │       ├── browse/
-            │   │       │   ├── BrowseScreen.kt       # Search query, 3-pillar filter, remote toggle
-            │   │       │   └── BrowseViewModel.kt
-            │   │       ├── listings/
-            │   │       │   ├── ListingDetailScreen.kt # Details, budget, proposal application dialog
-            │   │       │   ├── ListingDetailViewModel.kt
-            │   │       │   ├── CreateListingScreen.kt # Multi-pillar wizard with skills tagging
-            │   │       │   └── CreateListingViewModel.kt
-            │   │       ├── candidates/
-            │   │       │   ├── CandidatesScreen.kt    # AI vs Keyword side-by-side & explanations
-            │   │       │   └── CandidatesViewModel.kt # AI ranking with factor breakdown
-            │   │       ├── applications/
-            │   │       │   ├── ApplicationsScreen.kt  # Proposal tracker & withdraw action
-            │   │       │   └── ApplicationsViewModel.kt
-            │   │       ├── contracts/
-            │   │       │   ├── ContractsScreen.kt     # Escrow milestones & Telebirr/Chapa checkout
-            │   │       │   └── ContractsViewModel.kt  # Fund, deliver, release & dispute actions
-            │   │       ├── messages/
-            │   │       │   ├── MessagesScreen.kt      # Conversation list & interactive chat view
-            │   │       │   └── MessagesViewModel.kt   # Thread StateFlow & message sending
-            │   │       ├── profile/
-            │   │       │   ├── ProfileScreen.kt       # User profile, connects balance, trust score
-            │   │       │   └── SkillsManagementScreen.kt # Proficiency tagging (Beginner to Expert)
-            │   │       └── verification/
-            │   │           └── FaydaVerificationScreen.kt # National ID (Fayda FAN) submission
-            │   │
-            │   └── util/
-            │       └── Formatters.kt            # ETB currency & Ethiopian phone validation
-            │
-            └── res/
-                ├── values/
-                │   ├── strings.xml              # English localization
-                │   ├── colors.xml               # Dahlia color definitions
-                │   └── themes.xml               # NoActionBar system theme
-                └── values-am/
-                    └── strings.xml              # Amharic (አማርኛ) localization
+    ├── build.gradle.kts                          # Compose, Retrofit, Security-Crypto, BASE_URL
+    └── src/main/
+        ├── AndroidManifest.xml
+        ├── kotlin/et/ethiobridge/app/
+        │   ├── EthioBridgeApp.kt
+        │   ├── data/
+        │   │   ├── api/                          # ApiService, AuthInterceptor, RetrofitClient
+        │   │   ├── local/                        # EthioBridgeSqlDatabase, MySqlConfig
+        │   │   ├── model/                        # User, Listing, CandidateMatch, Application, Contract
+        │   │   └── repository/                   # AuthRepository, ListingRepository
+        │   ├── ui/
+        │   │   ├── MainActivity.kt               # Splash, TopAppBar, Drawer, Auth Guard, BottomNav
+        │   │   ├── theme/                        # Dahlia Color Palette, Typography, Theme
+        │   │   ├── components/                   # EthioBridgeLogo, LanguageToggleButton, BottomNavBar, ListingCard, FactorBreakdownBar
+        │   │   ├── navigation/                   # Screen, NavGraph
+        │   │   └── screens/
+        │   │       ├── admin/                    # AdminScreen, AdminViewModel
+        │   │       ├── applications/             # ApplicationsScreen, ApplicationsViewModel
+        │   │       ├── auth/                     # LoginScreen, RegisterScreen, AuthViewModel
+        │   │       ├── browse/                   # BrowseScreen, BrowseViewModel
+        │   │       ├── candidates/               # CandidatesScreen, CandidatesViewModel
+        │   │       ├── contracts/                # ContractsScreen, ContractsViewModel
+        │   │       ├── home/                     # HomeScreen, HomeViewModel
+        │   │       ├── listings/                 # ListingDetail*, CreateListing*
+        │   │       ├── messages/                 # MessagesScreen, MessagesViewModel
+        │   │       ├── profile/                  # ProfileScreen (photo + profile upload), SkillsManagementScreen
+        │   │       └── verification/             # FaydaVerificationScreen
+        │   └── util/
+        │       ├── Formatters.kt                 # ETB currency & Ethiopian phone formatting
+        │       └── LocaleManager.kt              # 4-language runtime switcher (en, am, om, ti)
+        └── res/
+            ├── values/strings.xml                # English
+            ├── values-am/strings.xml             # Amharic (አማርኛ)
+            ├── values-om/strings.xml             # Afaan Oromoo
+            └── values-ti/strings.xml             # Tigrigna (ትግርኛ)
 ```
 
 ---
 
-## 3. Pre-Seeded Test Personas
+## 4. Pre-Seeded Test Personas
 
-The Kotlin repository includes the exact test personas from the web project for fast role validation:
-
-| Persona ID | Full Name | Primary Role | Testing Scenario |
+| Persona ID | Full Name | Role | Scenario |
 | :--- | :--- | :--- | :--- |
-| `seeker1` | Sara Bekele | `SEEKER` | Client hiring developers, viewing AI candidate factor attribution |
+| `seeker1` | Sara Bekele | `SEEKER` | Hiring talent, AI candidate explanations |
 | `provider1` | Dawit Tadesse | `PROVIDER` | Senior Backend Engineer (Java / Spring Boot) |
 | `provider2` | Bethlehem Haile | `PROVIDER` | Full-Stack Provider (Angular / TypeScript) |
-| `dualuser` | Abebe Kebede | `DUAL` | Client & Licensed Electrician in Addis Ababa |
-| `admin` | Administrator | `ADMIN` | National verification moderation & skill taxonomy |
+| `dualuser` | Abebe Kebede | `DUAL` | Client & Licensed Electrician |
+| `admin` | System Administrator | `ADMIN` | Governance Console, ID approvals, disputes & revenue |
 
 ---
 
-## 4. How to Open and Run in Android Studio
+## 5. How to Build, Run & Share
 
-1. Open **Android Studio** (Hedgehog, Iguana, Jellyfish, or newer).
-2. Select **Open** and choose the folder: `d:\interensehipProject\mobileApp`.
-3. Android Studio will automatically configure the project and download the Gradle wrapper.
-4. Ensure JDK 17 is selected in **Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK**.
-5. Start your Android Emulator (e.g. Pixel 8 API 34).
-6. Click **Run 'app'** (`Shift + F10`).
+### Run in Android Studio
+1. Open `d:\interensehipProject\mobileApp` in **Android Studio**.
+2. Ensure **Gradle JDK** is set to **JBR 21** (`File → Settings → Build, Execution, Deployment → Build Tools → Gradle`).
+3. Click **File → Sync Project with Gradle Files**.
+4. Select an **Emulator** or a **USB-connected Android phone** (with USB Debugging enabled) and click **▶ Play** (`Shift + F10`).
+
+### Build & Share APK for Any Phone
+1. Click **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+2. Locate the generated APK at:
+   `app/build/outputs/apk/debug/app-debug.apk`
+3. Send `app-debug.apk` via Telegram, WhatsApp, or Email and install it on any Android device (Android 8.0 / API 26+).

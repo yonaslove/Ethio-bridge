@@ -193,3 +193,16 @@ EthioBridge incorporates comprehensive enterprise-grade hardening:
   - **AI Service**: Python 3.11 linting & pytest test suite.
   - **Frontend**: Angular 18 production compilation & budget checks.
   - **Infrastructure**: Docker Compose syntax and configuration verification.
+
+---
+
+## Native Android Mobile App (`mobileApp/`)
+
+On the **`MobileAPP`** branch, `mobileApp/` provides a full native Android client built with **Kotlin**, **Jetpack Compose (Material 3)**, and **Retrofit 2**:
+
+- **Authentication:** Email/Password, Role-based Registration, Google & Facebook sign-in, Remember Me, Forgot Password, and 5 pre-seeded test personas.
+- **4-Language Localization:** Instant runtime switching across **English**, **አማርኛ (Amharic)**, **Afaan Oromoo**, and **ትግርኛ (Tigrigna)**.
+- **Core Workflows:** 3-Pillar Discovery & Search, AI Recommendations & Explainability, Profile Photo Upload (`/api/v1/files/upload`) & Profile Editing, Fayda Verification, Contracts/Escrow, Messaging, and the **Admin Governance Console** (`AdminScreen`).
+- **Offline Fallback:** Local SQLite cache (`ethiobridge_mobile.db`) + demo data fallback when the backend is offline.
+
+See [mobileApp/README.md](mobileApp/README.md) for the full mobile architecture, project tree, and Android Studio / APK build instructions.
