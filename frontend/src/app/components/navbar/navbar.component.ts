@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ApiService } from '../../services/api.service';
-import { I18nService } from '../../services/i18n.service';
+import { I18nService, Language } from '../../services/i18n.service';
 import { SidebarService } from '../../services/sidebar.service';
 import { User, NotificationItem } from '../../models/models';
 import { Subscription, interval } from 'rxjs';
@@ -54,13 +54,18 @@ import { Subscription, interval } from 'rxjs';
         <!-- Right: Lang Toggle + Notifications + User Profile Dropdown -->
         <div class="auth-box">
           <!-- Language Switcher -->
-          <button
-            type="button"
-            (click)="toggleLanguage()"
-            class="btn-lang-toggle"
-            [title]="i18n.lang() === 'en' ? 'ወደ አማርኛ ይቀይሩ' : 'Switch to English'">
-            🌐 <strong>{{ i18n.lang() === 'en' ? 'አማርኛ' : 'EN' }}</strong>
-          </button>
+          <div class="lang-select-wrap" [title]="i18n.translate('Select Language', 'ቋንቋ ይምረጡ', 'ቋንቋ ምረጹ', 'Afaan Filadhu')">
+            <span class="lang-globe" aria-hidden="true">🌐</span>
+            <select
+              class="lang-select"
+              [value]="i18n.lang()"
+              (change)="onLanguageChange($event)"
+              aria-label="Select Language">
+              <option *ngFor="let opt of i18n.availableLanguages" [value]="opt.code">
+                {{ opt.label }}
+              </option>
+            </select>
+          </div>
 
           <!-- Unauthenticated / Guest View -->
           <div *ngIf="!currentUser" class="guest-actions">
@@ -403,23 +408,37 @@ import { Subscription, interval } from 'rxjs';
       align-items: center;
       gap: 0.75rem;
     }
-    .btn-lang-toggle {
+    .lang-select-wrap {
       background: var(--color-surface-subtle);
       border: 1px solid var(--color-border);
       border-radius: 20px;
-      padding: 0.3rem 0.65rem;
-      font-size: 0.825rem;
-      font-weight: 700;
-      color: var(--color-charcoal);
-      cursor: pointer;
+      padding: 0.25rem 0.6rem;
       display: inline-flex;
       align-items: center;
       gap: 0.3rem;
       transition: all 0.2s ease;
     }
-    .btn-lang-toggle:hover {
+    .lang-select-wrap:hover,
+    .lang-select-wrap:focus-within {
       background: var(--color-cyan-subtle);
       border-color: var(--color-cyan);
+    }
+    .lang-globe {
+      font-size: 0.9rem;
+      line-height: 1;
+    }
+    .lang-select {
+      border: none;
+      background: transparent;
+      font-size: 0.825rem;
+      font-weight: 700;
+      color: var(--color-charcoal);
+      cursor: pointer;
+      outline: none;
+      padding-right: 0.15rem;
+      font-family: inherit;
+    }
+    .lang-select-wrap:hover .lang-select {
       color: #0E7F8F;
     }
     .guest-actions {
@@ -898,6 +917,13 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   toggleLanguage(): void {
     this.i18n.toggleLanguage();
+  }
+
+  onLanguageChange(event: Event): void {
+    const select = event.target as HTMLSelectElement | null;
+    if (select?.value) {
+      this.i18n.setLanguage(select.value as Language);
+    }
   }
 
   isSeeker(): boolean {

@@ -61,7 +61,7 @@ import { Subscription, interval } from 'rxjs';
             <!-- 1. SEEKER / EMPLOYER WORKSPACE -->
             <div class="nav-group" *ngIf="isSeekerMode()">
               <div class="nav-group-title seeker-title">
-                {{ i18n.lang() === 'am' ? 'የአሰሪ ዋና ኃላፊነቶች' : 'EMPLOYER RESPONSIBILITIES' }}
+                {{ i18n.translate('EMPLOYER RESPONSIBILITIES', 'የአሰሪ ዋና ኃላፊነቶች', 'ሓላፍነት ወሃቢ ስራሕ', 'ITTI GAAFATAMUMMAA HOJJECHIISAA') }}
               </div>
 
               <!-- Post an Opportunity -->
@@ -125,7 +125,7 @@ import { Subscription, interval } from 'rxjs';
             <!-- 2. PROVIDER / TALENT WORKSPACE -->
             <div class="nav-group" *ngIf="isProviderMode()">
               <div class="nav-group-title provider-title">
-                {{ i18n.lang() === 'am' ? 'የባለሙያ ዋና ኃላፊነቶች' : 'TALENT RESPONSIBILITIES' }}
+                {{ i18n.translate('TALENT RESPONSIBILITIES', 'የባለሙያ ዋና ኃላፊነቶች', 'ሓላፍነት ክኢላታት', 'ITTI GAAFATAMUMMAA OGEEYYII') }}
               </div>
 
               <!-- Recommended -->
@@ -187,7 +187,7 @@ import { Subscription, interval } from 'rxjs';
             <!-- 3. ADMIN GOVERNANCE CONSOLE -->
             <div class="nav-group" *ngIf="isAdmin()">
               <div class="nav-group-title admin-title">
-                {{ i18n.lang() === 'am' ? 'የስርዓት አስተዳደር' : 'SYSTEM ADMINISTRATION' }}
+                {{ i18n.translate('SYSTEM ADMINISTRATION', 'የስርዓት አስተዳደር', 'ምምሕዳር ስርዓት', 'BULCHIINSA SIRNAA') }}
               </div>
 
               <!-- Admin Console -->
@@ -231,7 +231,7 @@ import { Subscription, interval } from 'rxjs';
             <!-- 4. MARKETPLACE DISCOVERY (Shared) -->
             <div class="nav-group">
               <div class="nav-group-title">
-                {{ i18n.lang() === 'am' ? 'የገበያ አሰሳ' : 'MARKETPLACE DISCOVERY' }}
+                {{ i18n.translate('MARKETPLACE DISCOVERY', 'የገበያ አሰሳ', 'ዳህሳስ ዕዳጋ', 'SAKANNA GABAA BARBAADUU') }}
               </div>
 
               <a
@@ -255,7 +255,7 @@ import { Subscription, interval } from 'rxjs';
             <!-- 5. TRUST & POLICIES -->
             <div class="nav-group">
               <div class="nav-group-title">
-                {{ i18n.lang() === 'am' ? 'እምነት እና ህጋዊ' : 'TRUST & POLICIES' }}
+                {{ i18n.translate('TRUST & POLICIES', 'እምነት እና ህጋዊ', 'እምነትን ሕግን', 'AMANTAA FI SEEROTA') }}
               </div>
 
               <a
