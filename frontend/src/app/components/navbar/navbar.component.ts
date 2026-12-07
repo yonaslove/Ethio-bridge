@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ApiService } from '../../services/api.service';
@@ -13,7 +14,7 @@ import { Subscription, interval } from 'rxjs';
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, FormsModule],
   template: `
     <header class="navbar">
       <div class="navbar-container">
@@ -60,10 +61,13 @@ import { Subscription, interval } from 'rxjs';
             <span class="lang-globe" aria-hidden="true">🌐</span>
             <select
               class="lang-select"
-              [value]="i18n.lang()"
-              (change)="onLanguageChange($event)"
+              [ngModel]="i18n.lang()"
+              (ngModelChange)="onLanguageSelect($event)"
               aria-label="Select Language">
-              <option *ngFor="let opt of i18n.availableLanguages" [value]="opt.code">
+              <option
+                *ngFor="let opt of i18n.availableLanguages"
+                [value]="opt.code"
+                [selected]="opt.code === i18n.lang()">
                 {{ opt.label }}
               </option>
             </select>
@@ -951,6 +955,12 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   toggleLanguage(): void {
     this.i18n.toggleLanguage();
+  }
+
+  onLanguageSelect(lang: Language): void {
+    if (lang) {
+      this.i18n.setLanguage(lang);
+    }
   }
 
   onLanguageChange(event: Event): void {

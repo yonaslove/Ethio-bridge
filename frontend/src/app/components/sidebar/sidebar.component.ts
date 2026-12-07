@@ -671,10 +671,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   getCleanRoleLabel(): string {
     if (!this.currentUser || !this.currentUser.roles || this.currentUser.roles.length === 0) {
-      return 'USER';
+      return this.i18n.translate('USER', 'ተጠቃሚ');
     }
-    return this.currentUser.roles
-      .map(r => r.replace(/^ROLE_/, ''))
-      .join(', ');
+    return this.i18n.translateRoles(
+      this.currentUser.roles.map(r => r.replace(/^ROLE_/, ''))
+    );
   }
 }
