@@ -66,53 +66,53 @@ import { RealtimeService } from '../../services/realtime.service';
         <main class="chat-main">
           <ng-container *ngIf="selectedThread; else noThreadSelected">
             <div class="chat-header">
-              <div class="chat-partner">
-                <div class="avatar-lg">{{ selectedThread.otherUserName.charAt(0).toUpperCase() }}</div>
-                <div class="partner-meta">
-                  <div class="partner-title-row">
-                    <h3>{{ selectedThread.otherUserName }}</h3>
-                    <span *ngIf="selectedThread.otherUserVerified" class="verified-tag">
-                      ✓ {{ i18n.translate('Verified Ethiopian Talent', 'የተረጋገጠ የኢትዮጵያ ባለሙያ', 'ዝተረጋገጸ ኢትዮጵያዊ ክኢላ', 'Ogeessa Itoophiyaa Mirkaneeffame') }}
-                    </span>
+              <div class="chat-header-top">
+                <div class="chat-partner">
+                  <div class="avatar-lg">{{ selectedThread.otherUserName.charAt(0).toUpperCase() }}</div>
+                  <div class="partner-meta">
+                    <div class="partner-title-row">
+                      <h3>{{ selectedThread.otherUserName }}</h3>
+                      <span *ngIf="selectedThread.otherUserVerified" class="verified-tag">
+                        ✓ {{ i18n.translate('Verified Ethiopian Talent', 'የተረጋገጠ የኢትዮጵያ ባለሙያ') }}
+                      </span>
+                    </div>
+                    <p class="chat-subject">{{ selectedThread.subject }}</p>
                   </div>
-                  <p class="chat-subject">{{ selectedThread.subject }}</p>
                 </div>
+
+                <button
+                  type="button"
+                  (click)="openReportModal()"
+                  class="action-btn action-report report-corner-btn"
+                  [title]="i18n.translate('Report participant for scam, fraud, or violations', 'ተጠቃሚውን ሪፖርት ያድርጉ')">
+                  <span>🚩</span>
+                  <span>{{ i18n.translate('Report User', 'ሪፖርት') }}</span>
+                </button>
               </div>
-              <div class="chat-actions">
-                <div class="chat-actions-primary">
-                  <button
-                    type="button"
-                    (click)="startVideoInterview()"
-                    class="action-btn action-video">
-                    <span>🎥</span>
-                    <span>{{ i18n.translate('Video Interview', 'የቪዲዮ ቃለ-መጠይቅ') }}</span>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="openOfferModal()"
-                    class="action-btn action-offer">
-                    <span>📄</span>
-                    <span>{{ i18n.translate('Send Job Offer / Contract', 'የስራ ውል ላክ') }}</span>
-                  </button>
-                </div>
-                <div class="chat-actions-secondary">
-                  <a *ngIf="selectedThread.listingId" [routerLink]="['/listings', selectedThread.listingId]" class="action-btn action-ghost">
-                    <span>📋</span>
-                    <span>{{ i18n.translate('View Associated Listing', 'የተያያዘውን ስራ ይመልከቱ') }}</span>
-                  </a>
-                  <a [routerLink]="['/contracts']" class="action-btn action-ghost">
-                    <span>💳</span>
-                    <span>{{ i18n.translate('Escrow Contracts', 'የእስክሮው ውሎች') }}</span>
-                  </a>
-                  <button
-                    type="button"
-                    (click)="openReportModal()"
-                    class="action-btn action-report"
-                    [title]="i18n.translate('Report participant for scam, fraud, or violations', 'ተጠቃሚውን ሪፖርት ያድርጉ')">
-                    <span>🚩</span>
-                    <span>{{ i18n.translate('Report User', 'ሪፖርት') }}</span>
-                  </button>
-                </div>
+
+              <div class="chat-actions-horizontal">
+                <button
+                  type="button"
+                  (click)="startVideoInterview()"
+                  class="action-btn action-video">
+                  <span>🎥</span>
+                  <span>{{ i18n.translate('Video Interview', 'የቪዲዮ ቃለ-መጠይቅ') }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="openOfferModal()"
+                  class="action-btn action-offer">
+                  <span>📄</span>
+                  <span>{{ i18n.translate('Send Job Offer / Contract', 'የስራ ውል ላክ') }}</span>
+                </button>
+                <a *ngIf="selectedThread.listingId" [routerLink]="['/listings', selectedThread.listingId]" class="action-btn action-ghost">
+                  <span>📋</span>
+                  <span>{{ i18n.translate('View Associated Listing', 'የተያያዘውን ስራ ይመልከቱ') }}</span>
+                </a>
+                <a [routerLink]="['/contracts']" class="action-btn action-ghost">
+                  <span>💳</span>
+                  <span>{{ i18n.translate('Escrow Contracts', 'የእስክሮው ውሎች') }}</span>
+                </a>
               </div>
             </div>
 
@@ -546,27 +546,31 @@ import { RealtimeService } from '../../services/realtime.service';
       position: relative;
     }
     .chat-header {
-      padding: 0.9rem 1.25rem;
+      padding: 0.85rem 1.25rem;
       border-bottom: 1px solid var(--color-border);
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      gap: 0.7rem;
       background: #FFFFFF;
       box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
       flex-shrink: 0;
-      gap: 1.25rem;
-      flex-wrap: wrap;
+    }
+    .chat-header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
     }
     .chat-partner {
       display: flex;
       align-items: center;
-      gap: 0.9rem;
-      min-width: 240px;
-      flex: 1 1 280px;
+      gap: 0.85rem;
+      min-width: 0;
+      flex: 1 1 auto;
     }
     .avatar-lg {
-      width: 46px;
-      height: 46px;
+      width: 44px;
+      height: 44px;
       flex-shrink: 0;
       border-radius: 50%;
       background: linear-gradient(135deg, #0E7F8F 0%, #1CB8CD 100%);
@@ -575,23 +579,23 @@ import { RealtimeService } from '../../services/realtime.service';
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       box-shadow: 0 3px 10px rgba(14, 127, 143, 0.22);
     }
     .partner-meta {
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 0.2rem;
+      gap: 0.15rem;
     }
     .partner-title-row {
       display: flex;
       align-items: center;
-      gap: 0.55rem;
+      gap: 0.5rem;
       flex-wrap: wrap;
     }
     .partner-title-row h3 {
-      font-size: 1.075rem;
+      font-size: 1.05rem;
       font-weight: 800;
       color: var(--color-charcoal);
       margin: 0;
@@ -602,9 +606,9 @@ import { RealtimeService } from '../../services/realtime.service';
       background: rgba(28, 184, 205, 0.14);
       color: #0E7F8F;
       border: 1px solid rgba(28, 184, 205, 0.28);
-      font-size: 0.725rem;
+      font-size: 0.72rem;
       font-weight: 700;
-      padding: 0.18rem 0.6rem;
+      padding: 0.16rem 0.55rem;
       border-radius: 999px;
       letter-spacing: 0.01em;
       white-space: nowrap;
@@ -612,38 +616,48 @@ import { RealtimeService } from '../../services/realtime.service';
       align-items: center;
     }
     .chat-subject {
-      font-size: 0.825rem;
+      font-size: 0.8125rem;
       color: var(--color-slate);
       margin: 0;
       line-height: 1.35;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    .chat-actions {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 0.45rem;
+    .report-corner-btn {
       flex-shrink: 0;
+      align-self: flex-start;
+      height: 30px;
+      padding: 0 0.7rem;
+      font-size: 0.76rem;
     }
-    .chat-actions-primary,
-    .chat-actions-secondary {
+    .chat-actions-horizontal {
       display: flex;
       align-items: center;
-      justify-content: flex-end;
-      gap: 0.45rem;
-      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 0.5rem;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-top: 0.55rem;
+      border-top: 1px solid #F1F5F9;
+      scrollbar-width: none;
+    }
+    .chat-actions-horizontal::-webkit-scrollbar {
+      display: none;
     }
     .action-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 0.35rem;
-      height: 33px;
-      padding: 0 0.8rem;
+      height: 32px;
+      padding: 0 0.75rem;
       border-radius: 8px;
-      font-size: 0.8rem;
+      font-size: 0.785rem;
       font-weight: 700;
       text-decoration: none;
       white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
       border: 1px solid transparent;
       transition: all 0.16s ease;
@@ -683,13 +697,8 @@ import { RealtimeService } from '../../services/realtime.service';
       border-color: rgba(220, 38, 38, 0.45);
     }
     @media (max-width: 900px) {
-      .chat-actions {
-        align-items: flex-start;
-        width: 100%;
-      }
-      .chat-actions-primary,
-      .chat-actions-secondary {
-        justify-content: flex-start;
+      .chat-subject {
+        white-space: normal;
       }
     }
     .messages-stream {
