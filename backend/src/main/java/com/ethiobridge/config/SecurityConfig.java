@@ -47,10 +47,12 @@ public class SecurityConfig {
 
     private final ObjectMapper objectMapper;
     private final DemoAuthFilter demoAuthFilter;
+    private final RateLimitFilter rateLimitFilter;
 
-    public SecurityConfig(ObjectMapper objectMapper, DemoAuthFilter demoAuthFilter) {
+    public SecurityConfig(ObjectMapper objectMapper, DemoAuthFilter demoAuthFilter, RateLimitFilter rateLimitFilter) {
         this.objectMapper = objectMapper;
         this.demoAuthFilter = demoAuthFilter;
+        this.rateLimitFilter = rateLimitFilter;
     }
 
     @Bean
@@ -78,7 +80,9 @@ public class SecurityConfig {
                     "/actuator/health",
                     "/actuator/health/**",
                     "/api/v1/payments/chapa/webhook",
-                    "/api/v1/files/signed/**"
+                    "/api/v1/files/signed/**",
+                    "/ws",
+                    "/ws/**"
                 ).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/listings/my").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/v1/listings").permitAll()
@@ -92,6 +96,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
+            .addFilterBefore(rateLimitFilter, org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
             .addFilterBefore(demoAuthFilter, org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt

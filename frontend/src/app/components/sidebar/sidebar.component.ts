@@ -61,7 +61,7 @@ import { Subscription, interval } from 'rxjs';
             <!-- 1. SEEKER / EMPLOYER WORKSPACE -->
             <div class="nav-group" *ngIf="isSeekerMode()">
               <div class="nav-group-title seeker-title">
-                {{ i18n.lang() === 'am' ? 'የአሰሪ ዋና ኃላፊነቶች' : 'EMPLOYER RESPONSIBILITIES' }}
+                {{ i18n.translate('EMPLOYER RESPONSIBILITIES', 'የአሰሪ ዋና ኃላፊነቶች', 'ሓላፍነት ወሃቢ ስራሕ', 'ITTI GAAFATAMUMMAA HOJJECHIISAA') }}
               </div>
 
               <!-- Post an Opportunity -->
@@ -82,6 +82,8 @@ import { Subscription, interval } from 'rxjs';
                 <span class="item-label">{{ i18n.translate('My Listings', 'የእኔ ማስታወቂያዎች') }}</span>
               </a>
 
+
+
               <!-- Milestone Escrow & Payments -->
               <a
                 routerLink="/contracts"
@@ -89,6 +91,14 @@ import { Subscription, interval } from 'rxjs';
                 (click)="onLinkClick()"
                 class="sidebar-item">
                 <span class="item-label">{{ i18n.translate('Escrow & Contracts', 'የውል እና ክፍያ ዋስትና') }}</span>
+              </a>
+
+              <a
+                routerLink="/wallet"
+                routerLinkActive="active"
+                (click)="onLinkClick()"
+                class="sidebar-item">
+                <span class="item-label">💰 {{ i18n.translate('Wallet & Receipts', 'ዋሌት እና ደረሰኞች', 'ዋሌትን ደረሰኛትን', 'Kiisha & Nagahee') }}</span>
               </a>
 
               <!-- Candidate Messaging -->
@@ -123,7 +133,7 @@ import { Subscription, interval } from 'rxjs';
             <!-- 2. PROVIDER / TALENT WORKSPACE -->
             <div class="nav-group" *ngIf="isProviderMode()">
               <div class="nav-group-title provider-title">
-                {{ i18n.lang() === 'am' ? 'የባለሙያ ዋና ኃላፊነቶች' : 'TALENT RESPONSIBILITIES' }}
+                {{ i18n.translate('TALENT RESPONSIBILITIES', 'የባለሙያ ዋና ኃላፊነቶች', 'ሓላፍነት ክኢላታት', 'ITTI GAAFATAMUMMAA OGEEYYII') }}
               </div>
 
               <!-- Recommended -->
@@ -151,6 +161,14 @@ import { Subscription, interval } from 'rxjs';
                 (click)="onLinkClick()"
                 class="sidebar-item">
                 <span class="item-label">{{ i18n.translate('My Work & Escrows', 'የስራ ውሎች እና ክፍያ') }}</span>
+              </a>
+
+              <a
+                routerLink="/wallet"
+                routerLinkActive="active"
+                (click)="onLinkClick()"
+                class="sidebar-item">
+                <span class="item-label">💰 {{ i18n.translate('Wallet & Payouts', 'ዋሌት እና ክፍያዎች', 'ዋሌትን ክፍሊታትን', 'Kiisha & Kaffaltii') }}</span>
               </a>
 
               <!-- Client Messages -->
@@ -185,7 +203,7 @@ import { Subscription, interval } from 'rxjs';
             <!-- 3. ADMIN GOVERNANCE CONSOLE -->
             <div class="nav-group" *ngIf="isAdmin()">
               <div class="nav-group-title admin-title">
-                {{ i18n.lang() === 'am' ? 'የስርዓት አስተዳደር' : 'SYSTEM ADMINISTRATION' }}
+                {{ i18n.translate('SYSTEM ADMINISTRATION', 'የስርዓት አስተዳደር', 'ምምሕዳር ስርዓት', 'BULCHIINSA SIRNAA') }}
               </div>
 
               <!-- Admin Console -->
@@ -229,22 +247,40 @@ import { Subscription, interval } from 'rxjs';
             <!-- 4. MARKETPLACE DISCOVERY (Shared) -->
             <div class="nav-group">
               <div class="nav-group-title">
-                {{ i18n.lang() === 'am' ? 'የገበያ አሰሳ' : 'MARKETPLACE DISCOVERY' }}
+                {{ i18n.translate('MARKETPLACE DISCOVERY', 'የገበያ አሰሳ', 'ዳህሳስ ዕዳጋ', 'SAKANNA GABAA BARBAADUU') }}
               </div>
 
               <a
                 routerLink="/browse"
                 routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }"
                 (click)="onLinkClick()"
                 class="sidebar-item">
                 <span class="item-label">{{ isSeekerMode() ? i18n.translate('Browse Talent & Services', 'ባለሙያዎችን እና አገልግሎቶችን ያስሱ') : i18n.translate('Browse Marketplace', 'የስራ ገበያ ያስሱ') }}</span>
+              </a>
+
+              <a
+                routerLink="/browse"
+                [queryParams]="{ map: 1 }"
+                (click)="onLinkClick()"
+                class="sidebar-item map-sidebar-link">
+                <span class="item-label">🗺️ {{ i18n.translate('Live Ethiopian Map', 'የቀጥታ የኢትዮጵያ ካርታ') }}</span>
+              </a>
+
+              <a
+                *ngIf="currentUser"
+                routerLink="/saved"
+                routerLinkActive="active"
+                (click)="onLinkClick()"
+                class="sidebar-item">
+                <span class="item-label">🔖 {{ i18n.translate('Saved & Job Alerts', 'የተቀመጡ እና ማሳወቂያዎች') }}</span>
               </a>
             </div>
 
             <!-- 5. TRUST & POLICIES -->
             <div class="nav-group">
               <div class="nav-group-title">
-                {{ i18n.lang() === 'am' ? 'እምነት እና ህጋዊ' : 'TRUST & POLICIES' }}
+                {{ i18n.translate('TRUST & POLICIES', 'እምነት እና ህጋዊ', 'እምነትን ሕግን', 'AMANTAA FI SEEROTA') }}
               </div>
 
               <a
@@ -271,7 +307,7 @@ import { Subscription, interval } from 'rxjs';
               <div class="user-display-name">{{ currentUser.fullName || currentUser.email }}</div>
               <div class="user-display-role">
                 <span>{{ getCleanRoleLabel() }}</span>
-                <span *ngIf="currentUser.isVerified" class="text-verified">(Verified)</span>
+                <span *ngIf="currentUser.isVerified" class="text-verified">({{ i18n.translate('Verified', 'የተረጋገጠ') }})</span>
               </div>
             </div>
           </div>
@@ -635,10 +671,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   getCleanRoleLabel(): string {
     if (!this.currentUser || !this.currentUser.roles || this.currentUser.roles.length === 0) {
-      return 'USER';
+      return this.i18n.translate('USER', 'ተጠቃሚ');
     }
-    return this.currentUser.roles
-      .map(r => r.replace(/^ROLE_/, ''))
-      .join(', ');
+    return this.i18n.translateRoles(
+      this.currentUser.roles.map(r => r.replace(/^ROLE_/, ''))
+    );
   }
 }

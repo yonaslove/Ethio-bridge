@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../services/api.service';
+import { I18nService } from '../../services/i18n.service';
 import { EvaluationReport } from '../../models/models';
 
 @Component({
@@ -10,20 +11,19 @@ import { EvaluationReport } from '../../models/models';
   template: `
     <div class="container eval-page">
       <div class="eval-header">
-        <div class="badge badge-job" style="margin-bottom: 0.5rem;">Empirical Research</div>
-        <h1>Research Evaluation & Scientific Benchmarks</h1>
+        <div class="badge badge-job" style="margin-bottom: 0.5rem;">{{ i18n.translate('Empirical Research', 'ሳይንሳዊ ምርምር') }}</div>
+        <h1>{{ i18n.translate('Research Evaluation & Scientific Benchmarks', 'የAI ምዘና እና ሳይንሳዊ መለኪያዎች') }}</h1>
         <p class="subtitle">
-          Rigorous comparison between classical keyword search and explainable semantic AI matching
-          across 120 queries and 3,600 evaluated candidate pairs.
+          {{ i18n.translate('Rigorous comparison between classical keyword search and explainable semantic AI matching across 120 queries and 3,600 evaluated candidate pairs.', 'በባህላዊ የቁልፍ ቃል ፍለጋ እና በAI ትርጉም ማዛመድ መካከል የተደረገ ንጽጽር።') }}
         </p>
       </div>
 
       <!-- Sample / Fallback Notice Banner -->
       <div *ngIf="report?.isSampleData" class="sample-warning-banner">
-        <span class="sample-badge">SAMPLE ONLY</span>
+        <span class="sample-badge">{{ i18n.translate('SAMPLE ONLY', 'ናሙና ብቻ') }}</span>
         <div>
-          <strong>Notice: AI evaluation service is currently offline.</strong>
-          The figures displayed below represent sample demonstration values and are NOT live empirical benchmark results.
+          <strong>{{ i18n.translate('Notice: AI evaluation service is currently offline.', 'ማሳሰቢያ፡ የAI ምዘና አገልግሎት በአሁኑ ጊዜ ዝግ ነው።') }}</strong>
+          {{ i18n.translate('The figures displayed below represent sample demonstration values.', 'ከታች የሚታዩት አሃዞች የናሙና ውጤቶች ናቸው።') }}
         </div>
       </div>
 
@@ -31,38 +31,38 @@ import { EvaluationReport } from '../../models/models';
       <div class="highlights-grid">
         <div class="card metric-card">
           <div class="metric-top">
-            <span class="metric-name">Precision&#64;5 Gain</span>
+            <span class="metric-name">{{ i18n.translate('Precision@5 Gain', 'የPrecision@5 እድገት') }}</span>
             <span class="badge badge-status-open">+24.7%</span>
           </div>
           <div class="metric-main">0.865 vs 0.618</div>
-          <p class="metric-sub">Mean relevant providers among top-5 recommendations across all categories.</p>
+          <p class="metric-sub">{{ i18n.translate('Mean relevant providers among top-5 recommendations across all categories.', 'በሁሉም ዘርፎች ከላይ ባሉ 5 የAI ምክሮች ውስጥ ትክክለኛ ባለሙያዎች።') }}</p>
         </div>
 
         <div class="card metric-card">
           <div class="metric-top">
-            <span class="metric-name">Ranking Quality (nDCG&#64;5)</span>
+            <span class="metric-name">{{ i18n.translate('Ranking Quality (nDCG@5)', 'የደረጃ ጥራት (nDCG@5)') }}</span>
             <span class="badge badge-freelance">0.893</span>
           </div>
           <div class="metric-main">+0.246 Δ</div>
-          <p class="metric-sub">Graded ranking quality on a 0-3 relevance rubric against ideal ordering.</p>
+          <p class="metric-sub">{{ i18n.translate('Graded ranking quality on a 0-3 relevance rubric against ideal ordering.', 'ከ0-3 ባለው የጥራት መለኪያ የተገመገመ።') }}</p>
         </div>
 
         <div class="card metric-card">
           <div class="metric-top">
-            <span class="metric-name">Statistical Significance</span>
+            <span class="metric-name">{{ i18n.translate('Statistical Significance', 'ስታቲስቲካዊ ጠቀሜታ') }}</span>
             <span class="badge badge-job">p < 0.001</span>
           </div>
-          <div class="metric-main">Significant</div>
-          <p class="metric-sub">Paired t-test on per-query differences; 95% bootstrap CI excludes zero.</p>
+          <div class="metric-main">{{ i18n.translate('Significant', 'ጉልህ ልዩነት') }}</div>
+          <p class="metric-sub">{{ i18n.translate('Paired t-test on per-query differences; 95% bootstrap CI excludes zero.', '95% የስታቲስቲክስ እርግጠኝነት።') }}</p>
         </div>
 
         <div class="card metric-card">
           <div class="metric-top">
-            <span class="metric-name">P95 Inference Latency</span>
+            <span class="metric-name">{{ i18n.translate('P95 Inference Latency', 'የምላሽ ፍጥነት (P95)') }}</span>
             <span class="badge badge-status-open">< 25 ms</span>
           </div>
           <div class="metric-main">23.1 ms</div>
-          <p class="metric-sub">Measured on CPU with LRU text embedding hashing and caching.</p>
+          <p class="metric-sub">{{ i18n.translate('Measured on CPU with LRU text embedding hashing and caching.', 'በCPU ላይ የተለካ ፈጣን የAI ምላሽ።') }}</p>
         </div>
       </div>
 
@@ -70,11 +70,11 @@ import { EvaluationReport } from '../../models/models';
       <div class="card table-card" *ngIf="report">
         <div class="flex justify-between items-center" style="margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
           <div>
-            <h2>Category-by-Category Benchmark Results</h2>
-            <p>Evaluated on identical frozen candidate pools (N=30 per query) with double-labeled ground truth.</p>
+            <h2>{{ i18n.translate('Category-by-Category Benchmark Results', 'በየዘርፉ የምዘና ውጤቶች') }}</h2>
+            <p>{{ i18n.translate('Evaluated on identical frozen candidate pools (N=30 per query) with double-labeled ground truth.', 'በተመሳሳይ የእጩዎች ስብስብ ላይ የተገመገመ።') }}</p>
           </div>
           <div class="rubric-pill">
-            Rubric: Graded Relevance 0 (Not Relevant) to 3 (Highly Relevant)
+            {{ i18n.translate('Rubric: Graded Relevance 0 to 3', 'መለኪያ፡ 0 እስከ 3 ተዛማጅነት') }}
           </div>
         </div>
 
@@ -304,7 +304,7 @@ import { EvaluationReport } from '../../models/models';
 export class EvaluationComponent implements OnInit {
   report?: EvaluationReport;
 
-  constructor(private apiService: ApiService) {}
+  constructor(private apiService: ApiService, public i18n: I18nService) {}
 
   ngOnInit(): void {
     this.apiService.getEvaluationReport().subscribe(r => this.report = r);

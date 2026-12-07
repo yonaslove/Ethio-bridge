@@ -38,6 +38,7 @@ public class AuthService {
     private final SmsService smsService;
     private final EmailService emailService;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
 
     // Token store with 24-hour TTL: token -> SessionDetails
     public record SessionDetails(String username, UUID userId, List<String> roles, long expiresAtMillis) {
@@ -82,7 +83,8 @@ public class AuthService {
                        org.springframework.security.crypto.password.PasswordEncoder passwordEncoder,
                        SmsService smsService,
                        EmailService emailService,
-                       AuditLogService auditLogService) {
+                       AuditLogService auditLogService,
+                       @org.springframework.beans.factory.annotation.Autowired(required = false) NotificationService notificationService) {
         this.appUserRepository = appUserRepository;
         this.seekerProfileRepository = seekerProfileRepository;
         this.providerProfileRepository = providerProfileRepository;
@@ -93,6 +95,21 @@ public class AuthService {
         this.smsService = smsService;
         this.emailService = emailService;
         this.auditLogService = auditLogService;
+        this.notificationService = notificationService;
+    }
+
+    public AuthService(AppUserRepository appUserRepository,
+                       SeekerProfileRepository seekerProfileRepository,
+                       ProviderProfileRepository providerProfileRepository,
+                       SkillRepository skillRepository,
+                       ProviderSkillRepository providerSkillRepository,
+                       LocationRepository locationRepository,
+                       org.springframework.security.crypto.password.PasswordEncoder passwordEncoder,
+                       SmsService smsService,
+                       EmailService emailService,
+                       AuditLogService auditLogService) {
+        this(appUserRepository, seekerProfileRepository, providerProfileRepository, skillRepository,
+                providerSkillRepository, locationRepository, passwordEncoder, smsService, emailService, auditLogService, null);
     }
 
     public AuthService(AppUserRepository appUserRepository,
@@ -103,7 +120,7 @@ public class AuthService {
                        LocationRepository locationRepository,
                        org.springframework.security.crypto.password.PasswordEncoder passwordEncoder) {
         this(appUserRepository, seekerProfileRepository, providerProfileRepository, skillRepository,
-                providerSkillRepository, locationRepository, passwordEncoder, null, null, null);
+                providerSkillRepository, locationRepository, passwordEncoder, null, null, null, null);
     }
 
     public AuthResponseDto login(LoginRequest req) {
@@ -277,7 +294,24 @@ public class AuthService {
         user = appUserRepository.saveAndFlush(user);
 
         Location location = null;
-        if (req.getLocationId() != null) {
+        if (req.getCustomLocation() != null && !req.getCustomLocation().isBlank()) {
+            String customName = req.getCustomLocation().trim();
+            location = locationRepository.findFirstByNameIgnoreCase(customName)
+                    .orElseGet(() -> {
+                        Location loc = new Location();
+                        loc.setName(customName);
+                        loc.setRegion("Ethiopia (Custom / User Address)");
+                        loc.setCountry("ET");
+                        loc.setLatitude(req.getLatitude() != null ? req.getLatitude() : 9.0054);
+                        loc.setLongitude(req.getLongitude() != null ? req.getLongitude() : 38.7636);
+                        return locationRepository.save(loc);
+                    });
+            if (req.getLatitude() != null && req.getLongitude() != null) {
+                location.setLatitude(req.getLatitude());
+                location.setLongitude(req.getLongitude());
+                locationRepository.save(location);
+            }
+        } else if (req.getLocationId() != null) {
             location = locationRepository.findById(req.getLocationId()).orElse(null);
         } else {
             location = locationRepository.findById(1L).orElse(null);
@@ -323,6 +357,26 @@ public class AuthService {
                     Optional<Skill> sk = skillRepository.findById(sId);
                     if (sk.isPresent()) {
                         ProviderSkill ps = new ProviderSkill(pp, sk.get(), 4, new BigDecimal("3.0"));
+                        providerSkillRepository.save(ps);
+                    }
+                }
+            }
+
+            // Custom user-defined skills added via 'Other'
+            if (req.getCustomSkills() != null && !req.getCustomSkills().isEmpty()) {
+                for (String cSkill : req.getCustomSkills()) {
+                    if (cSkill != null && !cSkill.isBlank()) {
+                        String sName = cSkill.trim();
+                        Skill sk = skillRepository.findFirstByNameIgnoreCase(sName)
+                                .orElseGet(() -> {
+                                    Skill newSk = new Skill();
+                                    newSk.setName(sName);
+                                    newSk.setSlug(sName.toLowerCase().replaceAll("[^a-z0-9]+", "-"));
+                                    newSk.setCategory(com.ethiobridge.model.SkillCategory.OTHER);
+                                    newSk.setActive(true);
+                                    return skillRepository.save(newSk);
+                                });
+                        ProviderSkill ps = new ProviderSkill(pp, sk, 4, new BigDecimal("3.0"));
                         providerSkillRepository.save(ps);
                     }
                 }
@@ -432,7 +486,7 @@ public class AuthService {
         }
     }
 
-    public String sendPhoneVerification(UUID userId, String phoneNumber) {
+    public SmsService.OtpSendResult sendPhoneVerification(UUID userId, String phoneNumber) {
         AppUser user = appUserRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
@@ -440,7 +494,19 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "SMS service unavailable");
         }
 
-        return smsService.sendVerificationOtp(phoneNumber);
+        SmsService.OtpSendResult res = smsService.sendVerificationOtp(phoneNumber);
+
+        if (notificationService != null) {
+            notificationService.sendNotification(
+                    userId,
+                    "Ethio Telecom / Safaricom SMS OTP",
+                    "Your phone verification security code is " + res.code() + ". Valid for 5 minutes.",
+                    "SYSTEM",
+                    "/verification"
+            );
+        }
+
+        return res;
     }
 
     public boolean verifyPhoneCode(UUID userId, String phoneNumber, String code) {

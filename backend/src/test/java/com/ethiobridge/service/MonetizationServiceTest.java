@@ -96,7 +96,7 @@ public class MonetizationServiceTest {
     }
 
     @Test
-    @DisplayName("promoteListingToFeatured marks listing featured and records revenue")
+    @DisplayName("promoteListingToFeatured routes to hosted checkout for 14-day featured listing")
     void testPromoteListingToFeatured() {
         Listing listing = new Listing();
         listing.setId(listingId);
@@ -104,14 +104,20 @@ public class MonetizationServiceTest {
         listing.setTitle("Senior Full-Stack Developer");
 
         when(listingRepository.findById(listingId)).thenReturn(Optional.of(listing));
-        when(listingRepository.save(any(Listing.class))).thenAnswer(i -> i.getArgument(0));
+
+        Map<String, Object> checkoutMap = new HashMap<>();
+        checkoutMap.put("checkoutUrl", "https://checkout.chapa.co/test/CHP-FEAT-123");
+        checkoutMap.put("txRef", "CHP-FEAT-123");
+        checkoutMap.put("status", "success");
+
+        when(paymentService.initializeCheckout(isNull(), isNull(), eq(seekerId), eq(new BigDecimal("500.00")), eq("FEATURED_LISTING:" + listingId), eq("TELEBIRR"), isNull()))
+                .thenReturn(checkoutMap);
 
         Map<String, Object> result = monetizationService.promoteListingToFeatured(seekerId, listingId, "TELEBIRR");
 
-        assertTrue((Boolean) result.get("success"));
-        assertNotNull(listing.getFeaturedUntil());
-        verify(revenueRepository).save(any(PlatformRevenue.class));
-        verify(notificationService).sendNotification(eq(seekerId), contains("FEATURED"), anyString(), eq("LISTING"), anyString());
+        assertEquals("PENDING_PAYMENT", result.get("status"));
+        assertEquals(new BigDecimal("500.00"), result.get("price"));
+        assertEquals("https://checkout.chapa.co/test/CHP-FEAT-123", result.get("checkoutUrl"));
     }
 
     @Test

@@ -71,7 +71,8 @@ public class VerificationServiceTest {
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
         UserVerification v = verificationService.submitVerification(
-                userId, "FAYDA_NATIONAL_ID", "FAN-9876-5432-ET", "+251911223344", "data:image/png;base64,demo", null
+                userId, "FAYDA_NATIONAL_ID", "FAN-9876-5432-ET", "+251911223344",
+                "data:image/png;base64,demo", null, null, "Sara Bekele"
         );
 
         assertNotNull(v);

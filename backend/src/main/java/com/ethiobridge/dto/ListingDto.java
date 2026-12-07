@@ -30,7 +30,10 @@ public class ListingDto {
     private List<ListingSkillDto> skills = new ArrayList<>();
     private OffsetDateTime publishedAt;
     private OffsetDateTime createdAt;
+
+    @com.fasterxml.jackson.annotation.JsonProperty("isFeatured")
     private boolean isFeatured;
+
     private OffsetDateTime featuredUntil;
 
     public ListingDto() {}
@@ -95,8 +98,14 @@ public class ListingDto {
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
 
+    @com.fasterxml.jackson.annotation.JsonProperty("isFeatured")
     public boolean isFeatured() { return isFeatured; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("isFeatured")
     public void setFeatured(boolean featured) { isFeatured = featured; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("featured")
+    public boolean getFeatured() { return isFeatured; }
 
     public OffsetDateTime getFeaturedUntil() { return featuredUntil; }
     public void setFeaturedUntil(OffsetDateTime featuredUntil) { this.featuredUntil = featuredUntil; }

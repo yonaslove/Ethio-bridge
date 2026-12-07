@@ -80,23 +80,37 @@ import { ProviderProfile, Location, Skill, ProviderSkill } from '../../models/mo
 
             <div class="form-group">
               <label class="form-label">Location (City / Zone)</label>
-              <select [(ngModel)]="profile.locationId" class="form-select">
+              <select [(ngModel)]="locationSelectValue" class="form-select">
                 <option [ngValue]="null">Select location...</option>
-                <option *ngFor="let loc of locations" [ngValue]="loc.id">{{ loc.name }}</option>
+                <option *ngFor="let loc of locations" [ngValue]="loc.id">{{ loc.name }} ({{ loc.region }})</option>
+                <option value="__OTHER__">➕ Other (Add custom location...)</option>
               </select>
+              <div *ngIf="locationSelectValue === '__OTHER__'" style="margin-top: 0.45rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                <input type="text" [(ngModel)]="customLocationName" class="form-input" placeholder="City / Area (e.g. Bishoftu, Bole Bulbula)..." />
+                <input type="text" [(ngModel)]="customLocationRegion" class="form-input" placeholder="Region (optional, e.g. Oromia, Addis Ababa)" />
+              </div>
             </div>
           </div>
 
           <div class="grid grid-cols-3 gap-4">
             <div class="form-group">
               <label class="form-label">Availability</label>
-              <select [(ngModel)]="profile.availability" class="form-select">
+              <select [(ngModel)]="availabilitySelectValue" class="form-select">
                 <option value="FULL_TIME">Full Time</option>
                 <option value="PART_TIME">Part Time</option>
                 <option value="HOURLY">Hourly / Consulting</option>
                 <option value="ONE_OFF">One-Off Gigs</option>
                 <option value="UNAVAILABLE">Unavailable</option>
+                <option value="__OTHER__">➕ Other (Specify custom...)</option>
               </select>
+              <input
+                *ngIf="availabilitySelectValue === '__OTHER__'"
+                type="text"
+                [(ngModel)]="customAvailability"
+                class="form-input"
+                style="margin-top: 0.45rem;"
+                placeholder="e.g. Weekends Only, Night Shift..."
+              />
             </div>
 
             <div class="form-group">
@@ -154,14 +168,84 @@ import { ProviderProfile, Location, Skill, ProviderSkill } from '../../models/mo
               </label>
             </div>
             <div *ngIf="cvParsedResult" style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border); font-size: 0.85rem;">
-              <div style="margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
-                <div>
-                  <span style="color: #059669; font-weight: 700;">✓ Successfully scanned document!</span>
-                  <span style="color: #64748B;"> Review the extracted fields below before confirming changes to your profile.</span>
+              
+              <!-- Rejection Banner (Candidate Name Mismatch or Verification Failed) -->
+              <div *ngIf="!cvParsedResult.isValid" style="background: #FEF2F2; border: 1.5px solid #F87171; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; color: #991B1B;">
+                <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                  <span style="font-size: 1.4rem; line-height: 1; color: #DC2626;">✕</span>
+                  <div style="flex: 1;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 0.25rem;">
+                      <strong style="font-size: 0.95rem; color: #B91C1C;">
+                        CV Verification Failed: Candidate Name Mismatch
+                      </strong>
+                      <span class="badge" style="background: #DC2626; color: #fff; font-size: 0.72rem; padding: 0.2rem 0.5rem; border-radius: 4px;">
+                        REJECTED
+                      </span>
+                    </div>
+                    <p style="margin: 0 0 0.5rem 0; font-size: 0.82rem; color: #7F1D1D; line-height: 1.4;">
+                      {{ cvParsedResult.failureReason || 'Candidate name on this document does not match your registered profile name. EthioBridge requires that uploaded credentials strictly belong to the account holder.' }}
+                    </p>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; font-size: 0.8rem; background: #FFF5F5; padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px dashed #FCA5A5;">
+                      <div>
+                        <span style="color: #64748B;">Registered User:</span>
+                        <strong style="color: #1E293B; margin-left: 0.25rem;">{{ cvParsedResult.registeredName || profile?.fullName || 'Current User' }}</strong>
+                      </div>
+                      <div style="color: #CBD5E1;">|</div>
+                      <div>
+                        <span style="color: #64748B;">CV Candidate Name:</span>
+                        <strong style="color: #DC2626; margin-left: 0.25rem;">{{ cvParsedResult.detectedCandidateName || 'Unspecified / Missing' }}</strong>
+                      </div>
+                      <div *ngIf="cvParsedResult.nameMatchScore !== undefined" style="color: #CBD5E1;">|</div>
+                      <div *ngIf="cvParsedResult.nameMatchScore !== undefined">
+                        <span style="color: #64748B;">Patronymic Similarity:</span>
+                        <strong style="color: #DC2626; margin-left: 0.25rem;">{{ cvParsedResult.nameMatchScore * 100 | number:'1.0-0' }}%</strong>
+                        <span style="font-size: 0.7rem; color: #94A3B8;"> (70% required)</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <span *ngIf="cvParsedResult.source === 'NLP_RESUME_AI'" class="badge badge-job" style="font-size: 0.75rem;">
-                  🧠 Neural NLP Scanner Verified
-                </span>
+              </div>
+
+              <!-- Success Banner (When identity & multi-criteria validation passes) -->
+              <div *ngIf="cvParsedResult.isValid" style="background: #ECFDF5; border: 1.5px solid #10B981; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1rem; color: #065F46;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+                  <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <span style="font-size: 1.3rem; color: #059669;">✓</span>
+                    <div>
+                      <strong style="font-size: 0.92rem; display: block; color: #065F46;">Successfully verified and scanned your CV!</strong>
+                      <span style="font-size: 0.8rem; color: #047857;">
+                        Candidate name <strong>{{ cvParsedResult.detectedCandidateName }}</strong> matches your registered account. All validation criteria passed.
+                      </span>
+                    </div>
+                  </div>
+                  <span *ngIf="cvParsedResult.source === 'NLP_RESUME_AI'" class="badge badge-job" style="font-size: 0.75rem; background: #059669; color: #fff;">
+                    🧠 Neural NLP Scanner Verified
+                  </span>
+                </div>
+              </div>
+
+              <!-- Multi-Criteria Audit Checklist -->
+              <div *ngIf="cvParsedResult.validationChecks && cvParsedResult.validationChecks.length > 0" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.85rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; border-bottom: 1px solid #E2E8F0; padding-bottom: 0.35rem;">
+                  <span style="font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; letter-spacing: 0.04em;">
+                    📋 AI Document & Identity Audit Checklist
+                  </span>
+                  <span [style.color]="cvParsedResult.isValid ? '#059669' : '#DC2626'" style="font-weight: 700; font-size: 0.75rem;">
+                    {{ cvParsedResult.isValid ? '✓ ALL CRITERIA VERIFIED' : '✕ VERIFICATION REJECTED' }}
+                  </span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                  <div *ngFor="let check of cvParsedResult.validationChecks" style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.78rem;">
+                    <span *ngIf="check.status === 'PASS'" style="color: #059669; font-weight: 700; min-width: 45px;">[PASS]</span>
+                    <span *ngIf="check.status === 'FAIL'" style="color: #DC2626; font-weight: 700; min-width: 45px;">[FAIL]</span>
+                    <span *ngIf="check.status === 'WARN'" style="color: #D97706; font-weight: 700; min-width: 45px;">[WARN]</span>
+                    <span *ngIf="check.status === 'INFO'" style="color: #64748B; font-weight: 700; min-width: 45px;">[INFO]</span>
+                    <div style="flex: 1;">
+                      <strong style="color: #1E293B;">{{ check.name }}:</strong>
+                      <span style="color: #475569; margin-left: 0.25rem;">{{ check.detail }}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <!-- AI Match Score & Summary if provided by model -->
@@ -203,10 +287,18 @@ import { ProviderProfile, Location, Skill, ProviderSkill } from '../../models/mo
                 </div>
               </div>
 
-              <div style="display: flex; gap: 0.5rem; align-items: center;">
-                <button type="button" (click)="applyCvDetectedData()" class="btn btn-primary btn-xs">
+              <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 0.5rem;">
+                <button type="button" 
+                        (click)="applyCvDetectedData()" 
+                        class="btn btn-primary btn-xs"
+                        [disabled]="!cvParsedResult.isValid"
+                        [title]="cvParsedResult.isValid ? 'Apply skills to profile draft' : 'Disabled: Candidate name mismatch. Cannot apply third-party CV data.'">
                   ✓ Confirm & Apply Skills to Profile
                 </button>
+                <label *ngIf="!cvParsedResult.isValid" class="btn btn-secondary btn-xs" style="cursor: pointer; margin: 0;">
+                  ↻ Re-Upload My Own CV
+                  <input type="file" (change)="onCvFileSelected($event)" accept=".pdf,.docx,.txt" style="display: none;" [disabled]="parsingCv" />
+                </label>
                 <button type="button" (click)="cvParsedResult = null" class="btn btn-outline btn-xs">
                   Discard
                 </button>
@@ -225,7 +317,17 @@ import { ProviderProfile, Location, Skill, ProviderSkill } from '../../models/mo
               <select [(ngModel)]="selectedSkillId" class="form-select flex-1">
                 <option [ngValue]="null">Select a skill from catalog...</option>
                 <option *ngFor="let s of catalogSkills" [ngValue]="s.id">{{ s.name }} ({{ s.category }})</option>
+                <option value="__OTHER__">➕ Other (Add custom skill...)</option>
               </select>
+
+              <input
+                *ngIf="selectedSkillId === '__OTHER__'"
+                type="text"
+                [(ngModel)]="customSkillInput"
+                (keyup.enter)="addSkill()"
+                class="form-input flex-1"
+                placeholder="Enter custom skill name..."
+              />
 
               <select [(ngModel)]="skillProficiency" class="form-select" style="width: 150px;">
                 <option [ngValue]="5">5 - Expert</option>
@@ -237,7 +339,7 @@ import { ProviderProfile, Location, Skill, ProviderSkill } from '../../models/mo
 
               <input type="number" [(ngModel)]="skillYears" class="form-input" style="width: 110px;" placeholder="Years" min="0" step="0.5" />
 
-              <button (click)="addSkill()" [disabled]="!selectedSkillId" class="btn btn-secondary">+ Add</button>
+              <button (click)="addSkill()" [disabled]="!canAddProfileSkill()" class="btn btn-secondary">+ Add</button>
             </div>
 
             <div class="skills-list" *ngIf="profile.skills && profile.skills.length > 0">
@@ -1053,7 +1155,14 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
   locations: Location[] = [];
   catalogSkills: Skill[] = [];
 
-  selectedSkillId: number | null = null;
+  locationSelectValue: number | '__OTHER__' | null = null;
+  customLocationName = '';
+  customLocationRegion = '';
+  availabilitySelectValue = 'FULL_TIME';
+  customAvailability = '';
+
+  selectedSkillId: number | '__OTHER__' | null = null;
+  customSkillInput = '';
   skillProficiency = 4;
   skillYears = 2.0;
 
@@ -1321,6 +1430,7 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
           p.isPro = !!(p.isPro || (p as any).pro);
         }
         this.profile = p;
+        this.syncSelectionsFromProfile(p);
       },
       error: (err) => {
         this.loadingProfile = false;
@@ -1350,6 +1460,7 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
       isPro: false,
       skills: []
     } as any;
+    this.syncSelectionsFromProfile(this.profile);
   }
 
   onCvFileSelected(event: any): void {
@@ -1365,11 +1476,15 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.parsingCv = false;
         this.cvParsedResult = res;
-        this.toastService.success(`Scanned CV! Found ${res.skills?.length || 0} skills matching platform catalog.`, 'CV Parsed');
+        if (res.isValid) {
+          this.toastService.success(`Scanned & Verified CV for ${res.detectedCandidateName || 'account holder'}! Found ${res.skills?.length || 0} skills.`, 'CV Verified');
+        } else {
+          this.toastService.error(res.failureReason || 'CV verification failed. Candidate name does not match registered profile.', 'Verification Failed');
+        }
       },
-      error: () => {
+      error: (err) => {
         this.parsingCv = false;
-        this.toastService.error('Failed to parse CV document.');
+        this.toastService.error(err?.error?.error || 'Failed to parse CV document.');
       }
     });
   }
@@ -1377,10 +1492,41 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
   applyCvDetectedData(): void {
     if (!this.cvParsedResult || !this.profile) return;
 
-    if (this.cvParsedResult.yearsExperience && !this.profile.yearsExperience) {
+    if (!this.cvParsedResult.isValid) {
+      this.toastService.error(this.cvParsedResult.failureReason || 'Cannot apply unverified third-party CV data to your profile.', 'Action Blocked');
+      return;
+    }
+
+    // 1. Update Years of Experience
+    if (this.cvParsedResult.yearsExperience) {
       this.profile.yearsExperience = this.cvParsedResult.yearsExperience;
     }
 
+    // 2. Update Education from CV
+    if (this.cvParsedResult.education && this.cvParsedResult.education.length > 0) {
+      this.profile.education = this.cvParsedResult.education.join(', ');
+    }
+
+    // 3. Update Headline from Category
+    if (this.cvParsedResult.category && (!this.profile.headline || this.profile.headline === 'Independent Professional')) {
+      this.profile.headline = this.cvParsedResult.category + ' Specialist';
+    }
+
+    // 4. Update Bio with AI Professional Summary
+    if (this.cvParsedResult.summary) {
+      if (!this.profile.bio || this.profile.bio.length < 20) {
+        this.profile.bio = this.cvParsedResult.summary;
+      } else if (!this.profile.bio.includes(this.cvParsedResult.summary)) {
+        this.profile.bio = this.cvParsedResult.summary + ' ' + this.profile.bio;
+      }
+    }
+
+    // 5. Update Category Focus
+    if (this.cvParsedResult.category && (!this.profile.categoryFocus || this.profile.categoryFocus === 'ANY')) {
+      this.profile.categoryFocus = this.cvParsedResult.category;
+    }
+
+    // 6. Apply detected catalog skills
     if (this.cvParsedResult.skills && this.cvParsedResult.skills.length > 0) {
       if (!this.profile.skills) this.profile.skills = [];
       const existingSkillIds = new Set(this.profile.skills.map(s => s.skillId));
@@ -1398,12 +1544,61 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
           existingSkillIds.add(sk.skillId);
         }
       }
-      this.toastService.info('Applied detected skills to profile draft. Click Save Profile to persist.', 'Profile Updated');
+    }
+
+    // 7. Auto-save profile so the backend AI matching engine immediately reflects the verified CV
+    this.saveProfile();
+    this.toastService.success('Applied and saved verified CV! Your profile is now boosted for AI Candidate Matching.', 'AI Candidate Match Boosted');
+  }
+
+  private readonly standardAvailabilities = new Set(['FULL_TIME', 'PART_TIME', 'HOURLY', 'ONE_OFF', 'UNAVAILABLE']);
+
+  private syncSelectionsFromProfile(p: any): void {
+    this.locationSelectValue = p?.locationId ?? null;
+    const avail = p?.availability || 'FULL_TIME';
+    if (this.standardAvailabilities.has(avail)) {
+      this.availabilitySelectValue = avail;
+      this.customAvailability = '';
+    } else {
+      this.availabilitySelectValue = '__OTHER__';
+      this.customAvailability = avail;
     }
   }
 
+  canAddProfileSkill(): boolean {
+    if (this.selectedSkillId === '__OTHER__') {
+      return this.customSkillInput.trim().length > 0;
+    }
+    return this.selectedSkillId !== null;
+  }
+
   addSkill(): void {
-    if (!this.profile || !this.selectedSkillId) return;
+    if (!this.profile) return;
+    if (this.selectedSkillId === '__OTHER__') {
+      const name = this.customSkillInput.trim();
+      if (!name) return;
+      if (!this.profile.skills) this.profile.skills = [];
+      const existingByName = this.profile.skills.find(s => (s.skillName || '').toLowerCase() === name.toLowerCase());
+      if (existingByName) {
+        existingByName.proficiency = this.skillProficiency;
+        existingByName.yearsExperience = this.skillYears;
+      } else {
+        const catalogMatch = this.catalogSkills.find(s => s.name.toLowerCase() === name.toLowerCase());
+        this.profile.skills.push({
+          skillId: catalogMatch ? catalogMatch.id : (undefined as any),
+          customSkillName: catalogMatch ? undefined : name,
+          skillName: catalogMatch ? catalogMatch.name : name,
+          skillSlug: catalogMatch?.slug || '',
+          category: catalogMatch?.category || 'OTHER',
+          proficiency: this.skillProficiency,
+          yearsExperience: this.skillYears
+        } as any);
+      }
+      this.customSkillInput = '';
+      this.selectedSkillId = null;
+      return;
+    }
+    if (!this.selectedSkillId) return;
     const skillObj = this.catalogSkills.find(s => s.id === this.selectedSkillId);
     if (skillObj) {
       if (!this.profile.skills) this.profile.skills = [];
@@ -1433,26 +1628,46 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
 
   saveProfile(): void {
     if (!this.profile) return;
+    if (this.locationSelectValue === '__OTHER__' && !this.customLocationName.trim()) {
+      this.toastService.error('Please enter your custom city/location name.');
+      return;
+    }
+    if (this.availabilitySelectValue === '__OTHER__' && !this.customAvailability.trim()) {
+      this.toastService.error('Please specify your custom availability.');
+      return;
+    }
+
+    if (this.selectedSkillId === '__OTHER__' && this.customSkillInput.trim()) {
+      this.addSkill();
+    }
+
     this.saving = true;
     this.savedSuccess = false;
+
+    const resolvedAvailability = this.availabilitySelectValue === '__OTHER__'
+      ? this.customAvailability.trim()
+      : this.availabilitySelectValue;
 
     this.apiService.updateProviderProfile({
       headline: this.profile.headline,
       bio: this.profile.bio,
       yearsExperience: this.profile.yearsExperience,
-      locationId: this.profile.locationId,
-      availability: this.profile.availability,
+      locationId: this.locationSelectValue === '__OTHER__' ? null : this.locationSelectValue,
+      customLocationName: this.locationSelectValue === '__OTHER__' ? this.customLocationName.trim() : undefined,
+      customLocationRegion: this.locationSelectValue === '__OTHER__' && this.customLocationRegion.trim() ? this.customLocationRegion.trim() : undefined,
+      availability: resolvedAvailability,
       hourlyRate: this.profile.hourlyRate,
       categoryFocus: this.profile.categoryFocus,
       avatarUrl: this.profile.avatarUrl,
       portfolioUrl: this.profile.portfolioUrl,
       education: this.profile.education,
       languages: this.profile.languages
-    }).subscribe({
-      next: (updatedProfile) => {
-        // Now update skills
-        const skillsPayload = (this.profile?.skills || []).map(s => ({
+    } as any).subscribe({
+      next: () => {
+        // Now update skills (supporting both catalog IDs and custom skill names)
+        const skillsPayload = (this.profile?.skills || []).map((s: any) => ({
           skillId: s.skillId,
+          customSkillName: s.customSkillName,
           proficiency: s.proficiency,
           yearsExperience: s.yearsExperience
         }));
@@ -1460,6 +1675,11 @@ export class ProviderProfileComponent implements OnInit, OnDestroy {
         this.apiService.updateProviderSkills(skillsPayload).subscribe({
           next: (withSkills) => {
             this.profile = withSkills;
+            this.syncSelectionsFromProfile(withSkills);
+            this.customLocationName = '';
+            this.customLocationRegion = '';
+            this.apiService.getLocations().subscribe(l => this.locations = l || []);
+            this.apiService.getSkills().subscribe(s => this.catalogSkills = s || []);
             this.saving = false;
             this.savedSuccess = true;
             setTimeout(() => this.savedSuccess = false, 4000);

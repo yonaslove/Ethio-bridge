@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
+import { I18nService } from '../../services/i18n.service';
 import { Listing } from '../../models/models';
 
 @Component({
@@ -14,40 +15,45 @@ import { Listing } from '../../models/models';
     <div class="container my-listings-page">
       <div class="flex justify-between items-center" style="margin-bottom: 2rem;">
         <div>
-          <h1>My Posted Listings</h1>
-          <p class="subtitle">Manage and review candidates for your published job openings and gigs</p>
+          <h1>{{ i18n.translate('My Posted Listings', 'የእኔ የወጡ ስራዎች') }}</h1>
+          <p class="subtitle">{{ i18n.translate('Manage and review candidates for your published job openings and gigs', 'ላወጧቸው የስራ እና የፕሮጀክት ማስታወቂያዎች እጩዎችን ያስተዳድሩ እና ይገምግሙ') }}</p>
         </div>
-        <a routerLink="/listings/new" class="btn btn-primary">+ Post New Listing</a>
+        <a routerLink="/listings/new" class="btn btn-primary">+ {{ i18n.translate('Post New Listing', 'አዲስ ስራ ልጠፍ') }}</a>
       </div>
 
       <div *ngIf="loading" class="card text-center state-card">
-        <p>Loading your listings...</p>
+        <p>{{ i18n.translate('Loading your listings...', 'ማስታወቂያዎችዎን በመጫን ላይ...') }}</p>
       </div>
 
       <div *ngIf="!loading && listings.length === 0" class="card empty-card text-center">
-        <h3>You have not created any listings yet</h3>
-        <p>Create a job opening, freelance project, or local service request to find qualified Ethiopian providers.</p>
-        <a routerLink="/listings/new" class="btn btn-primary" style="margin-top: 1rem;">Post Your First Listing</a>
+        <h3>{{ i18n.translate('You have not created any listings yet', 'እስካሁን ምንም ማስታወቂያ አልፈጠሩም') }}</h3>
+        <p>{{ i18n.translate('Create a job opening, freelance project, or local service request to find qualified Ethiopian providers.', 'ብቁ የኢትዮጵያ ባለሙያዎችን ለማግኘት የስራ፣ የፍሪላንስ ወይም የአገልግሎት ማስታወቂያ ይፍጠሩ።') }}</p>
+        <a routerLink="/listings/new" class="btn btn-primary" style="margin-top: 1rem;">{{ i18n.translate('Post Your First Listing', 'የመጀመሪያውን ማስታወቂያ ይልጠፉ') }}</a>
       </div>
 
       <div *ngIf="!loading && listings.length > 0" class="listings-table-container card">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Title</th>
-              <th>Pillar</th>
-              <th>Status</th>
-              <th>Budget</th>
-              <th>Created</th>
-              <th>Candidates & Actions</th>
+              <th>{{ i18n.translate('Title', 'ርዕስ') }}</th>
+              <th>{{ i18n.translate('Pillar', 'ዘርፍ') }}</th>
+              <th>{{ i18n.translate('Status', 'ሁኔታ') }}</th>
+              <th>{{ i18n.translate('Budget', 'በጀት') }}</th>
+              <th>{{ i18n.translate('Created', 'የተፈጠረበት') }}</th>
+              <th>{{ i18n.translate('Candidates & Actions', 'እጩዎች እና እርምጃዎች') }}</th>
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let l of listings">
+            <tr *ngFor="let l of listings" [class.row-featured]="isListingFeatured(l)">
               <td>
-                <a [routerLink]="['/listings', l.id]" class="listing-link">
-                  <strong>{{ l.title }}</strong>
-                </a>
+                <div class="title-with-badge">
+                  <a [routerLink]="['/listings', l.id]" class="listing-link">
+                    <strong>{{ l.title }}</strong>
+                  </a>
+                  <span *ngIf="isListingFeatured(l)" class="badge-featured-mini" title="Featured at top of marketplace until {{ l.featuredUntil | date:'mediumDate' }}">
+                    ⭐ {{ i18n.translate('FEATURED', 'ልዩ ማስታወቂያ') }}
+                  </span>
+                </div>
               </td>
               <td>
                 <span class="badge" [ngClass]="{
@@ -55,38 +61,47 @@ import { Listing } from '../../models/models';
                   'badge-freelance': l.listingType === 'FREELANCE_PROJECT',
                   'badge-local': l.listingType === 'LOCAL_SERVICE_REQUEST'
                 }">
-                  {{ l.listingType === 'JOB' ? 'Job' : l.listingType === 'FREELANCE_PROJECT' ? 'Freelance' : 'Local' }}
+                  {{ l.listingType === 'JOB' ? i18n.translate('Job', 'ስራ') : l.listingType === 'FREELANCE_PROJECT' ? i18n.translate('Freelance', 'ፍሪላንስ') : i18n.translate('Local', 'አካባቢያዊ') }}
                 </span>
               </td>
               <td>
-                <span class="badge" [ngClass]="l.status === 'OPEN' ? 'badge-status-open' : 'badge-status-draft'">
-                  {{ l.status }}
+                <span class="badge" [ngClass]="l.status === 'OPEN' ? 'badge-status-open' : (l.status === 'CLOSED' ? 'badge-status-closed' : 'badge-status-draft')">
+                  {{ l.status === 'OPEN' ? i18n.translate('OPEN', 'ክፍት') : (l.status === 'CLOSED' ? i18n.translate('CLOSED', 'ዝግ') : i18n.translate('DRAFT', 'ረቂቅ')) }}
                 </span>
               </td>
               <td>
-                {{ l.budgetMax ? l.budgetMax + ' ' + l.currency : 'Negotiable' }}
+                {{ l.budgetMax ? l.budgetMax + ' ' + l.currency : i18n.translate('Negotiable', 'በስምምነት') }}
               </td>
               <td class="text-slate">{{ l.createdAt | date:'shortDate' }}</td>
               <td>
                 <div class="actions-cell">
                   <a [routerLink]="['/listings', l.id, 'candidates']" class="btn btn-primary btn-sm" title="AI Match">
-                    ✦ AI Candidates
+                    ✦ {{ i18n.translate('AI Candidates', 'የAI እጩዎች') }}
                   </a>
                   <a [routerLink]="['/listings', l.id, 'applications']" class="btn btn-secondary btn-sm">
-                    Applications
+                    {{ i18n.translate('Applications', 'ማመልከቻዎች') }}
                   </a>
+                  <a [routerLink]="['/listings', l.id, 'edit']" class="btn btn-outline btn-sm" title="Edit Listing Details">
+                    ✏️ {{ i18n.translate('Edit', 'አርትዕ') }}
+                  </a>
+                  <span *ngIf="isListingFeatured(l)" class="badge-promoted-tag" title="Active until {{ l.featuredUntil | date:'mediumDate' }}">
+                    ⭐ {{ i18n.translate('Promoted (14 Days)', 'ልዩ ማስታወቂያ (14 ቀን)') }}
+                  </span>
                   <button
-                    *ngIf="l.status === 'OPEN' && !l.isFeatured"
+                    *ngIf="l.status === 'OPEN' && !isListingFeatured(l)"
                     (click)="promoteToFeatured(l)"
                     class="btn btn-sm btn-featured-promote"
                     title="Pin to top of marketplace for 14 days">
-                    ⭐ Promote (500 ETB)
+                    ⭐ {{ i18n.translate('Promote (500 ETB)', 'አስተዋውቅ (500 ብር)') }}
                   </button>
                   <button *ngIf="l.status === 'DRAFT'" (click)="publish(l)" class="btn btn-outline btn-sm">
-                    Publish
+                    {{ i18n.translate('Publish', 'አውጣ') }}
+                  </button>
+                  <button *ngIf="l.status === 'CLOSED'" (click)="reopen(l)" class="btn btn-sm btn-reopen" title="Reopen this closed listing to make it OPEN again">
+                    ↻ {{ i18n.translate('Reopen', 'እንደገና ክፈት') }}
                   </button>
                   <button *ngIf="l.status === 'OPEN'" (click)="close(l)" class="btn btn-outline btn-sm">
-                    Close
+                    {{ i18n.translate('Close', 'ዝጋ') }}
                   </button>
                   <button *ngIf="l.status !== 'OPEN'" (click)="deleteListing(l.id)" class="btn-remove-sm" title="Delete">
                     ✕
@@ -137,15 +152,19 @@ import { Listing } from '../../models/models';
             </div>
 
             <div class="payment-method-selector">
-              <label class="section-label">Select Payment Provider:</label>
+              <label class="section-label">Select Payment Provider (Chapa Test-Mode Gateway):</label>
               <div class="method-options">
-                <label class="method-pill" [class.selected]="selectedPaymentMethod === 'TELEBIRR'">
-                  <input type="radio" [(ngModel)]="selectedPaymentMethod" value="TELEBIRR" />
-                  <span>Telebirr</span>
-                </label>
                 <label class="method-pill" [class.selected]="selectedPaymentMethod === 'CHAPA'">
                   <input type="radio" [(ngModel)]="selectedPaymentMethod" value="CHAPA" />
-                  <span>Chapa / Card</span>
+                  <span>Chapa / Card (Test Mode)</span>
+                </label>
+                <label class="method-pill" [class.selected]="selectedPaymentMethod === 'TELEBIRR'">
+                  <input type="radio" [(ngModel)]="selectedPaymentMethod" value="TELEBIRR" />
+                  <span>Telebirr (via Chapa)</span>
+                </label>
+                <label class="method-pill" [class.selected]="selectedPaymentMethod === 'CBE_BIRR'">
+                  <input type="radio" [(ngModel)]="selectedPaymentMethod" value="CBE_BIRR" />
+                  <span>CBE Birr (via Chapa)</span>
                 </label>
               </div>
             </div>
@@ -221,6 +240,40 @@ import { Listing } from '../../models/models';
       font-weight: 700;
       letter-spacing: 0.04em;
     }
+    .row-featured {
+      background-color: #FFFDF5;
+    }
+    .title-with-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .badge-featured-mini {
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+      color: #FFFFFF;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 0.15rem 0.45rem;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      box-shadow: 0 1px 3px rgba(217, 119, 6, 0.3);
+    }
+    .badge-promoted-tag {
+      background: #FEF3C7;
+      color: #B45309;
+      border: 1px solid #FCD34D;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.3rem 0.55rem;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
     .listing-link {
       color: var(--color-charcoal);
     }
@@ -251,6 +304,24 @@ import { Listing } from '../../models/models';
       cursor: pointer;
       font-size: 0.775rem;
       transition: all 0.2s ease;
+    }
+    .btn-reopen {
+      background: #16A34A;
+      color: #FFFFFF;
+      font-weight: 700;
+      border: none;
+      padding: 0.35rem 0.65rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.775rem;
+    }
+    .btn-reopen:hover {
+      background: #15803D;
+    }
+    .badge-status-closed {
+      background: #F1F5F9;
+      color: #475569;
+      border: 1px solid #CBD5E1;
     }
     .btn-featured-promote:hover {
       box-shadow: 0 2px 8px rgba(245, 124, 0, 0.4);
@@ -437,18 +508,60 @@ export class MyListingsComponent implements OnInit {
 
   // Professional In-App Modal State
   promoteModalListing: Listing | null = null;
-  selectedPaymentMethod: 'TELEBIRR' | 'CHAPA' = 'TELEBIRR';
+  selectedPaymentMethod: string = 'CHAPA';
   promoting = false;
 
   deleteListingId: string | null = null;
 
   constructor(
     private apiService: ApiService,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private route: ActivatedRoute,
+    private router: Router,
+    public i18n: I18nService
   ) {}
 
   ngOnInit(): void {
     this.fetchMyListings();
+
+    // Check for return from payment gateway (Chapa / Sandbox testmode)
+    this.route.queryParams.subscribe(params => {
+      const isPromoted = params['chapa_promoted'] || params['amp;chapa_promoted'];
+      const rawTxRef = params['tx_ref'] || params['amp;tx_ref'];
+
+      if (isPromoted && rawTxRef) {
+        this.toastService.info('Verifying listing promotion payment with gateway...', 'Payment Verification');
+        this.apiService.verifyListingPromotion(rawTxRef).subscribe({
+          next: (res) => {
+            if (res && (res.status === 'SUCCESS' || res.isFeatured)) {
+              this.toastService.success(
+                '🎉 Payment verified! Your listing is now ⭐ FEATURED at the top of the marketplace for 14 days!',
+                'Promotion Activated'
+              );
+              this.fetchMyListings();
+              this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+            } else {
+              this.toastService.error('Payment was not completed or failed on Chapa. Promotion was not activated.', 'Payment Incomplete');
+              this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+            }
+          },
+          error: () => {
+            this.toastService.error('Failed to verify payment with gateway.', 'Verification Error');
+            this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+          }
+        });
+      }
+    });
+  }
+
+  isListingFeatured(l: Listing): boolean {
+    if (!l) return false;
+    const isFeat = !!(l.isFeatured || (l as any).featured);
+    if (!isFeat) return false;
+    if (l.featuredUntil) {
+      return new Date(l.featuredUntil).getTime() > Date.now();
+    }
+    return true;
   }
 
   fetchMyListings(): void {
@@ -467,6 +580,18 @@ export class MyListingsComponent implements OnInit {
       next: (res) => {
         l.status = res.status;
         this.toastService.success(`Listing "${l.title}" published and now live!`, 'Listing Published');
+      }
+    });
+  }
+
+  reopen(l: Listing): void {
+    this.apiService.publishListing(l.id).subscribe({
+      next: (res) => {
+        l.status = res.status;
+        this.toastService.success(`Listing "${l.title}" reopened and now OPEN in the marketplace!`, 'Listing Reopened');
+      },
+      error: (err) => {
+        this.toastService.error(err.error?.message || 'Failed to reopen listing.');
       }
     });
   }
@@ -502,7 +627,7 @@ export class MyListingsComponent implements OnInit {
 
   promoteToFeatured(l: Listing): void {
     this.promoteModalListing = l;
-    this.selectedPaymentMethod = 'TELEBIRR';
+    this.selectedPaymentMethod = 'CHAPA';
     this.promoting = false;
   }
 
@@ -516,19 +641,22 @@ export class MyListingsComponent implements OnInit {
     const listing = this.promoteModalListing;
     this.promoting = true;
 
+    // Initiates standard payment process with Chapa / testmode gateway
     this.apiService.promoteListingToFeatured(listing.id, this.selectedPaymentMethod).subscribe({
-      next: () => {
+      next: (res: any) => {
         this.promoting = false;
-        listing.isFeatured = true;
-        this.closePromoteModal();
-        this.toastService.success(
-          `"${listing.title}" is now ⭐ FEATURED at the top of the marketplace!`,
-          'Promotion Activated'
-        );
+        const targetUrl = res?.checkoutUrl || res?.checkout_url;
+        if (targetUrl) {
+          this.closePromoteModal();
+          this.toastService.info('Redirecting to secure Ethiopian payment portal (Chapa / Telebirr / CBE)...', 'Payment Gateway');
+          window.location.href = targetUrl;
+        } else {
+          this.toastService.error('Could not generate checkout portal link. Please try again.');
+        }
       },
       error: (err) => {
         this.promoting = false;
-        this.toastService.error(err.error?.message || 'Promotion failed. Please check your balance or try again.');
+        this.toastService.error(err.error?.message || 'Promotion payment initiation failed. Please try again.');
       }
     });
   }

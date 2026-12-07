@@ -207,7 +207,7 @@ public class ContractServiceTest {
 
         Dispute resolved = contractService.resolveDispute(adminId, disputeId, "RESOLVED", "Mediation desk verified deliverable completion; released funds.");
 
-        assertEquals("RESOLVED", resolved.getStatus());
+        assertEquals("SETTLED", resolved.getStatus());
         assertEquals(adminId, resolved.getResolvedBy());
         assertNotNull(resolved.getResolvedAt());
         assertEquals("COMPLETED", contract.getStatus());

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ApiService } from '../../services/api.service';
+import { I18nService } from '../../services/i18n.service';
 import { Listing } from '../../models/models';
 
 @Component({
@@ -11,31 +12,31 @@ import { Listing } from '../../models/models';
   template: `
     <div class="container recommended-page">
       <div class="page-header">
-        <div class="badge badge-freelance" style="margin-bottom: 0.5rem;">✦ AI Tailored</div>
-        <h1>Recommended For You</h1>
-        <p>Open listings matching your skills, availability, and preferred category focus</p>
+        <div class="badge badge-freelance" style="margin-bottom: 0.5rem;">✦ {{ i18n.translate('AI Tailored', 'በAI የተመረጡ') }}</div>
+        <h1>{{ i18n.translate('Recommended For You', 'ለእርስዎ የተመከሩ ስራዎች') }}</h1>
+        <p>{{ i18n.translate('Open listings matching your skills, availability, and preferred category focus', 'ከክህሎትዎ፣ ከጊዜዎ እና ከምርጫዎ ጋር የሚስማሙ ክፍት ስራዎች') }}</p>
       </div>
 
       <div *ngIf="loading" class="card text-center state-card">
-        <p>Computing match vectors against open listings...</p>
+        <p>{{ i18n.translate('Computing match vectors against open listings...', 'ከክፍት ስራዎች ጋር በAI በማዛመድ ላይ...') }}</p>
       </div>
 
       <div *ngIf="!loading && listings.length === 0" class="card empty-card text-center">
-        <h3>No recommendations available right now</h3>
-        <p>Make sure your provider profile and skills are up-to-date.</p>
-        <a routerLink="/profile/provider" class="btn btn-primary" style="margin-top: 1rem;">Update My Profile & Skills</a>
+        <h3>{{ i18n.translate('No recommendations available right now', 'ለጊዜው የተመከሩ ስራዎች የሉም') }}</h3>
+        <p>{{ i18n.translate('Make sure your provider profile and skills are up-to-date.', 'የባለሙያ መገለጫዎን እና ክህሎቶችዎን ማዘመንዎን ያረጋግጡ።') }}</p>
+        <a routerLink="/profile/provider" class="btn btn-primary" style="margin-top: 1rem;">{{ i18n.translate('Update My Profile & Skills', 'መገለጫዬን እና ክህሎቶቼን አዘምን') }}</a>
       </div>
 
       <div *ngIf="!loading && listings.length > 0" class="listings-grid">
         <div *ngFor="let l of listings; let i = index" class="card listing-card">
           <div class="listing-top">
-            <span class="rank-tag">#{{ i + 1 }} Recommended</span>
+            <span class="rank-tag">#{{ i + 1 }} {{ i18n.translate('Recommended', 'የተመከሩ') }}</span>
             <span class="badge" [ngClass]="{
               'badge-job': l.listingType === 'JOB',
               'badge-freelance': l.listingType === 'FREELANCE_PROJECT',
               'badge-local': l.listingType === 'LOCAL_SERVICE_REQUEST'
             }">
-              {{ l.listingType === 'JOB' ? 'Job' : l.listingType === 'FREELANCE_PROJECT' ? 'Freelance' : 'Local Service' }}
+              {{ l.listingType === 'JOB' ? i18n.translate('Job', 'ስራ') : l.listingType === 'FREELANCE_PROJECT' ? i18n.translate('Freelance', 'ፍሪላንስ') : i18n.translate('Local Service', 'አካባቢያዊ አገልግሎት') }}
             </span>
           </div>
 
@@ -53,9 +54,9 @@ import { Listing } from '../../models/models';
 
           <div class="listing-card-footer">
             <div class="rate-val">
-              {{ l.budgetMax ? l.budgetMax + ' ' + l.currency : 'Negotiable' }}
+              {{ l.budgetMax ? l.budgetMax + ' ' + l.currency : i18n.translate('Negotiable', 'በስምምነት') }}
             </div>
-            <a [routerLink]="['/listings', l.id]" class="btn btn-primary btn-sm">Review & Apply →</a>
+            <a [routerLink]="['/listings', l.id]" class="btn btn-primary btn-sm">{{ i18n.translate('Review & Apply →', 'ገምግምና አመልክት →') }}</a>
           </div>
         </div>
       </div>
@@ -147,7 +148,7 @@ export class RecommendedListingsComponent implements OnInit {
   listings: Listing[] = [];
   loading = false;
 
-  constructor(private apiService: ApiService) {}
+  constructor(private apiService: ApiService, public i18n: I18nService) {}
 
   ngOnInit(): void {
     this.loading = true;

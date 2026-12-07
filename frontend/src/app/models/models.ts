@@ -117,6 +117,7 @@ export interface Listing {
   status: ListingStatus;
   skills: ListingSkill[];
   isFeatured?: boolean;
+  featured?: boolean;
   featuredUntil?: string;
   publishedAt?: string;
   createdAt: string;
@@ -161,6 +162,7 @@ export interface CandidateMatchResult {
   bio?: string;
   locationName?: string;
   explanation: Explanation;
+  cvVerified?: boolean;
 }
 
 export interface MatchRunResponse {
@@ -230,9 +232,12 @@ export interface RegisterPayload {
   role: 'SEEKER' | 'PROVIDER' | 'DUAL';
   locationId?: number;
   customLocation?: string;
+  latitude?: number;
+  longitude?: number;
   headline?: string;
   bio?: string;
   initialSkillIds?: number[];
+  customSkills?: string[];
   phoneNumber?: string;
   avatarUrl?: string;
   portfolioUrl?: string;
@@ -319,6 +324,8 @@ export interface UserVerificationStatus {
   idNumber: string;
   phoneNumber: string;
   documentUrl?: string;
+  documentBackUrl?: string;
+  documentName?: string;
   selfieUrl?: string;
   aiScore?: number;
   aiVerdict?: string;
@@ -405,12 +412,17 @@ export interface ConnectsTopupResponse {
 }
 
 export interface FeatureListingResponse {
-  success: boolean;
-  listingId: string;
-  isFeatured: boolean;
-  featuredUntil: string;
-  amountPaid: number;
-  referenceId: string;
+  success?: boolean;
+  status?: string;
+  checkoutUrl?: string;
+  checkout_url?: string;
+  listingId?: string;
+  isFeatured?: boolean;
+  featured?: boolean;
+  featuredUntil?: string;
+  amountPaid?: number;
+  referenceId?: string;
+  txRef?: string;
 }
 
 export interface ProSubscriptionResponse {

@@ -1,17 +1,20 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ApiService } from '../../services/api.service';
-import { I18nService } from '../../services/i18n.service';
+import { I18nService, Language } from '../../services/i18n.service';
 import { SidebarService } from '../../services/sidebar.service';
+import { RealtimeService, RealtimeCallSignalEvent } from '../../services/realtime.service';
+import { ToastService } from '../../services/toast.service';
 import { User, NotificationItem } from '../../models/models';
 import { Subscription, interval } from 'rxjs';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, FormsModule],
   template: `
     <header class="navbar">
       <div class="navbar-container">
@@ -54,13 +57,21 @@ import { Subscription, interval } from 'rxjs';
         <!-- Right: Lang Toggle + Notifications + User Profile Dropdown -->
         <div class="auth-box">
           <!-- Language Switcher -->
-          <button
-            type="button"
-            (click)="toggleLanguage()"
-            class="btn-lang-toggle"
-            [title]="i18n.lang() === 'en' ? 'ወደ አማርኛ ይቀይሩ' : 'Switch to English'">
-            🌐 <strong>{{ i18n.lang() === 'en' ? 'አማርኛ' : 'EN' }}</strong>
-          </button>
+          <div class="lang-select-wrap" [title]="i18n.translate('Select Language', 'ቋንቋ ይምረጡ', 'ቋንቋ ምረጹ', 'Afaan Filadhu')">
+            <span class="lang-globe" aria-hidden="true">🌐</span>
+            <select
+              class="lang-select"
+              [ngModel]="i18n.lang()"
+              (ngModelChange)="onLanguageSelect($event)"
+              aria-label="Select Language">
+              <option
+                *ngFor="let opt of i18n.availableLanguages"
+                [value]="opt.code"
+                [selected]="opt.code === i18n.lang()">
+                {{ opt.label }}
+              </option>
+            </select>
+          </div>
 
           <!-- Unauthenticated / Guest View -->
           <div *ngIf="!currentUser" class="guest-actions">
@@ -154,7 +165,7 @@ import { Subscription, interval } from 'rxjs';
                     <span *ngIf="currentUser.isVerified" class="verified-check" title="Fayda ID Verified">✓</span>
                   </span>
                   <span class="user-role-badge">
-                    {{ currentUser.roles.join(' & ') }}
+                    {{ i18n.translateRoles(currentUser.roles) }}
                   </span>
                 </div>
                 <span class="profile-caret" [class.rotated]="showProfileDropdown">▾</span>
@@ -171,101 +182,13 @@ import { Subscription, interval } from 'rxjs';
                     <strong class="profile-user-name">{{ currentUser.fullName || 'User' }}</strong>
                     <span class="profile-user-email">{{ currentUser.email }}</span>
                     <div class="profile-tags">
-                      <span class="role-tag">{{ currentUser.roles.join(', ') }}</span>
+                      <span class="role-tag">{{ i18n.translateRoles(currentUser.roles) }}</span>
                       <span class="verif-tag" [class.verified]="currentUser.isVerified">
                         {{ currentUser.isVerified ? i18n.translate('✓ Fayda Verified', '✓ በፋይዳ የተረጋገጠ') : i18n.translate('Unverified', 'ያልተረጋገጠ') }}
                       </span>
                     </div>
                   </div>
                 </div>
-
-                <div class="dropdown-separator"></div>
-
-                  <!-- Seeker Specific Links -->
-                  <ng-container *ngIf="isSeeker()">
-                    <a
-                      routerLink="/listings/my"
-                      (click)="showProfileDropdown = false"
-                      class="profile-menu-item">
-                      <span class="p-icon">📋</span>
-                      <span>{{ i18n.t('nav.myListings') }}</span>
-                    </a>
-                    <a
-                      routerLink="/profile/seeker"
-                      (click)="showProfileDropdown = false"
-                      class="profile-menu-item">
-                      <span class="p-icon">🏢</span>
-                      <span>{{ i18n.t('nav.employerProfile') }}</span>
-                    </a>
-                  </ng-container>
-
-                  <!-- Provider Specific Links -->
-                  <ng-container *ngIf="isProvider()">
-                    <a
-                      routerLink="/recommended"
-                      (click)="showProfileDropdown = false"
-                      class="profile-menu-item">
-                      <span class="p-icon">🎯</span>
-                      <span>{{ i18n.t('nav.recommended') }}</span>
-                    </a>
-                    <a
-                      routerLink="/my-applications"
-                      (click)="showProfileDropdown = false"
-                      class="profile-menu-item">
-                      <span class="p-icon">📄</span>
-                      <span>{{ i18n.t('nav.myApplications') }}</span>
-                    </a>
-                    <a
-                      routerLink="/profile/provider"
-                      (click)="showProfileDropdown = false"
-                      class="profile-menu-item">
-                      <span class="p-icon">👤</span>
-                      <span>{{ i18n.t('nav.profile') }}</span>
-                    </a>
-                  </ng-container>
-
-                  <!-- Admin Specific Links -->
-                  <ng-container *ngIf="isAdmin()">
-                    <a
-                      routerLink="/admin"
-                      (click)="showProfileDropdown = false"
-                      class="profile-menu-item">
-                      <span class="p-icon">🛡️</span>
-                      <span>{{ i18n.t('nav.admin') }}</span>
-                    </a>
-                    <a
-                      routerLink="/evaluation"
-                      (click)="showProfileDropdown = false"
-                      class="profile-menu-item">
-                      <span class="p-icon">📊</span>
-                      <span>{{ i18n.t('nav.evaluation') }}</span>
-                    </a>
-                  </ng-container>
-
-                  <!-- Shared Workspace Links -->
-                  <a
-                    routerLink="/contracts"
-                    (click)="showProfileDropdown = false"
-                    class="profile-menu-item">
-                    <span class="p-icon">💳</span>
-                    <span>{{ i18n.t('nav.contracts') }}</span>
-                  </a>
-
-                  <a
-                    routerLink="/messages"
-                    (click)="showProfileDropdown = false"
-                    class="profile-menu-item">
-                    <span class="p-icon">💬</span>
-                    <span>{{ i18n.t('nav.messages') }}</span>
-                  </a>
-
-                  <a
-                    routerLink="/verification"
-                    (click)="showProfileDropdown = false"
-                    class="profile-menu-item">
-                    <span class="p-icon">🪪</span>
-                    <span>{{ i18n.t('nav.verification') }}</span>
-                  </a>
 
                 <div class="dropdown-separator"></div>
 
@@ -284,6 +207,22 @@ import { Subscription, interval } from 'rxjs';
         </div>
       </div>
     </header>
+
+    <!-- Live Incoming Video Call Banner (WebSocket Push) -->
+    <div *ngIf="incomingCall" class="incoming-call-banner">
+      <div class="call-banner-left">
+        <span class="call-pulse-dot"></span>
+        <span>📞 <strong>{{ incomingCall.callerName }}</strong> {{ i18n.translate('is calling you for a video interview', 'ለቪዲዮ ቃለ-መጠይቅ እየደወለልዎት ነው', 'ንቪድዮ ቃለ-መሕተት ይድውለልኩም ኣሎ', 'af-gaaffii viidiyootiif isinitti bilbilaa jira') }}</span>
+      </div>
+      <div class="call-banner-actions">
+        <button type="button" class="btn-call-accept" (click)="acceptIncomingCall()">
+          🎥 {{ i18n.translate('Join Call', 'ጥሪውን ተቀላቀል', 'ጻውዒት ተጸንበር', 'Bilbila Seeni') }}
+        </button>
+        <button type="button" class="btn-call-decline" (click)="declineIncomingCall()">
+          ✕ {{ i18n.translate('Dismiss', 'ዝጋ', 'ዕጾ', 'Dhiisi') }}
+        </button>
+      </div>
+    </div>
   `,
   styles: [`
     /* Static fixed navbar that NEVER hides when scrolling */
@@ -403,23 +342,37 @@ import { Subscription, interval } from 'rxjs';
       align-items: center;
       gap: 0.75rem;
     }
-    .btn-lang-toggle {
+    .lang-select-wrap {
       background: var(--color-surface-subtle);
       border: 1px solid var(--color-border);
       border-radius: 20px;
-      padding: 0.3rem 0.65rem;
-      font-size: 0.825rem;
-      font-weight: 700;
-      color: var(--color-charcoal);
-      cursor: pointer;
+      padding: 0.25rem 0.6rem;
       display: inline-flex;
       align-items: center;
       gap: 0.3rem;
       transition: all 0.2s ease;
     }
-    .btn-lang-toggle:hover {
+    .lang-select-wrap:hover,
+    .lang-select-wrap:focus-within {
       background: var(--color-cyan-subtle);
       border-color: var(--color-cyan);
+    }
+    .lang-globe {
+      font-size: 0.9rem;
+      line-height: 1;
+    }
+    .lang-select {
+      border: none;
+      background: transparent;
+      font-size: 0.825rem;
+      font-weight: 700;
+      color: var(--color-charcoal);
+      cursor: pointer;
+      outline: none;
+      padding-right: 0.15rem;
+      font-family: inherit;
+    }
+    .lang-select-wrap:hover .lang-select {
       color: #0E7F8F;
     }
     .guest-actions {
@@ -777,6 +730,59 @@ import { Subscription, interval } from 'rxjs';
         display: none;
       }
     }
+
+    .incoming-call-banner {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1200;
+      background: linear-gradient(135deg, #0E7F8F 0%, #095965 100%);
+      color: #FFFFFF;
+      padding: 0.75rem 1.25rem;
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      max-width: 92vw;
+    }
+    .call-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.9rem;
+    }
+    .call-pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.3);
+    }
+    .call-banner-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .btn-call-accept {
+      background: #10B981;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      padding: 0.4rem 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-call-decline {
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 8px;
+      padding: 0.4rem 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
   `]
 })
 export class NavbarComponent implements OnInit, OnDestroy {
@@ -786,15 +792,20 @@ export class NavbarComponent implements OnInit, OnDestroy {
   notifications: NotificationItem[] = [];
   showNotifications = false;
   showProfileDropdown = false;
+  incomingCall: RealtimeCallSignalEvent | null = null;
 
   private pollSub?: Subscription;
+  private notifSub?: Subscription;
+  private callSub?: Subscription;
 
   constructor(
     public sidebarService: SidebarService,
     public authService: AuthService,
     private apiService: ApiService,
     public i18n: I18nService,
-    private router: Router
+    private router: Router,
+    private realtimeService: RealtimeService,
+    private toastService: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -807,10 +818,32 @@ export class NavbarComponent implements OnInit, OnDestroy {
         this.unreadNotificationsCount = 0;
         this.unreadMessagesCount = 0;
         this.showProfileDropdown = false;
+        this.incomingCall = null;
       }
     });
 
-    // Poll unread counts every 30 seconds instead of hammering the backend every 5 seconds
+    this.notifSub = this.realtimeService.notification$.subscribe(notif => {
+      this.notifications = [notif as NotificationItem, ...this.notifications.filter(n => n.id !== notif.id)];
+      if (notif.type === 'MESSAGE') {
+        this.unreadMessagesCount++;
+      } else {
+        this.unreadNotificationsCount++;
+      }
+      this.toastService.info(notif.message, notif.title);
+    });
+
+    this.callSub = this.realtimeService.callSignal$.subscribe(sig => {
+      if (sig.signalType === 'CALL_RINGING') {
+        this.incomingCall = sig;
+        this.realtimeService.playIncomingCallTone();
+      } else if (sig.signalType === 'CALL_ENDED' || sig.signalType === 'CALL_DECLINED') {
+        if (this.incomingCall?.threadId === sig.threadId) {
+          this.incomingCall = null;
+        }
+      }
+    });
+
+    // Fallback refresh every 30s in addition to WebSocket push
     this.pollSub = interval(30000).subscribe(() => {
       if (this.currentUser && this.authService.token) {
         this.fetchAlerts();
@@ -818,10 +851,34 @@ export class NavbarComponent implements OnInit, OnDestroy {
     });
   }
 
+  acceptIncomingCall(): void {
+    if (!this.incomingCall) return;
+    const call = this.incomingCall;
+    this.incomingCall = null;
+    if (call.threadId) {
+      this.apiService.sendCallSignal(call.threadId, 'CALL_ACCEPTED', call.roomUrl).subscribe({ next: () => {}, error: () => {} });
+    }
+    if (call.roomUrl) {
+      window.open(call.roomUrl, '_blank', 'noopener,noreferrer,width=1280,height=800');
+    }
+    this.router.navigate(['/messages'], { queryParams: { threadId: call.threadId } });
+  }
+
+  declineIncomingCall(): void {
+    if (!this.incomingCall) return;
+    const call = this.incomingCall;
+    this.incomingCall = null;
+    if (call.threadId) {
+      this.apiService.sendCallSignal(call.threadId, 'CALL_DECLINED', call.roomUrl).subscribe({ next: () => {}, error: () => {} });
+    }
+  }
+
   ngOnDestroy(): void {
     if (this.pollSub) {
       this.pollSub.unsubscribe();
     }
+    this.notifSub?.unsubscribe();
+    this.callSub?.unsubscribe();
   }
 
   toggleSidebar(): void {
@@ -898,6 +955,19 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   toggleLanguage(): void {
     this.i18n.toggleLanguage();
+  }
+
+  onLanguageSelect(lang: Language): void {
+    if (lang) {
+      this.i18n.setLanguage(lang);
+    }
+  }
+
+  onLanguageChange(event: Event): void {
+    const select = event.target as HTMLSelectElement | null;
+    if (select?.value) {
+      this.i18n.setLanguage(select.value as Language);
+    }
   }
 
   isSeeker(): boolean {

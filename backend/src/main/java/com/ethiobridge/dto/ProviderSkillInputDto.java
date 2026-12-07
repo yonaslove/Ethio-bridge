@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 
 public class ProviderSkillInputDto {
     private Long skillId;
+    private String customSkillName;
     private Integer proficiency;
     private BigDecimal yearsExperience;
 
@@ -17,6 +18,9 @@ public class ProviderSkillInputDto {
 
     public Long getSkillId() { return skillId; }
     public void setSkillId(Long skillId) { this.skillId = skillId; }
+
+    public String getCustomSkillName() { return customSkillName; }
+    public void setCustomSkillName(String customSkillName) { this.customSkillName = customSkillName; }
 
     public Integer getProficiency() { return proficiency; }
     public void setProficiency(Integer proficiency) { this.proficiency = proficiency; }

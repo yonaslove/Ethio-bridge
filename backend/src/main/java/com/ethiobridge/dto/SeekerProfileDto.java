@@ -11,6 +11,8 @@ public class SeekerProfileDto {
     private String bio;
     private Long locationId;
     private String locationName;
+    private String customLocationName;
+    private String customLocationRegion;
     @com.fasterxml.jackson.annotation.JsonProperty("isVerified")
     private boolean isVerified;
 
@@ -39,6 +41,12 @@ public class SeekerProfileDto {
 
     public String getLocationName() { return locationName; }
     public void setLocationName(String locationName) { this.locationName = locationName; }
+
+    public String getCustomLocationName() { return customLocationName; }
+    public void setCustomLocationName(String customLocationName) { this.customLocationName = customLocationName; }
+
+    public String getCustomLocationRegion() { return customLocationRegion; }
+    public void setCustomLocationRegion(String customLocationRegion) { this.customLocationRegion = customLocationRegion; }
 
     @com.fasterxml.jackson.annotation.JsonProperty("isVerified")
     public boolean isVerified() { return isVerified; }

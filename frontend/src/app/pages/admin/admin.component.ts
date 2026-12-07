@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
+import { I18nService } from '../../services/i18n.service';
 import { User, Skill, SkillCategory, UserVerificationStatus, TrustReport, AuditLogItem, MonetizationStats } from '../../models/models';
 
 type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disputes' | 'skills' | 'audit';
@@ -14,9 +15,9 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
   template: `
     <div class="container admin-page">
       <div class="page-header">
-        <div class="badge badge-job" style="margin-bottom: 0.5rem;">Platform Administration</div>
-        <h1>EthioBridge Governance Console</h1>
-        <p>National ID verification, trust & safety moderation, escrow dispute mediation, skill taxonomy, and audit logs.</p>
+        <div class="badge badge-job" style="margin-bottom: 0.5rem;">{{ i18n.translate('Platform Administration', 'የመድረክ አስተዳደር') }}</div>
+        <h1>{{ i18n.translate('EthioBridge Governance Console', 'የኢትዮብሪጅ አስተዳደር መቆጣጠሪያ') }}</h1>
+        <p>{{ i18n.translate('National ID verification, trust & safety moderation, escrow dispute mediation, skill taxonomy, and audit logs.', 'ብሔራዊ መታወቂያ ማረጋገጫ፣ የደህንነት ቁጥጥር፣ የክርክር ዳኝነት እና የኦዲት መዝገብ።') }}</p>
       </div>
 
       <!-- Tab Navigation -->
@@ -26,21 +27,21 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
           class="tab-btn"
           [class.active]="currentTab === 'monetization'"
           (click)="switchTab('monetization')">
-          💰 Financial & Monetization
+          💰 {{ i18n.translate('Financial & Monetization', 'ፋይናንስ እና ገቢ') }}
         </button>
         <button
           type="button"
           class="tab-btn"
           [class.active]="currentTab === 'users'"
           (click)="switchTab('users')">
-          👥 User Accounts ({{ users.length }})
+          👥 {{ i18n.translate('User Accounts', 'የተጠቃሚ መለያዎች') }} ({{ users.length }})
         </button>
         <button
           type="button"
           class="tab-btn"
           [class.active]="currentTab === 'verifications'"
           (click)="switchTab('verifications')">
-          🪪 ID Verifications
+          🪪 {{ i18n.translate('ID Verifications', 'የመታወቂያ ማረጋገጫዎች') }}
           <span *ngIf="pendingVerificationsCount > 0" class="badge-count">{{ pendingVerificationsCount }}</span>
         </button>
         <button
@@ -48,7 +49,7 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
           class="tab-btn"
           [class.active]="currentTab === 'reports'"
           (click)="switchTab('reports')">
-          🚩 Trust & Reports
+          🚩 {{ i18n.translate('Trust & Reports', 'ሪፖርቶች እና ደህንነት') }}
           <span *ngIf="pendingReportsCount > 0" class="badge-count">{{ pendingReportsCount }}</span>
         </button>
         <button
@@ -56,21 +57,21 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
           class="tab-btn"
           [class.active]="currentTab === 'disputes'"
           (click)="switchTab('disputes')">
-          ⚖️ Escrow Disputes
+          ⚖️ {{ i18n.translate('Escrow Disputes', 'የእስክሮው ክርክሮች') }}
         </button>
         <button
           type="button"
           class="tab-btn"
           [class.active]="currentTab === 'skills'"
           (click)="switchTab('skills')">
-          🏷️ Taxonomy
+          🏷️ {{ i18n.translate('Taxonomy', 'የክህሎት ዝርዝር') }}
         </button>
         <button
           type="button"
           class="tab-btn"
           [class.active]="currentTab === 'audit'"
           (click)="switchTab('audit')">
-          📜 Audit Stream
+          📜 {{ i18n.translate('Audit Stream', 'የኦዲት መዝገብ') }}
         </button>
       </div>
 
@@ -78,40 +79,40 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
       <div class="card admin-section" *ngIf="currentTab === 'monetization'">
         <div class="section-top">
           <div>
-            <h3>Platform Revenue & Financial Performance</h3>
-            <p class="section-desc">Real-time ledger tracking 10% escrow take rates, proposal connects, featured listings, and pro subscriptions.</p>
+            <h3>{{ i18n.translate('Platform Revenue & Financial Performance', 'የመድረኩ ገቢ እና የፋይናንስ አፈጻጸም') }}</h3>
+            <p class="section-desc">{{ i18n.translate('Real-time ledger tracking 10% escrow take rates, proposal connects, featured listings, and pro subscriptions.', '10% የእስክሮው ክፍያ፣ Connects እና የልዩ ማስታወቂያ ገቢ መከታተያ።') }}</p>
           </div>
-          <button (click)="loadMonetizationStats()" class="btn btn-secondary btn-sm">🔄 Refresh Financials</button>
+          <button (click)="loadMonetizationStats()" class="btn btn-secondary btn-sm">🔄 {{ i18n.translate('Refresh Financials', 'አድስ') }}</button>
         </div>
 
         <!-- Metric Cards Grid -->
         <div class="monetization-metrics-grid">
           <div class="metric-card metric-primary">
-            <span class="m-label">Total Platform Revenue</span>
+            <span class="m-label">{{ i18n.translate('Total Platform Revenue', 'ጠቅላላ የመድረክ ገቢ') }}</span>
             <span class="m-value">{{ (monetizationStats?.totalRevenue || 0) | number:'1.2-2' }} ETB</span>
-            <span class="m-sub">100% Platform Net Take</span>
+            <span class="m-sub">{{ i18n.translate('100% Platform Net Take', 'የተጣራ ገቢ') }}</span>
           </div>
 
           <div class="metric-card">
-            <span class="m-label">10% Escrow Commissions</span>
+            <span class="m-label">{{ i18n.translate('10% Escrow Commissions', '10% የእስክሮው ኮሚሽን') }}</span>
             <span class="m-value text-green">{{ (monetizationStats?.escrowCommissionRevenue || 0) | number:'1.2-2' }} ETB</span>
-            <span class="m-sub">Completed Contract Take Rate</span>
+            <span class="m-sub">{{ i18n.translate('Completed Contract Take Rate', 'ከተጠናቀቁ ውሎች') }}</span>
           </div>
 
           <div class="metric-card">
-            <span class="m-label">Connects Token Sales</span>
+            <span class="m-label">{{ i18n.translate('Connects Token Sales', 'የConnects ሽያጭ') }}</span>
             <span class="m-value text-cyan">{{ (monetizationStats?.connectsRevenue || 0) | number:'1.2-2' }} ETB</span>
-            <span class="m-sub">Telebirr Proposal Tokens</span>
+            <span class="m-sub">{{ i18n.translate('Telebirr Proposal Tokens', 'በቴሌብር የተሸጡ ነጥቦች') }}</span>
           </div>
 
           <div class="metric-card">
-            <span class="m-label">Featured Listing Fees</span>
+            <span class="m-label">{{ i18n.translate('Featured Listing Fees', 'የልዩ ማስታወቂያ ክፍያ') }}</span>
             <span class="m-value text-orange">{{ (monetizationStats?.featuredListingRevenue || 0) | number:'1.2-2' }} ETB</span>
             <span class="m-sub">500 ETB / 14-Day Pins</span>
           </div>
 
           <div class="metric-card">
-            <span class="m-label">Pro Subscriptions</span>
+            <span class="m-label">{{ i18n.translate('Pro Subscriptions', 'የPro አባልነት ገቢ') }}</span>
             <span class="m-value text-purple">{{ (monetizationStats?.proSubscriptionRevenue || 0) | number:'1.2-2' }} ETB</span>
             <span class="m-sub">299 ETB / Month Memberships</span>
           </div>
@@ -280,11 +281,14 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
                 <td><code>{{ v.idNumber }}</code></td>
                 <td>{{ v.phoneNumber || '—' }}</td>
                 <td>
-                  <div *ngIf="v.documentUrl" class="table-doc-thumb-container" (click)="openInspectModal(v)">
-                    <img [src]="v.documentUrl" alt="Doc" class="table-doc-thumb" />
-                    <span class="thumb-hover-label">🔍 Inspect</span>
+                  <div *ngIf="v.documentUrl || v.documentBackUrl" class="table-doc-thumb-container" (click)="openInspectModal(v)">
+                    <div style="display: flex; gap: 4px; align-items: center;">
+                      <img *ngIf="v.documentUrl" [src]="v.documentUrl" alt="Front" class="table-doc-thumb" title="Front Side" />
+                      <img *ngIf="v.documentBackUrl" [src]="v.documentBackUrl" alt="Back" class="table-doc-thumb" title="Back Side" />
+                    </div>
+                    <span class="thumb-hover-label">🔍 Inspect ({{ v.documentBackUrl ? '2 Sides' : '1 Side' }})</span>
                   </div>
-                  <span *ngIf="!v.documentUrl" class="text-slate" style="font-size: 0.75rem; font-style: italic;">No Image</span>
+                  <span *ngIf="!v.documentUrl && !v.documentBackUrl" class="text-slate" style="font-size: 0.75rem; font-style: italic;">No Image</span>
                 </td>
                 <td>
                   <div *ngIf="v.aiScore !== undefined && v.aiScore !== null" class="ai-score-cell">
@@ -381,9 +385,14 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
                       Dismiss
                     </button>
                   </div>
-                  <span *ngIf="r.status === 'RESOLVED' || r.status === 'DISMISSED'" class="text-muted small">
-                    {{ r.adminNotes || 'Completed' }}
-                  </span>
+                  <div *ngIf="r.status === 'RESOLVED' || r.status === 'DISMISSED'" style="display: flex; align-items: center; justify-content: flex-start; gap: 0.5rem; flex-wrap: wrap;">
+                    <span class="text-muted small">
+                      {{ r.adminNotes || 'Completed' }}
+                    </span>
+                    <button type="button" (click)="reverseReport(r)" class="btn btn-outline btn-xs" style="font-size: 0.75rem; padding: 0.2rem 0.5rem; color: #4B5563; border-color: #D1D5DB; display: inline-flex; align-items: center; gap: 0.25rem;" title="Reverse resolution and restore to active moderation queue">
+                      ↩️ Reverse / Reopen
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -444,9 +453,14 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
                       Refund Seeker
                     </button>
                   </div>
-                  <span *ngIf="isDisputeResolved(d.status)" class="text-muted small">
-                    {{ d.adminResolution || 'Settled' }}
-                  </span>
+                  <div *ngIf="isDisputeResolved(d.status)" style="display: flex; align-items: center; justify-content: flex-start; gap: 0.5rem; flex-wrap: wrap;">
+                    <span class="text-muted small">
+                      {{ d.adminResolution || 'Settled' }}
+                    </span>
+                    <button type="button" (click)="reverseDispute(d)" class="btn btn-outline btn-xs" style="font-size: 0.75rem; padding: 0.2rem 0.5rem; color: #4B5563; border-color: #D1D5DB; display: inline-flex; align-items: center; gap: 0.25rem;" title="Reverse mediation decision and restore dispute under review">
+                      ↩️ Reverse / Reopen
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -538,19 +552,38 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
           </div>
 
           <div class="inspector-body">
-            <!-- Left: Document Image Viewer -->
+            <!-- Left: Document Image Viewer (Front & Back) -->
             <div class="inspector-doc-view">
               <div class="doc-view-header">
                 <strong>{{ formatIdType(selectedVerif.idType) }} Visual Verification</strong>
-                <a *ngIf="selectedVerif.documentUrl" [href]="selectedVerif.documentUrl" target="_blank" class="text-cyan font-bold" style="font-size: 0.8rem;">Open Full Resolution ↗</a>
+                <span class="badge badge-job" *ngIf="selectedVerif.documentBackUrl">Double-Sided Document</span>
               </div>
-              <div class="doc-img-frame" *ngIf="selectedVerif.documentUrl">
-                <img [src]="selectedVerif.documentUrl" alt="ID Document Scan" class="doc-full-preview" />
+
+              <!-- Front Document Side -->
+              <div class="doc-side-container" style="margin-bottom: 1.25rem;">
+                <div class="side-label-bar" style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; margin-bottom: 0.35rem;">
+                  <span><strong>Front Side</strong> (Photo, Name & ID Number)</span>
+                  <a *ngIf="selectedVerif.documentUrl" [href]="selectedVerif.documentUrl" target="_blank" class="text-cyan font-bold" style="font-size: 0.8rem;">Open Full Resolution ↗</a>
+                </div>
+                <div class="doc-img-frame" *ngIf="selectedVerif.documentUrl">
+                  <img [src]="selectedVerif.documentUrl" alt="Front ID Document Scan" class="doc-full-preview" />
+                </div>
+                <div class="doc-img-placeholder" *ngIf="!selectedVerif.documentUrl">
+                  <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📄</div>
+                  <strong>No Front Document Scan Attached</strong>
+                  <p>This verification was submitted without a front ID photo scan.</p>
+                </div>
               </div>
-              <div class="doc-img-placeholder" *ngIf="!selectedVerif.documentUrl">
-                <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📄</div>
-                <strong>No Document Image Attached</strong>
-                <p>This verification was submitted without an attached ID photo scan.</p>
+
+              <!-- Back Document Side -->
+              <div class="doc-side-container" *ngIf="selectedVerif.documentBackUrl" style="margin-bottom: 1.25rem;">
+                <div class="side-label-bar" style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; margin-bottom: 0.35rem;">
+                  <span><strong>Back Side</strong> (Residential Address, Woreda & Barcode)</span>
+                  <a [href]="selectedVerif.documentBackUrl" target="_blank" class="text-cyan font-bold" style="font-size: 0.8rem;">Open Full Resolution ↗</a>
+                </div>
+                <div class="doc-img-frame">
+                  <img [src]="selectedVerif.documentBackUrl" alt="Back ID Document Scan" class="doc-full-preview" />
+                </div>
               </div>
             </div>
 
@@ -1421,7 +1454,7 @@ export class AdminComponent implements OnInit {
   arbitrationNotes = '';
   arbitrationSubmitting = false;
 
-  constructor(private apiService: ApiService, private toastService: ToastService) {}
+  constructor(private apiService: ApiService, private toastService: ToastService, public i18n: I18nService) {}
 
   ngOnInit(): void {
     this.loadMonetizationStats();
@@ -1730,6 +1763,43 @@ export class AdminComponent implements OnInit {
       },
       error: (err) => {
         alert(`Dispute resolution failed: ${err?.error?.message || 'Error executing action'}`);
+      }
+    });
+  }
+
+  reverseReport(r: any): void {
+    if (!r) return;
+    if (!confirm(`Are you sure you want to reverse the resolution for Report #${r.id ? r.id.substring(0, 8) : ''} and restore it to active investigation?`)) {
+      return;
+    }
+    this.apiService.resolveReport(r.id, 'PENDING', 'Resolution reversed by administrator; restored to active investigation.').subscribe({
+      next: (res) => {
+        r.status = res.status;
+        r.adminNotes = res.adminNotes;
+        this.loadReports();
+        this.toastService.success(`Report status reversed and restored to active moderation queue.`, 'Status Reversed');
+      },
+      error: (err) => {
+        this.toastService.error(err?.error?.message || 'Failed to reverse report status.');
+      }
+    });
+  }
+
+  reverseDispute(d: any): void {
+    if (!d) return;
+    if (!confirm(`Are you sure you want to reverse the mediation decision for Dispute #${d.id ? d.id.substring(0, 8) : ''} and reopen it for review?`)) {
+      return;
+    }
+    this.apiService.resolveDispute(d.id, 'UNDER_REVIEW', 'Mediation decision reversed by administrator; reopened for active review.', 'REOPEN').subscribe({
+      next: (res) => {
+        d.status = res.status;
+        d.adminResolution = res.adminResolution;
+        this.loadDisputes();
+        this.loadMonetizationStats();
+        this.toastService.success(`Dispute decision reversed and reopened under review.`, 'Dispute Restored');
+      },
+      error: (err) => {
+        this.toastService.error(err?.error?.message || 'Failed to reverse dispute decision.');
       }
     });
   }

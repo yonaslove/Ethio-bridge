@@ -1,7 +1,12 @@
 package com.ethiobridge.controller;
 
 import com.ethiobridge.entity.AppUser;
+import com.ethiobridge.entity.StoredFile;
+import com.ethiobridge.repository.StoredFileRepository;
 import com.ethiobridge.service.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -17,6 +22,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.w3c.dom.Document;
+import org.w3c.dom.NodeList;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.MalformedURLException;
@@ -27,14 +36,17 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.*;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 @RestController
 @RequestMapping("/api/v1/files")
 public class FileUploadController {
 
     private final Path uploadDir = Paths.get("./uploads").toAbsolutePath().normalize();
-    private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
-    private static final Set<String> ALLOWED_MIME_TYPES = Set.of(
+    private static final long MAX_FILE_SIZE_KYC = 10 * 1024 * 1024; // 10 MB for KYC documents
+    private static final long MAX_FILE_SIZE_DELIVERABLE = 100 * 1024 * 1024; // 100 MB for deliverables, video, exe, voice, archives
+    private static final Set<String> ALLOWED_KYC_MIME_TYPES = Set.of(
             "image/jpeg",
             "image/png",
             "image/webp",
@@ -43,13 +55,25 @@ public class FileUploadController {
             "application/msword"
     );
 
+    private static final Logger log = LoggerFactory.getLogger(FileUploadController.class);
     private final UserService userService;
     private final String signingSecret;
+    private final StoredFileRepository storedFileRepository;
+
+    private static final long MAX_DB_PERSIST_BYTES = 25 * 1024 * 1024; // Persist up to 25 MB files in PostgreSQL across container restarts
 
     public FileUploadController(UserService userService,
                                 @Value("${app.security.file-signing-secret:ethiobridge-kyc-storage-secret-key-2026-auth}") String signingSecret) {
+        this(userService, signingSecret, null);
+    }
+
+    @Autowired
+    public FileUploadController(UserService userService,
+                                @Value("${app.security.file-signing-secret:ethiobridge-kyc-storage-secret-key-2026-auth}") String signingSecret,
+                                @Autowired(required = false) StoredFileRepository storedFileRepository) {
         this.userService = userService;
         this.signingSecret = signingSecret;
+        this.storedFileRepository = storedFileRepository;
         try {
             Files.createDirectories(uploadDir);
         } catch (IOException e) {
@@ -66,35 +90,52 @@ public class FileUploadController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot upload an empty file");
         }
 
-        if (file.getSize() > MAX_FILE_SIZE) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File exceeds maximum permitted size of 5 MB");
+        boolean isKyc = "KYC".equalsIgnoreCase(category);
+        long maxPermitted = isKyc ? MAX_FILE_SIZE_KYC : MAX_FILE_SIZE_DELIVERABLE;
+
+        if (file.getSize() > maxPermitted) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "File exceeds maximum permitted size of " + (maxPermitted / (1024 * 1024)) + " MB");
         }
 
+        String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "deliverable";
+        String extension = getFileExtension(originalName).toLowerCase();
         String contentType = file.getContentType();
-        if (contentType == null || !ALLOWED_MIME_TYPES.contains(contentType.toLowerCase())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid file format. Allowed types: JPG, PNG, WEBP, PDF, DOCX");
+        if (contentType == null || contentType.isBlank()) {
+            contentType = detectContentTypeFromExtension(extension);
         }
 
-        // Magic Byte signature verification (protects against disguised executables/scripts)
-        byte[] magic = new byte[16];
-        try (InputStream is = file.getInputStream()) {
-            int read = is.read(magic);
-            if (read < 4 || !matchesMagicBytes(magic, read)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Invalid file format. Binary magic bytes do not match allowed types (JPG, PNG, WEBP, PDF, DOCX).");
-            }
-        } catch (ResponseStatusException rse) {
-            throw rse;
-        } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read file stream");
+        String lowerMime = contentType.toLowerCase();
+        if ("text/html".equals(lowerMime) || "application/javascript".equals(lowerMime) || "text/javascript".equals(lowerMime)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid file format: HTML/script uploads are not permitted.");
         }
+
+        if (isKyc) {
+            // Strict KYC verification checks
+            if (!ALLOWED_KYC_MIME_TYPES.contains(contentType.toLowerCase())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid file format for KYC. Allowed types: JPG, PNG, WEBP, PDF, DOCX");
+            }
+            byte[] magic = new byte[16];
+            try (InputStream is = file.getInputStream()) {
+                int read = is.read(magic);
+                if (read < 4 || !matchesMagicBytes(magic, read)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Invalid file format. Binary magic bytes do not match allowed types (JPG, PNG, WEBP, PDF, DOCX).");
+                }
+            } catch (ResponseStatusException rse) {
+                throw rse;
+            } catch (IOException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read file stream");
+            }
+        }
+
+        String fileType = determineFileTypeCategory(extension, contentType);
 
         AppUser user = userService.getOrCreateCurrentUser(auth);
         String userIdStr = user.getId().toString();
 
-        String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "document";
         String cleanOriginalName = originalName.replaceAll("[^a-zA-Z0-9._-]", "_");
-        String storedFilename = UUID.randomUUID().toString() + "__u-" + userIdStr + "__" + cleanOriginalName;
+        String storedFilename = UUID.randomUUID().toString() + "__cat-" + category.toUpperCase() + "__u-" + userIdStr + "__" + cleanOriginalName;
 
         try {
             Path targetLocation = uploadDir.resolve(storedFilename).normalize();
@@ -102,36 +143,61 @@ public class FileUploadController {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid file path");
             }
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
+
+            if (storedFileRepository != null && file.getSize() <= MAX_DB_PERSIST_BYTES) {
+                try {
+                    StoredFile dbFile = new StoredFile();
+                    dbFile.setStoredFilename(storedFilename);
+                    dbFile.setOriginalName(originalName);
+                    dbFile.setContentType(contentType);
+                    dbFile.setFileSize(file.getSize());
+                    dbFile.setFileData(Files.readAllBytes(targetLocation));
+                    storedFileRepository.save(dbFile);
+                } catch (Exception dbEx) {
+                    log.warn("Could not persist file {} to PostgreSQL stored_files backup: {}", storedFilename, dbEx.getMessage());
+                }
+            }
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to store file");
         }
 
-        String signedUrl = generateSignedUrl(storedFilename, 15 * 60); // 15 min expiration
+        // Deliverables use 30-day signed URL expiration so clients can review comfortably
+        long ttlSeconds = isKyc ? 15 * 60 : 30L * 24 * 3600;
+        String signedUrl = generateSignedUrl(storedFilename, ttlSeconds);
 
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
         response.put("filename", storedFilename);
+        response.put("originalName", originalName);
         response.put("fileUrl", "/api/v1/files/" + storedFilename);
         response.put("signedUrl", signedUrl);
         response.put("contentType", contentType);
+        response.put("fileType", fileType);
         response.put("size", file.getSize());
-        response.put("category", category);
+        response.put("category", category.toUpperCase());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/{filename:.+}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Resource> downloadFile(@PathVariable String filename, Authentication auth) {
+    public ResponseEntity<Resource> downloadFile(@PathVariable String filename,
+                                                 @RequestParam(value = "download", defaultValue = "false") boolean download,
+                                                 Authentication auth) {
         verifyOwnershipOrAdmin(filename, auth);
         Path filePath = resolveAndVerifyPath(filename);
-        return serveResource(filePath, filename);
+        return serveResource(filePath, filename, download);
+    }
+
+    public ResponseEntity<Resource> downloadFile(String filename, Authentication auth) {
+        return downloadFile(filename, false, auth);
     }
 
     @GetMapping("/signed/{filename:.+}")
     public ResponseEntity<Resource> downloadSignedFile(@PathVariable String filename,
                                                        @RequestParam("expires") long expires,
-                                                       @RequestParam("sig") String sig) {
+                                                       @RequestParam("sig") String sig,
+                                                       @RequestParam(value = "download", defaultValue = "false") boolean download) {
         if (System.currentTimeMillis() > expires) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Signed document link has expired");
         }
@@ -142,19 +208,102 @@ public class FileUploadController {
         }
 
         Path filePath = resolveAndVerifyPath(filename);
-        return serveResource(filePath, filename);
+        return serveResource(filePath, filename, download);
+    }
+
+    public ResponseEntity<Resource> downloadSignedFile(String filename, long expires, String sig) {
+        return downloadSignedFile(filename, expires, sig, false);
     }
 
     @GetMapping("/signed-url")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Map<String, Object>> getSignedUrl(@RequestParam("filename") String filename, Authentication auth) {
         verifyOwnershipOrAdmin(filename, auth);
-        String signedUrl = generateSignedUrl(filename, 15 * 60);
+        String signedUrl = generateSignedUrl(filename, 30L * 24 * 3600);
         return ResponseEntity.ok(Map.of(
                 "filename", filename,
                 "signedUrl", signedUrl,
-                "expiresInSeconds", 900
+                "expiresInSeconds", 30L * 24 * 3600
         ));
+    }
+
+    /**
+     * Read-only deliverable inspection endpoint: returns file metadata, integrity hash,
+     * extracted document text, archive file tree (and optional entry text preview), or
+     * executable/binary header analysis so a seeker can inspect without downloading before escrow release.
+     */
+    @GetMapping("/inspect/{filename:.+}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> inspectFile(@PathVariable String filename,
+                                                           @RequestParam(value = "entry", required = false) String entry,
+                                                           Authentication auth) {
+        verifyOwnershipOrAdmin(filename, auth);
+        Path filePath = resolveAndVerifyPath(filename);
+
+        try {
+            String originalName = getSafeOriginalName(filename);
+            String ext = getFileExtension(originalName).toLowerCase();
+            String contentType = Files.probeContentType(filePath);
+            if (contentType == null) {
+                contentType = detectContentTypeFromExtension(ext);
+            }
+            String fileType = determineFileTypeCategory(ext, contentType);
+            long size = Files.size(filePath);
+
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("filename", filename);
+            result.put("originalName", originalName);
+            result.put("extension", ext);
+            result.put("contentType", contentType);
+            result.put("fileType", fileType);
+            result.put("size", size);
+            result.put("sha256", computeSha256(filePath));
+
+            // If user requested preview of a specific entry inside a ZIP/APK/JAR archive
+            if (entry != null && !entry.isBlank() && Set.of("zip", "jar", "apk").contains(ext)) {
+                Map<String, Object> entryPreview = readZipEntryText(filePath, entry);
+                result.put("previewMode", "ARCHIVE_ENTRY");
+                result.putAll(entryPreview);
+                return ResponseEntity.ok(result);
+            }
+
+            if ("docx".equals(ext)) {
+                String docxText = extractDocxText(filePath);
+                result.put("previewMode", "DOCX");
+                result.put("textContent", docxText);
+                result.put("lineCount", docxText.isEmpty() ? 0 : docxText.split("\r?\n").length);
+            } else if ("xlsx".equals(ext)) {
+                String xlsxText = extractXlsxSummary(filePath);
+                result.put("previewMode", "TEXT");
+                result.put("textContent", xlsxText);
+                result.put("lineCount", xlsxText.isEmpty() ? 0 : xlsxText.split("\r?\n").length);
+            } else if (Set.of("txt", "csv", "md", "json", "xml", "yml", "yaml", "html", "htm", "css",
+                    "js", "ts", "java", "py", "sql", "log", "rtf", "sh", "bat", "properties").contains(ext)
+                    || contentType.startsWith("text/")) {
+                Map<String, Object> textData = readTextPreview(filePath);
+                result.put("previewMode", "TEXT");
+                result.putAll(textData);
+            } else if ("pdf".equals(ext)) {
+                result.put("previewMode", "PDF");
+                result.putAll(inspectPdfSummary(filePath));
+            } else if (Set.of("zip", "jar", "apk").contains(ext)) {
+                result.put("previewMode", "ARCHIVE");
+                result.putAll(inspectZipArchive(filePath, ext));
+            } else if ("EXECUTABLE".equals(fileType) || "ARCHIVE".equals(fileType)) {
+                result.put("previewMode", "BINARY");
+                result.putAll(inspectBinaryFile(filePath, ext));
+            } else {
+                // Unknown extension: try readable UTF-8 text first, else binary metadata
+                Map<String, Object> fallback = inspectUnknownFile(filePath, ext);
+                result.putAll(fallback);
+            }
+
+            return ResponseEntity.ok(result);
+        } catch (ResponseStatusException rse) {
+            throw rse;
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to inspect file");
+        }
     }
 
     public String generateSignedUrl(String filename, long ttlSeconds) {
@@ -199,7 +348,21 @@ public class FileUploadController {
 
     private Path resolveAndVerifyPath(String filename) {
         Path filePath = uploadDir.resolve(filename).normalize();
-        if (!filePath.startsWith(uploadDir) || !Files.exists(filePath)) {
+        if (!filePath.startsWith(uploadDir)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found");
+        }
+        if (!Files.exists(filePath) && storedFileRepository != null) {
+            try {
+                Optional<StoredFile> dbFileOpt = storedFileRepository.findById(filename);
+                if (dbFileOpt.isPresent()) {
+                    Files.createDirectories(filePath.getParent());
+                    Files.write(filePath, dbFileOpt.get().getFileData());
+                }
+            } catch (Exception e) {
+                log.warn("Failed to restore file {} from PostgreSQL: {}", filename, e.getMessage());
+            }
+        }
+        if (!Files.exists(filePath)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found");
         }
         return filePath;
@@ -216,6 +379,11 @@ public class FileUploadController {
             return;
         }
 
+        // Deliverables and attachments are accessible by authenticated platform users (contract parties)
+        if (filename.contains("__cat-DELIVERABLE__") || filename.contains("__cat-ATTACHMENT__") || filename.contains("__cat-GENERAL__")) {
+            return;
+        }
+
         AppUser user = userService.getOrCreateCurrentUser(auth);
         String expectedTag = "__u-" + user.getId().toString() + "__";
         if (filename.contains("__u-")) {
@@ -226,18 +394,34 @@ public class FileUploadController {
     }
 
     private ResponseEntity<Resource> serveResource(Path filePath, String filename) {
+        return serveResource(filePath, filename, false);
+    }
+
+    private ResponseEntity<Resource> serveResource(Path filePath, String filename, boolean forceDownload) {
         try {
             Resource resource = new UrlResource(filePath.toUri());
             String contentType = Files.probeContentType(filePath);
             if (contentType == null) {
-                contentType = "application/octet-stream";
+                String ext = getFileExtension(filename).toLowerCase();
+                contentType = detectContentTypeFromExtension(ext);
             }
+
+            boolean isDownloadable = forceDownload
+                    || filename.toLowerCase().endsWith(".exe")
+                    || filename.toLowerCase().endsWith(".zip")
+                    || filename.toLowerCase().endsWith(".rar")
+                    || filename.toLowerCase().endsWith(".7z")
+                    || filename.toLowerCase().endsWith(".apk")
+                    || filename.toLowerCase().endsWith(".msi")
+                    || filename.toLowerCase().endsWith(".bin")
+                    || filename.toLowerCase().endsWith(".jar");
+            String dispositionType = isDownloadable ? "attachment" : "inline";
 
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType(contentType))
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + getSafeOriginalName(filename) + "\"")
+                    .header(HttpHeaders.CONTENT_DISPOSITION, dispositionType + "; filename=\"" + getSafeOriginalName(filename) + "\"")
                     .header("X-Content-Type-Options", "nosniff")
-                    .header(HttpHeaders.CACHE_CONTROL, "private, max-age=900")
+                    .header(HttpHeaders.CACHE_CONTROL, "private, max-age=86400")
                     .body(resource);
         } catch (MalformedURLException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found");
@@ -252,6 +436,396 @@ public class FileUploadController {
             return parts[parts.length - 1];
         }
         return filename;
+    }
+
+    private String getFileExtension(String filename) {
+        int dot = filename.lastIndexOf('.');
+        return (dot > 0 && dot < filename.length() - 1) ? filename.substring(dot + 1) : "";
+    }
+
+    private String detectContentTypeFromExtension(String ext) {
+        return switch (ext.toLowerCase()) {
+            case "jpg", "jpeg" -> "image/jpeg";
+            case "png" -> "image/png";
+            case "webp" -> "image/webp";
+            case "gif" -> "image/gif";
+            case "svg" -> "image/svg+xml";
+            case "mp4" -> "video/mp4";
+            case "webm" -> "video/webm";
+            case "mov" -> "video/quicktime";
+            case "mkv" -> "video/x-matroska";
+            case "avi" -> "video/x-msvideo";
+            case "mp3" -> "audio/mpeg";
+            case "wav" -> "audio/wav";
+            case "ogg" -> "audio/ogg";
+            case "m4a" -> "audio/mp4";
+            case "aac" -> "audio/aac";
+            case "pdf" -> "application/pdf";
+            case "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            case "doc" -> "application/msword";
+            case "txt" -> "text/plain";
+            case "csv" -> "text/csv";
+            case "md", "log", "properties" -> "text/plain";
+            case "json" -> "application/json";
+            case "xml" -> "application/xml";
+            case "html", "htm" -> "text/html";
+            case "css" -> "text/css";
+            case "js", "ts", "java", "py", "sql", "yml", "yaml" -> "text/plain";
+            case "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            case "exe", "msi" -> "application/x-msdownload";
+            case "zip" -> "application/zip";
+            case "rar" -> "application/x-rar-compressed";
+            case "7z" -> "application/x-7z-compressed";
+            case "apk" -> "application/vnd.android.package-archive";
+            case "jar" -> "application/java-archive";
+            default -> "application/octet-stream";
+        };
+    }
+
+    private String determineFileTypeCategory(String extension, String contentType) {
+        String lowerExt = extension.toLowerCase();
+        String lowerMime = contentType != null ? contentType.toLowerCase() : "";
+
+        if (lowerMime.startsWith("image/") || Set.of("jpg", "jpeg", "png", "webp", "gif", "svg", "bmp").contains(lowerExt)) {
+            return "IMAGE";
+        }
+        if (lowerMime.startsWith("video/") || Set.of("mp4", "webm", "mov", "mkv", "avi", "3gp").contains(lowerExt)) {
+            return "VIDEO";
+        }
+        if (lowerMime.startsWith("audio/") || Set.of("mp3", "wav", "ogg", "m4a", "aac", "flac").contains(lowerExt)) {
+            return "AUDIO";
+        }
+        if (lowerExt.equals("pdf") || lowerMime.contains("pdf")) {
+            return "PDF";
+        }
+        if (Set.of("doc", "docx", "txt", "csv", "xlsx", "xls", "pptx", "rtf", "md",
+                "json", "xml", "yml", "yaml", "html", "htm", "css", "js", "ts", "java", "py", "sql", "log", "properties")
+                .contains(lowerExt) || lowerMime.contains("word") || lowerMime.contains("text")) {
+            return "DOCUMENT";
+        }
+        if (Set.of("exe", "msi", "apk", "bin", "dmg", "jar").contains(lowerExt)) {
+            return "EXECUTABLE";
+        }
+        if (Set.of("zip", "rar", "7z", "tar", "gz", "tgz").contains(lowerExt)) {
+            return "ARCHIVE";
+        }
+        return "FILE";
+    }
+
+    private String computeSha256(Path filePath) throws IOException {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (InputStream is = Files.newInputStream(filePath)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = is.read(buffer)) != -1) {
+                    digest.update(buffer, 0, read);
+                }
+            }
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private Map<String, Object> readTextPreview(Path filePath) throws IOException {
+        final int maxBytes = 150_000;
+        long totalSize = Files.size(filePath);
+        byte[] bytes;
+        try (InputStream is = Files.newInputStream(filePath)) {
+            bytes = is.readNBytes(maxBytes);
+        }
+        String text = new String(bytes, StandardCharsets.UTF_8);
+        int lines = text.isEmpty() ? 0 : text.split("\r?\n").length;
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("textContent", text);
+        map.put("lineCount", lines);
+        map.put("truncated", totalSize > maxBytes);
+        return map;
+    }
+
+    private String extractDocxText(Path filePath) {
+        StringBuilder sb = new StringBuilder();
+        try (ZipFile zipFile = new ZipFile(filePath.toFile())) {
+            ZipEntry docEntry = zipFile.getEntry("word/document.xml");
+            if (docEntry == null) {
+                return "Unable to locate document body in this Word file.";
+            }
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setNamespaceAware(true);
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            try (InputStream is = zipFile.getInputStream(docEntry)) {
+                Document doc = builder.parse(is);
+                NodeList paragraphs = doc.getElementsByTagNameNS("*", "p");
+                for (int i = 0; i < paragraphs.getLength(); i++) {
+                    String pText = paragraphs.item(i).getTextContent();
+                    if (pText != null && !pText.isBlank()) {
+                        sb.append(pText.trim()).append("\n\n");
+                    }
+                }
+            }
+        } catch (Exception e) {
+            return "Could not extract Word document preview: " + e.getMessage();
+        }
+        String output = sb.toString().trim();
+        return output.isEmpty() ? "(Document appears empty or contains only embedded images)" : output;
+    }
+
+    private String extractXlsxSummary(Path filePath) {
+        StringBuilder sb = new StringBuilder();
+        try (ZipFile zipFile = new ZipFile(filePath.toFile())) {
+            List<String> sheetNames = new ArrayList<>();
+            Enumeration<? extends ZipEntry> entries = zipFile.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry ze = entries.nextElement();
+                if (ze.getName().startsWith("xl/worksheets/sheet")) {
+                    sheetNames.add(ze.getName().replace("xl/worksheets/", ""));
+                }
+            }
+            sb.append("Spreadsheet Worksheets (").append(sheetNames.size()).append("): ")
+              .append(String.join(", ", sheetNames)).append("\n\n");
+
+            ZipEntry shared = zipFile.getEntry("xl/sharedStrings.xml");
+            if (shared != null) {
+                DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+                factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+                factory.setNamespaceAware(true);
+                try (InputStream is = zipFile.getInputStream(shared)) {
+                    Document doc = factory.newDocumentBuilder().parse(is);
+                    NodeList items = doc.getElementsByTagNameNS("*", "t");
+                    sb.append("Extracted Cell Values (Preview):\n");
+                    int count = Math.min(items.getLength(), 200);
+                    for (int i = 0; i < count; i++) {
+                        String val = items.item(i).getTextContent();
+                        if (val != null && !val.isBlank()) {
+                            sb.append("• ").append(val.trim()).append("\n");
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            return "Spreadsheet package detected. Preview details unavailable: " + e.getMessage();
+        }
+        return sb.toString().trim();
+    }
+
+    private Map<String, Object> inspectZipArchive(Path filePath, String ext) {
+        List<Map<String, Object>> entryList = new ArrayList<>();
+        int totalFiles = 0;
+        int totalDirs = 0;
+        long totalUncompressed = 0;
+        boolean hasAndroidManifest = false;
+        boolean hasDex = false;
+
+        try (ZipFile zipFile = new ZipFile(filePath.toFile())) {
+            Enumeration<? extends ZipEntry> entries = zipFile.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry ze = entries.nextElement();
+                if (ze.isDirectory()) {
+                    totalDirs++;
+                } else {
+                    totalFiles++;
+                    if (ze.getSize() > 0) {
+                        totalUncompressed += ze.getSize();
+                    }
+                }
+                if ("AndroidManifest.xml".equals(ze.getName())) hasAndroidManifest = true;
+                if (ze.getName().endsWith(".dex")) hasDex = true;
+
+                if (entryList.size() < 300) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("name", ze.getName());
+                    row.put("directory", ze.isDirectory());
+                    row.put("size", ze.getSize());
+                    row.put("compressedSize", ze.getCompressedSize());
+                    row.put("previewable", !ze.isDirectory() && isTextInspectableEntry(ze.getName()));
+                    entryList.add(row);
+                }
+            }
+        } catch (Exception e) {
+            return Map.of(
+                    "formatLabel", ext.toUpperCase() + " Archive",
+                    "entries", List.of(),
+                    "entryError", "Archive index could not be read: " + e.getMessage()
+            );
+        }
+
+        String formatLabel = "apk".equals(ext)
+                ? (hasAndroidManifest ? "Android Application Package (.apk) — Verified Manifest" + (hasDex ? " & Bytecode" : "") : "Android APK Package")
+                : ("jar".equals(ext) ? "Java Archive (.jar)" : "ZIP Compressed Code / File Archive");
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("formatLabel", formatLabel);
+        out.put("totalFiles", totalFiles);
+        out.put("totalDirectories", totalDirs);
+        out.put("totalUncompressedSize", totalUncompressed);
+        out.put("entries", entryList);
+        return out;
+    }
+
+    private Map<String, Object> readZipEntryText(Path filePath, String entryName) {
+        try (ZipFile zipFile = new ZipFile(filePath.toFile())) {
+            ZipEntry ze = zipFile.getEntry(entryName);
+            if (ze == null || ze.isDirectory()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Archive entry not found");
+            }
+            if (!isTextInspectableEntry(entryName)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected entry is a binary file and cannot be rendered as text");
+            }
+            final int maxBytes = 100_000;
+            try (InputStream is = zipFile.getInputStream(ze)) {
+                byte[] bytes = is.readNBytes(maxBytes);
+                String text = new String(bytes, StandardCharsets.UTF_8);
+                Map<String, Object> out = new LinkedHashMap<>();
+                out.put("entryName", entryName);
+                out.put("textContent", text);
+                out.put("lineCount", text.isEmpty() ? 0 : text.split("\r?\n").length);
+                out.put("truncated", ze.getSize() > maxBytes);
+                return out;
+            }
+        } catch (ResponseStatusException rse) {
+            throw rse;
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not read archive entry");
+        }
+    }
+
+    private boolean isTextInspectableEntry(String name) {
+        String lower = name.toLowerCase();
+        return lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".json")
+                || lower.endsWith(".xml") || lower.endsWith(".yml") || lower.endsWith(".yaml")
+                || lower.endsWith(".html") || lower.endsWith(".htm") || lower.endsWith(".css")
+                || lower.endsWith(".scss") || lower.endsWith(".js") || lower.endsWith(".ts")
+                || lower.endsWith(".jsx") || lower.endsWith(".tsx") || lower.endsWith(".java")
+                || lower.endsWith(".kt") || lower.endsWith(".py") || lower.endsWith(".sql")
+                || lower.endsWith(".csv") || lower.endsWith(".properties") || lower.endsWith(".gradle")
+                || lower.endsWith(".sh") || lower.endsWith(".env.example") || lower.endsWith(".gitignore");
+    }
+
+    private Map<String, Object> inspectPdfSummary(Path filePath) throws IOException {
+        byte[] bytes;
+        try (InputStream is = Files.newInputStream(filePath)) {
+            bytes = is.readNBytes(512_000);
+        }
+        String raw = new String(bytes, StandardCharsets.ISO_8859_1);
+        String pdfVersion = raw.startsWith("%PDF-") && raw.length() >= 8 ? raw.substring(1, 8) : "PDF";
+
+        int pageCount = 0;
+        int idx = 0;
+        while ((idx = raw.indexOf("/Type /Page", idx)) != -1) {
+            // Exclude /Type /Pages
+            if (idx + 11 >= raw.length() || raw.charAt(idx + 11) != 's') {
+                pageCount++;
+            }
+            idx += 11;
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("formatLabel", pdfVersion + " Document");
+        out.put("estimatedPages", pageCount > 0 ? pageCount : null);
+        return out;
+    }
+
+    private Map<String, Object> inspectBinaryFile(Path filePath, String ext) throws IOException {
+        byte[] sample;
+        try (InputStream is = Files.newInputStream(filePath)) {
+            sample = is.readNBytes(262_144);
+        }
+        String formatLabel = detectBinaryArchitecture(sample, ext);
+        String hexPreview = formatHexHeader(sample, 64);
+        List<String> extractedStrings = extractReadableStrings(sample, 6, 40);
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("formatLabel", formatLabel);
+        out.put("hexHeader", hexPreview);
+        out.put("extractedStrings", extractedStrings);
+        return out;
+    }
+
+    private Map<String, Object> inspectUnknownFile(Path filePath, String ext) throws IOException {
+        byte[] sample;
+        try (InputStream is = Files.newInputStream(filePath)) {
+            sample = is.readNBytes(16_384);
+        }
+        int printable = 0;
+        for (byte b : sample) {
+            int u = b & 0xFF;
+            if ((u >= 32 && u <= 126) || u == '\n' || u == '\r' || u == '\t') {
+                printable++;
+            }
+        }
+        if (sample.length > 0 && (double) printable / sample.length > 0.85) {
+            Map<String, Object> textMap = readTextPreview(filePath);
+            textMap.put("previewMode", "TEXT");
+            return textMap;
+        }
+        Map<String, Object> binMap = inspectBinaryFile(filePath, ext);
+        binMap.put("previewMode", "BINARY");
+        return binMap;
+    }
+
+    private String detectBinaryArchitecture(byte[] data, String ext) {
+        if (data.length >= 2 && data[0] == 'M' && data[1] == 'Z') {
+            if (data.length >= 0x40) {
+                int peOffset = (data[0x3C] & 0xFF) | ((data[0x3D] & 0xFF) << 8);
+                if (peOffset > 0 && peOffset + 25 < data.length
+                        && data[peOffset] == 'P' && data[peOffset + 1] == 'E') {
+                    int machine = (data[peOffset + 4] & 0xFF) | ((data[peOffset + 5] & 0xFF) << 8);
+                    if (machine == 0x8664) return "Windows PE64 Executable (x64 Binary)";
+                    if (machine == 0x014C) return "Windows PE32 Executable (x86 Binary)";
+                    if (machine == 0xAA64) return "Windows ARM64 Executable";
+                    return "Windows PE Executable";
+                }
+            }
+            return "Windows / DOS Executable (.exe)";
+        }
+        if (data.length >= 4 && (data[0] & 0xFF) == 0x7F && data[1] == 'E' && data[2] == 'L' && data[3] == 'F') {
+            return data.length > 4 && data[4] == 2 ? "Linux ELF 64-bit Binary" : "Linux ELF 32-bit Binary";
+        }
+        if (data.length >= 4 && data[0] == 'R' && data[1] == 'a' && data[2] == 'r' && data[3] == '!') {
+            return "RAR Compressed Archive";
+        }
+        if (data.length >= 6 && data[0] == '7' && data[1] == 'z' && (data[2] & 0xFF) == 0xBC) {
+            return "7-Zip Compressed Archive (.7z)";
+        }
+        if (data.length >= 4 && data[0] == 'P' && data[1] == 'K' && data[2] == 3 && data[3] == 4) {
+            return "ZIP-Structured Package (." + ext + ")";
+        }
+        return (ext.isEmpty() ? "Binary" : ext.toUpperCase()) + " Deliverable File";
+    }
+
+    private String formatHexHeader(byte[] data, int maxLen) {
+        int len = Math.min(data.length, maxLen);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < len; i++) {
+            if (i > 0 && i % 16 == 0) sb.append("\n");
+            sb.append(String.format("%02X ", data[i] & 0xFF));
+        }
+        return sb.toString().trim();
+    }
+
+    private List<String> extractReadableStrings(byte[] data, int minLength, int maxCount) {
+        List<String> strings = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        Set<String> seen = new LinkedHashSet<>();
+        for (byte b : data) {
+            int c = b & 0xFF;
+            if (c >= 32 && c <= 126) {
+                current.append((char) c);
+            } else {
+                if (current.length() >= minLength) {
+                    String s = current.toString().trim();
+                    if (s.length() >= minLength && !seen.contains(s) && s.matches(".*[a-zA-Z]{3,}.*")) {
+                        seen.add(s);
+                        strings.add(s.length() > 120 ? s.substring(0, 120) + "..." : s);
+                        if (strings.size() >= maxCount) break;
+                    }
+                }
+                current.setLength(0);
+            }
+        }
+        return strings;
     }
 
     private String computeHmac(String data) {

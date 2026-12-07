@@ -20,7 +20,10 @@ public class CreateListingRequest {
     private String description;
 
     private Long serviceCategoryId;
+    private String customCategoryName;
     private Long locationId;
+    private String customLocationName;
+    private String customLocationRegion;
     private boolean isRemote = false;
     private BigDecimal budgetMin;
     private BigDecimal budgetMax;
@@ -43,8 +46,17 @@ public class CreateListingRequest {
     public Long getServiceCategoryId() { return serviceCategoryId; }
     public void setServiceCategoryId(Long serviceCategoryId) { this.serviceCategoryId = serviceCategoryId; }
 
+    public String getCustomCategoryName() { return customCategoryName; }
+    public void setCustomCategoryName(String customCategoryName) { this.customCategoryName = customCategoryName; }
+
     public Long getLocationId() { return locationId; }
     public void setLocationId(Long locationId) { this.locationId = locationId; }
+
+    public String getCustomLocationName() { return customLocationName; }
+    public void setCustomLocationName(String customLocationName) { this.customLocationName = customLocationName; }
+
+    public String getCustomLocationRegion() { return customLocationRegion; }
+    public void setCustomLocationRegion(String customLocationRegion) { this.customLocationRegion = customLocationRegion; }
 
     public boolean isRemote() { return isRemote; }
     public void setRemote(boolean remote) { isRemote = remote; }

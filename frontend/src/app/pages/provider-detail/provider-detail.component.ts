@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
+import { I18nService } from '../../services/i18n.service';
 import { FormsModule } from '@angular/forms';
 import { ToastService } from '../../services/toast.service';
 import { ProviderProfile } from '../../models/models';
@@ -14,7 +15,7 @@ import { ProviderProfile } from '../../models/models';
   template: `
     <div class="container provider-detail-page" *ngIf="profile">
       <div class="page-top-nav">
-        <a routerLink="/browse">← Back to Marketplace</a>
+        <a routerLink="/browse">← {{ i18n.translate('Back to Marketplace', 'ወደ ገበያው ተመለስ') }}</a>
       </div>
 
       <div class="card detail-card">
@@ -35,49 +36,49 @@ import { ProviderProfile } from '../../models/models';
               <span>•</span>
               <span>🕒 {{ profile.availability }}</span>
               <span>•</span>
-              <span>💼 {{ profile.yearsExperience }} yrs experience</span>
+              <span>💼 {{ profile.yearsExperience }} {{ i18n.translate('yrs experience', 'ዓመት ልምድ') }}</span>
               <span>•</span>
-              <span class="rating-highlight">★ 4.9 (18 completed projects)</span>
+              <span class="rating-highlight">★ 4.9</span>
             </div>
           </div>
           <div class="right-action-col">
             <div class="rate-badge-box">
               <div class="rate-val">{{ profile.hourlyRate }} ETB</div>
-              <div class="rate-label">Hourly Rate</div>
+              <div class="rate-label">{{ i18n.translate('Hourly Rate', 'የሰዓት ክፍያ') }}</div>
             </div>
             <button
               *ngIf="authService.currentUser$ | async"
               (click)="startConversation()"
               class="btn btn-outline btn-sm btn-message">
-              💬 Send Message
+              💬 {{ i18n.translate('Send Message', 'መልእክት ላክ') }}
             </button>
             <button
               *ngIf="authService.currentUser$ | async"
               (click)="openBookingModal()"
               class="btn btn-primary btn-sm btn-message"
               style="margin-top: 0.35rem;">
-              🛠️ Book Local Service
+              🛠️ {{ i18n.translate('Book Local Service', 'ባለሙያ ይዘዙ') }}
             </button>
           </div>
         </div>
 
         <div class="content-section">
-          <h3>About & Professional Background</h3>
+          <h3>{{ i18n.translate('About & Professional Background', 'ስለ ባለሙያው እና የስራ ልምድ') }}</h3>
           <p class="bio-text">{{ profile.bio }}</p>
         </div>
 
         <div class="content-section" *ngIf="profile.skills && profile.skills.length > 0">
-          <h3>Verified Skills & Competencies</h3>
+          <h3>{{ i18n.translate('Verified Skills & Competencies', 'የተረጋገጡ ክህሎቶች እና ብቃቶች') }}</h3>
           <div class="skills-grid">
             <div *ngFor="let s of profile.skills" class="skill-card">
               <div class="skill-name" style="display: flex; align-items: center; justify-content: space-between;">
                 <span>{{ s.skillName }}</span>
                 <span *ngIf="s.isVerified" class="skill-verified-pill" [title]="'Verified by EthioBridge Assessment (Score: ' + s.assessmentScore + '%)'">
-                  🏅 Verified
+                  🏅 {{ i18n.translate('Verified', 'የተረጋገጠ') }}
                 </span>
               </div>
               <div class="skill-prof">
-                Proficiency: {{ s.proficiency }}/5 • {{ s.yearsExperience }} yrs
+                {{ i18n.translate('Proficiency:', 'ብቃት:') }} {{ s.proficiency }}/5 • {{ s.yearsExperience }} {{ i18n.translate('yrs', 'ዓመት') }}
               </div>
             </div>
           </div>
@@ -86,8 +87,8 @@ import { ProviderProfile } from '../../models/models';
         <!-- Trust & Reviews Section -->
         <div class="content-section">
           <div class="section-title-row">
-            <h3>Verified Reviews & Ratings</h3>
-            <span class="verified-sub">From Completed EthioBridge Contracts</span>
+            <h3>{{ i18n.translate('Verified Reviews & Ratings', 'የተረጋገጡ ግምገማዎች እና ደረጃዎች') }}</h3>
+            <span class="verified-sub">{{ i18n.translate('From Completed EthioBridge Contracts', 'ከተጠናቀቁ የኢትዮብሪጅ ውሎች') }}</span>
           </div>
 
           <div class="reviews-list">
@@ -411,7 +412,8 @@ export class ProviderDetailComponent implements OnInit {
     private router: Router,
     private apiService: ApiService,
     private toastService: ToastService,
-    public authService: AuthService
+    public authService: AuthService,
+    public i18n: I18nService
   ) {}
 
   ngOnInit(): void {

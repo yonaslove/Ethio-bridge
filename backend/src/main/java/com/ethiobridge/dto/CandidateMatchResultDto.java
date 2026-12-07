@@ -12,6 +12,7 @@ public class CandidateMatchResultDto {
     private String bio;
     private String locationName;
     private ExplanationDto explanation;
+    private boolean cvVerified;
 
     public CandidateMatchResultDto() {}
 
@@ -38,4 +39,7 @@ public class CandidateMatchResultDto {
 
     public ExplanationDto getExplanation() { return explanation; }
     public void setExplanation(ExplanationDto explanation) { this.explanation = explanation; }
+
+    public boolean isCvVerified() { return cvVerified; }
+    public void setCvVerified(boolean cvVerified) { this.cvVerified = cvVerified; }
 }

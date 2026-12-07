@@ -8,6 +8,7 @@ import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n.service';
 import { ToastService } from '../../services/toast.service';
+import { RealtimeService } from '../../services/realtime.service';
 
 @Component({
   selector: 'app-messages',
@@ -27,8 +28,8 @@ import { ToastService } from '../../services/toast.service';
         <aside class="threads-sidebar">
           <div class="threads-header">
             <h4>{{ i18n.translate('Conversations', 'የውይይት መዝገብ') }} ({{ threads.length }})</h4>
-            <button type="button" class="btn btn-primary btn-xs" (click)="showNewChatModal = true" title="New Message by Email">
-              + New Chat
+            <button type="button" class="btn btn-primary btn-xs" (click)="showNewChatModal = true" [title]="i18n.translate('New Message by Email', 'በኢሜይል አዲስ መልእክት')">
+              + {{ i18n.translate('New Chat', 'አዲስ ውይይት') }}
             </button>
           </div>
           <div *ngIf="loadingThreads" class="loading-state">{{ i18n.translate('Loading chats...', 'መልዕክቶችን በመጫን ላይ...') }}</div>
@@ -65,45 +66,53 @@ import { ToastService } from '../../services/toast.service';
         <main class="chat-main">
           <ng-container *ngIf="selectedThread; else noThreadSelected">
             <div class="chat-header">
-              <div class="chat-partner">
-                <div class="avatar-lg">{{ selectedThread.otherUserName.charAt(0).toUpperCase() }}</div>
-                <div>
-                  <h3>
-                    {{ selectedThread.otherUserName }}
-                    <span *ngIf="selectedThread.otherUserVerified" class="verified-tag">{{ i18n.translate('✓ Verified Ethiopian Talent', '✓ የተረጋገጠ የኢትዮጵያ ባለሙያ') }}</span>
-                  </h3>
-                  <p class="chat-subject">{{ selectedThread.subject }}</p>
+              <div class="chat-header-top">
+                <div class="chat-partner">
+                  <div class="avatar-lg">{{ selectedThread.otherUserName.charAt(0).toUpperCase() }}</div>
+                  <div class="partner-meta">
+                    <div class="partner-title-row">
+                      <h3>{{ selectedThread.otherUserName }}</h3>
+                      <span *ngIf="selectedThread.otherUserVerified" class="verified-tag">
+                        ✓ {{ i18n.translate('Verified Ethiopian Talent', 'የተረጋገጠ የኢትዮጵያ ባለሙያ') }}
+                      </span>
+                    </div>
+                    <p class="chat-subject">{{ selectedThread.subject }}</p>
+                  </div>
                 </div>
-              </div>
-              <div class="chat-actions">
-                <button
-                  type="button"
-                  (click)="startVideoInterview()"
-                  class="btn btn-secondary btn-sm"
-                  style="display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; background: #0E7F8F; border-color: #0E7F8F; color: #fff;">
-                  🎥 {{ i18n.translate('Video Interview', 'የቪዲዮ ቃለ-መጠይቅ') }}
-                </button>
-                <a *ngIf="selectedThread.listingId" [routerLink]="['/listings', selectedThread.listingId]" class="btn btn-outline btn-sm">
-                  {{ i18n.translate('View Associated Listing', 'የተያያዘውን ስራ ይመልከቱ') }}
-                </a>
-                <button
-                  type="button"
-                  (click)="openOfferModal()"
-                  class="btn btn-primary btn-sm"
-                  style="display: inline-flex; align-items: center; gap: 0.35rem;">
-                  📄 {{ i18n.translate('Send Job Offer / Contract', 'የስራ ውል ላክ') }}
-                </button>
-                <a [routerLink]="['/contracts']" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem;">
-                  💳 {{ i18n.translate('Escrow Contracts', 'የእስክሮው ውሎች') }}
-                </a>
+
                 <button
                   type="button"
                   (click)="openReportModal()"
-                  class="btn btn-outline btn-sm"
-                  style="display: inline-flex; align-items: center; gap: 0.35rem; color: #DC2626; border-color: rgba(220, 38, 38, 0.35);"
+                  class="action-btn action-report report-corner-btn"
                   [title]="i18n.translate('Report participant for scam, fraud, or violations', 'ተጠቃሚውን ሪፖርት ያድርጉ')">
-                  🚩 {{ i18n.translate('Report User', 'ሪፖርት') }}
+                  <span>🚩</span>
+                  <span>{{ i18n.translate('Report User', 'ሪፖርት') }}</span>
                 </button>
+              </div>
+
+              <div class="chat-actions-horizontal">
+                <button
+                  type="button"
+                  (click)="startVideoInterview()"
+                  class="action-btn action-video">
+                  <span>🎥</span>
+                  <span>{{ i18n.translate('Video Interview', 'የቪዲዮ ቃለ-መጠይቅ') }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="openOfferModal()"
+                  class="action-btn action-offer">
+                  <span>📄</span>
+                  <span>{{ i18n.translate('Send Job Offer / Contract', 'የስራ ውል ላክ') }}</span>
+                </button>
+                <a *ngIf="selectedThread.listingId" [routerLink]="['/listings', selectedThread.listingId]" class="action-btn action-ghost">
+                  <span>📋</span>
+                  <span>{{ i18n.translate('View Associated Listing', 'የተያያዘውን ስራ ይመልከቱ') }}</span>
+                </a>
+                <a [routerLink]="['/contracts']" class="action-btn action-ghost">
+                  <span>💳</span>
+                  <span>{{ i18n.translate('Escrow Contracts', 'የእስክሮው ውሎች') }}</span>
+                </a>
               </div>
             </div>
 
@@ -128,7 +137,23 @@ import { ToastService } from '../../services/toast.service';
                     </div>
                   </div>
 
-                  <div *ngIf="!isContractOffer(m)" class="bubble-content">{{ m.content }}</div>
+                  <!-- Video Call Interactive Card -->
+                  <div *ngIf="isVideoInvite(m)" class="video-call-card">
+                    <div class="video-card-top">
+                      <span class="video-card-badge">🎥 {{ i18n.translate('Live 1-on-1 Video Interview', 'የቀጥታ ቪዲዮ ቃለ-መጠይቅ') }}</span>
+                      <span class="video-status-dot">● {{ i18n.translate('READY', 'ዝግጁ') }}</span>
+                    </div>
+                    <p class="video-card-text">
+                      {{ isMyMessage(m) ? i18n.translate('You started a video interview. Candidate can join below.', 'የቪዲዮ ቃለ-መጠይቅ ጀምረዋል። እጩው ከታች መቀላቀል ይችላል።') : i18n.translate('The employer started a video interview session for you.', 'አሰሪው የቪዲዮ ቃለ-መጠይቅ ጀምሮልዎታል።') }}
+                    </p>
+                    <button type="button"
+                            (click)="openVideoRoom(extractMeetingUrl(m.content))"
+                            class="btn-join-call">
+                      🎥 {{ i18n.translate('Enter Video Interview Room', 'ወደ ቪዲዮ ቃለ-መጠይቁ ግባ') }}
+                    </button>
+                  </div>
+
+                  <div *ngIf="!isContractOffer(m) && !isVideoInvite(m)" class="bubble-content">{{ m.content }}</div>
                   <div class="bubble-meta">
                     <span>{{ m.createdAt | date:'shortTime' }}</span>
                     <span *ngIf="isMyMessage(m)" class="read-status" [title]="(m.read || m.isRead) ? 'Read' : 'Delivered'">
@@ -236,7 +261,7 @@ import { ToastService } from '../../services/toast.service';
                 <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: #1E293B;">
                   {{ i18n.translate('New Conversation by Email', 'በኢሜይል አዲስ ውይይት ይጀምሩ') }}
                 </h3>
-                <small style="color: #64748B;">Direct end-to-end messaging</small>
+                <small style="color: #64748B;">{{ i18n.translate('Direct end-to-end messaging', 'ቀጥተኛ የመልዕክት ልውውጥ') }}</small>
               </div>
             </div>
             <button type="button" class="btn-close" (click)="showNewChatModal = false">✕</button>
@@ -289,7 +314,7 @@ import { ToastService } from '../../services/toast.service';
               {{ i18n.translate('Cancel', 'ይቅር') }}
             </button>
             <button type="button" class="btn btn-primary" (click)="startChatByEmail()" [disabled]="startingNewChat || !newChatEmail.trim()">
-              {{ startingNewChat ? 'Connecting...' : 'Start Chat' }}
+              {{ startingNewChat ? i18n.translate('Connecting...', 'በመገናኘት ላይ...') : i18n.translate('Start Chat', 'ውይይት ጀምር') }}
             </button>
           </div>
         </div>
@@ -350,7 +375,8 @@ import { ToastService } from '../../services/toast.service';
             </button>
           </div>
         </div>
-      
+      </div>
+
       <!-- In-App Live Video Interview Modal -->
       <app-video-call-modal
         [isOpen]="showVideoModal"
@@ -444,6 +470,7 @@ import { ToastService } from '../../services/toast.service';
     .avatar {
       width: 38px;
       height: 38px;
+      flex-shrink: 0;
       border-radius: 50%;
       background: var(--color-charcoal);
       color: #fff;
@@ -519,59 +546,160 @@ import { ToastService } from '../../services/toast.service';
       position: relative;
     }
     .chat-header {
-      padding: 0.65rem 1.25rem;
+      padding: 0.85rem 1.25rem;
       border-bottom: 1px solid var(--color-border);
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #fafaf9;
+      flex-direction: column;
+      gap: 0.7rem;
+      background: #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
       flex-shrink: 0;
-      gap: 1rem;
     }
-    .chat-actions {
+    .chat-header-top {
       display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
     }
     .chat-partner {
       display: flex;
       align-items: center;
       gap: 0.85rem;
+      min-width: 0;
+      flex: 1 1 auto;
     }
     .avatar-lg {
       width: 44px;
       height: 44px;
+      flex-shrink: 0;
       border-radius: 50%;
-      background: var(--color-slate);
-      color: #fff;
+      background: linear-gradient(135deg, #0E7F8F 0%, #1CB8CD 100%);
+      color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
       font-size: 1.1rem;
+      box-shadow: 0 3px 10px rgba(14, 127, 143, 0.22);
     }
-    .chat-partner h3 {
-      font-size: 1.125rem;
-      font-weight: 800;
-      margin: 0;
+    .partner-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+    .partner-title-row {
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .partner-title-row h3 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--color-charcoal);
+      margin: 0;
+      line-height: 1.25;
+      white-space: nowrap;
     }
     .verified-tag {
-      background: rgba(28, 184, 205, 0.15);
+      background: rgba(28, 184, 205, 0.14);
       color: #0E7F8F;
-      font-size: 0.75rem;
+      border: 1px solid rgba(28, 184, 205, 0.28);
+      font-size: 0.72rem;
       font-weight: 700;
-      padding: 0.2rem 0.55rem;
-      border-radius: 12px;
-      letter-spacing: 0.02em;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
     }
     .chat-subject {
-      font-size: 0.875rem;
+      font-size: 0.8125rem;
       color: var(--color-slate);
       margin: 0;
+      line-height: 1.35;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .report-corner-btn {
+      flex-shrink: 0;
+      align-self: flex-start;
+      height: 30px;
+      padding: 0 0.7rem;
+      font-size: 0.76rem;
+    }
+    .chat-actions-horizontal {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 0.5rem;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-top: 0.55rem;
+      border-top: 1px solid #F1F5F9;
+      scrollbar-width: none;
+    }
+    .chat-actions-horizontal::-webkit-scrollbar {
+      display: none;
+    }
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      height: 32px;
+      padding: 0 0.75rem;
+      border-radius: 8px;
+      font-size: 0.785rem;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .action-video {
+      background: #0E7F8F;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(14, 127, 143, 0.22);
+    }
+    .action-video:hover {
+      background: #0A6875;
+    }
+    .action-offer {
+      background: #1CB8CD;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(28, 184, 205, 0.22);
+    }
+    .action-offer:hover {
+      background: #159FB2;
+    }
+    .action-ghost {
+      background: #F8FAFC;
+      color: var(--color-charcoal);
+      border-color: #E2E8F0;
+    }
+    .action-ghost:hover {
+      background: #F1F5F9;
+      border-color: #CBD5E1;
+    }
+    .action-report {
+      background: #FEF2F2;
+      color: #DC2626;
+      border-color: rgba(220, 38, 38, 0.25);
+    }
+    .action-report:hover {
+      background: #FEE2E2;
+      border-color: rgba(220, 38, 38, 0.45);
+    }
+    @media (max-width: 900px) {
+      .chat-subject {
+        white-space: normal;
+      }
     }
     .messages-stream {
       flex: 1 1 0;
@@ -702,6 +830,56 @@ import { ToastService } from '../../services/toast.service';
       font-weight: 700;
       margin: 0 0 0.4rem 0;
       color: #064E3B;
+    }
+    .video-call-card {
+      background: #0F172A;
+      color: #F8FAFC;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin: 0.35rem 0;
+      min-width: 260px;
+    }
+    .video-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+    .video-card-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #38BDF8;
+    }
+    .video-status-dot {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #10B981;
+    }
+    .video-card-text {
+      font-size: 0.8rem;
+      color: #CBD5E1;
+      margin: 0 0 0.65rem 0;
+      line-height: 1.35;
+    }
+    .btn-join-call {
+      width: 100%;
+      background: #0E7F8F;
+      color: #FFFFFF;
+      border: none;
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+    .btn-join-call:hover {
+      background: #0A6370;
     }
     .offer-desc {
       font-size: 0.85rem;
@@ -850,6 +1028,8 @@ export class MessagesComponent implements OnInit, OnDestroy {
   pollInterval: any;
   targetThreadId: string | null = null;
   private routeSub?: Subscription;
+  private realtimeChatSub?: Subscription;
+  private realtimeCallSub?: Subscription;
 
   // New Chat Modal state
   showNewChatModal = false;
@@ -864,13 +1044,19 @@ export class MessagesComponent implements OnInit, OnDestroy {
   reportDetails = '';
   submittingReport = false;
 
+  // Video Interview Modal state
+  showVideoModal = false;
+  videoRoomUrl = '';
+  videoTitle = '';
+
   constructor(
     private apiService: ApiService,
     private authService: AuthService,
     public i18n: I18nService,
     private route: ActivatedRoute,
     private router: Router,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private realtimeService: RealtimeService
   ) {}
 
   ngOnInit(): void {
@@ -889,18 +1075,44 @@ export class MessagesComponent implements OnInit, OnDestroy {
 
     this.loadThreads();
 
-    // Fast 3-second background polling for real-time messaging
+    // Real-time WebSocket message & call signal subscriptions
+    this.realtimeChatSub = this.realtimeService.chatMessage$.subscribe(msg => {
+      if (this.selectedThread && msg.threadId === this.selectedThread.id) {
+        const alreadyExists = this.messages.some(m => m.id === msg.id);
+        if (!alreadyExists) {
+          this.messages.push(msg);
+          this.scrollToBottom();
+        }
+        this.selectedThread.lastMessageContent = msg.content;
+        this.selectedThread.lastMessageAt = msg.createdAt;
+        this.selectedThread.unreadCount = 0;
+      } else {
+        this.refreshThreadsQuietly();
+      }
+    });
+
+    this.realtimeCallSub = this.realtimeService.callSignal$.subscribe(sig => {
+      if (sig.signalType === 'CALL_ACCEPTED' && this.selectedThread?.id === sig.threadId) {
+        this.toastService.success(`${sig.callerName} joined the video interview!`, 'Call Connected');
+      } else if (sig.signalType === 'CALL_DECLINED' && this.selectedThread?.id === sig.threadId) {
+        this.toastService.warning(`${sig.callerName} declined the video call right now.`, 'Call Declined');
+      }
+    });
+
+    // Light 30-second fallback sync alongside instant WebSockets
     this.pollInterval = setInterval(() => {
       this.refreshThreadsQuietly();
       if (this.selectedThread) {
         this.loadMessages(this.selectedThread.id, false);
       }
-    }, 3000);
+    }, 30000);
   }
 
   ngOnDestroy(): void {
     if (this.pollInterval) clearInterval(this.pollInterval);
     if (this.routeSub) this.routeSub.unsubscribe();
+    this.realtimeChatSub?.unsubscribe();
+    this.realtimeCallSub?.unsubscribe();
   }
 
   loadThreads(): void {
@@ -969,7 +1181,9 @@ export class MessagesComponent implements OnInit, OnDestroy {
     const content = this.newMessageText.trim();
     this.apiService.sendMessage(this.selectedThread.id, content).subscribe({
       next: (sent) => {
-        this.messages.push(sent);
+        if (!this.messages.some(existing => existing.id === sent.id)) {
+          this.messages.push(sent);
+        }
         this.newMessageText = '';
         this.sending = false;
         if (this.selectedThread) {
@@ -1170,5 +1384,66 @@ export class MessagesComponent implements OnInit, OnDestroy {
         this.toastService.error('Could not submit report. Please try again.');
       }
     });
+  }
+
+  startVideoInterview(): void {
+    if (!this.selectedThread) {
+      this.toastService.warning('Please select a conversation thread first.');
+      return;
+    }
+
+    // Deterministic room name based on thread ID so both parties always join the same live room
+    const cleanThreadId = (this.selectedThread.id || 'room').replace(/[^a-zA-Z0-9]/g, '').substring(0, 16);
+    this.videoRoomUrl = `https://p2p.mirotalk.com/join/ethiobridge-call-${cleanThreadId}`;
+    this.videoTitle = `Live Video Interview: ${this.selectedThread.otherUserName || 'Member'}`;
+    this.showVideoModal = true;
+
+    // Immediately launch full HD video window on direct user click
+    window.open(this.videoRoomUrl, '_blank', 'noopener,noreferrer,width=1280,height=800');
+
+    // Ring recipient live via WebSocket call signal
+    this.apiService.sendCallSignal(this.selectedThread.id, 'CALL_RINGING', this.videoRoomUrl).subscribe({ next: () => {}, error: () => {} });
+
+    // Send invitation message into thread to notify the provider / other party in real-time
+    const inviteMessage = `🎥 [Video Interview Room] I have started our live video interview room. Please click below to join: ${this.videoRoomUrl}`;
+    this.apiService.sendMessage(this.selectedThread.id, inviteMessage).subscribe({
+      next: (m) => {
+        if (!this.messages.some(existing => existing.id === m.id)) {
+          this.messages.push(m);
+        }
+        this.scrollToBottom();
+        this.toastService.success(`Interview invitation sent to ${this.selectedThread.otherUserName}`, 'Video Room Started');
+      },
+      error: () => {
+        // Even if chat notification fails to dispatch, room is still open for the user
+      }
+    });
+  }
+
+  openVideoRoom(url: string): void {
+    if (!url) return;
+    let targetUrl = url.trim();
+    if (targetUrl.includes('meet.jit.si/')) {
+      const parts = targetUrl.split('meet.jit.si/');
+      const room = (parts[1] || 'ethiobridge-call').split(/[?#]/)[0];
+      targetUrl = `https://p2p.mirotalk.com/join/${room || 'ethiobridge-room'}`;
+    }
+    this.videoRoomUrl = targetUrl;
+    this.videoTitle = `Live Video Interview: ${this.selectedThread?.otherUserName || 'Member'}`;
+    this.showVideoModal = true;
+
+    // Immediately launch full HD video window on user click
+    window.open(targetUrl, '_blank', 'noopener,noreferrer,width=1280,height=800');
+  }
+
+  isVideoInvite(m: any): boolean {
+    if (!m || !m.content) return false;
+    return m.content.includes('[Video Interview Room]') || m.content.includes('mirotalk') || m.content.includes('meet.jit.si');
+  }
+
+  extractMeetingUrl(content: string): string {
+    if (!content) return '';
+    const match = content.match(/https?:\/\/[^\s]+/);
+    return match ? match[0] : '';
   }
 }
