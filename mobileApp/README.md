@@ -44,10 +44,8 @@ Real-time language switcher (`LanguageToggleButton` + `LocaleManager`) supportin
 
 ## 2. Backend, Database & Offline Architecture
 
-* **Shared WebProject Backend:** Connects to `Ethio-bridge/backend` (Spring Boot on port `8080`, `/api/v1/`) backed by **PostgreSQL 16** (`5432`), **Keycloak 25** (`8180`), and **FastAPI AI** (`8000`).
-* **Automatic Host Detection (`RetrofitClient.kt`):**
-  * **Android Emulator:** Automatically uses `http://10.0.2.2:8080/api/v1/`.
-  * **Physical Android Phone:** Uses `BuildConfig.BASE_URL` configured in `app/build.gradle.kts` (PC's local Wi-Fi IP or deployed HTTPS URL).
+* **Shared WebProject Backend:** Connects to the live deployed `Ethio-bridge` Spring Boot API (`https://ethiobridge-backend-rack.onrender.com/api/v1/`) and AI Service (`https://ethio-bridge-o152.onrender.com/ai/v1/`) backed by **PostgreSQL 16**, **Keycloak 25**, and **FastAPI AI**.
+* **Works Anywhere:** Both the **Android Emulator** and **any physical Android phone** connect directly to the live Render backend over HTTPS (no local PC server or same-Wi-Fi setup required).
 * **Offline-First Resilience:**
   * Local SQLite cache (`EthioBridgeSqlDatabase.kt` / `ethiobridge_mobile.db`) stores listings, contracts, milestones, and applications.
   * `AuthRepository` and `ListingRepository` automatically fall back to demo data if the backend server is unreachable.

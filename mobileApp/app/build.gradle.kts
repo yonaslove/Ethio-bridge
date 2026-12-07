@@ -20,9 +20,9 @@ android {
             useSupportLibrary = true
         }
 
-        // Real phone uses PC's WiFi IP (192.168.137.31); Emulator automatically uses 10.0.2.2 in RetrofitClient
-        buildConfigField("String", "BASE_URL", "\"http://192.168.137.31:8080/api/v1/\"")
-        buildConfigField("String", "AI_BASE_URL", "\"http://192.168.137.31:8000/ai/v1/\"")
+        // Live deployed WebProject backend & PostgreSQL database on Render
+        buildConfigField("String", "BASE_URL", "\"https://ethiobridge-backend-rack.onrender.com/api/v1/\"")
+        buildConfigField("String", "AI_BASE_URL", "\"https://ethio-bridge-o152.onrender.com/ai/v1/\"")
     }
 
     buildTypes {
