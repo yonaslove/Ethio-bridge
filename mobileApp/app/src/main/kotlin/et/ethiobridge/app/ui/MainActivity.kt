@@ -77,7 +77,17 @@ class MainActivity : ComponentActivity() {
                     Screen.Profile.route,
                     Screen.Admin.route
                 )
-                val isAdmin = currentUser?.roles?.any { it.equals("ADMIN", ignoreCase = true) } == true
+                val roles = currentUser?.roles ?: emptyList()
+                val isAdmin = roles.any { it.equals("ADMIN", ignoreCase = true) }
+                val isSeeker = roles.any { it.equals("SEEKER", ignoreCase = true) || it.equals("DUAL", ignoreCase = true) }
+                val isProvider = roles.any { it.equals("PROVIDER", ignoreCase = true) || it.equals("DUAL", ignoreCase = true) }
+                val workspaceLabel = when {
+                    isAdmin -> "System Admin"
+                    isSeeker && isProvider -> "Dual Workspace"
+                    isSeeker -> "Employer Workspace"
+                    isProvider -> "Provider Workspace"
+                    else -> "Member"
+                }
 
                 var showSplash by remember { mutableStateOf(savedInstanceState == null) }
                 LaunchedEffect(Unit) {
@@ -140,7 +150,7 @@ class MainActivity : ComponentActivity() {
                                                 shape = RoundedCornerShape(6.dp)
                                             ) {
                                                 Text(
-                                                    text = if (isAdmin) "System Admin" else (currentUser?.roles?.firstOrNull() ?: "Member"),
+                                                    text = workspaceLabel,
                                                     color = if (isAdmin) PillarFreelanceColor else JewelCyan,
                                                     fontSize = 10.sp,
                                                     fontWeight = FontWeight.SemiBold,
@@ -175,6 +185,71 @@ class MainActivity : ComponentActivity() {
                                             label = stringResource(R.string.drawer_sys_comms),
                                             selected = currentRoute == Screen.Messages.route,
                                             onClick = { navigateFromDrawer(Screen.Messages.route) }
+                                        )
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                    }
+
+                                    if (isSeeker && !isAdmin) {
+                                        DrawerSectionLabel("EMPLOYER RESPONSIBILITIES")
+                                        DrawerNavItem(
+                                            label = "Post Opportunity",
+                                            selected = currentRoute == Screen.CreateListing.route,
+                                            onClick = { navigateFromDrawer(Screen.CreateListing.route) }
+                                        )
+                                        DrawerNavItem(
+                                            label = "My Listings",
+                                            selected = currentRoute == Screen.Home.route,
+                                            onClick = { navigateFromDrawer(Screen.Home.route) }
+                                        )
+                                        DrawerNavItem(
+                                            label = stringResource(R.string.drawer_contracts_escrow),
+                                            selected = currentRoute == Screen.Contracts.route,
+                                            onClick = { navigateFromDrawer(Screen.Contracts.route) }
+                                        )
+                                        DrawerNavItem(
+                                            label = "Candidate Messaging",
+                                            selected = currentRoute == Screen.Messages.route,
+                                            onClick = { navigateFromDrawer(Screen.Messages.route) }
+                                        )
+                                        DrawerNavItem(
+                                            label = "Employer Profile",
+                                            selected = currentRoute == Screen.Profile.route,
+                                            onClick = { navigateFromDrawer(Screen.Profile.route) }
+                                        )
+                                        DrawerNavItem(
+                                            label = "Employer Verification",
+                                            selected = currentRoute == Screen.FaydaVerification.route,
+                                            onClick = { navigateFromDrawer(Screen.FaydaVerification.route) }
+                                        )
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                    }
+
+                                    if (isProvider && !isAdmin) {
+                                        DrawerSectionLabel("PROVIDER RESPONSIBILITIES")
+                                        DrawerNavItem(
+                                            label = "Find Opportunities",
+                                            selected = currentRoute == Screen.Browse.route,
+                                            onClick = { navigateFromDrawer(Screen.Browse.route) }
+                                        )
+                                        DrawerNavItem(
+                                            label = stringResource(R.string.drawer_applications),
+                                            selected = currentRoute == Screen.Applications.route,
+                                            onClick = { navigateFromDrawer(Screen.Applications.route) }
+                                        )
+                                        DrawerNavItem(
+                                            label = stringResource(R.string.drawer_contracts_escrow),
+                                            selected = currentRoute == Screen.Contracts.route,
+                                            onClick = { navigateFromDrawer(Screen.Contracts.route) }
+                                        )
+                                        DrawerNavItem(
+                                            label = "Client Messaging",
+                                            selected = currentRoute == Screen.Messages.route,
+                                            onClick = { navigateFromDrawer(Screen.Messages.route) }
+                                        )
+                                        DrawerNavItem(
+                                            label = "Skills & Bio",
+                                            selected = currentRoute == Screen.SkillsManagement.route,
+                                            onClick = { navigateFromDrawer(Screen.SkillsManagement.route) }
                                         )
                                         Spacer(modifier = Modifier.height(12.dp))
                                     }
@@ -289,7 +364,7 @@ class MainActivity : ComponentActivity() {
                                                     color = JewelCyan.copy(alpha = 0.14f),
                                                     shape = RoundedCornerShape(16.dp),
                                                     modifier = Modifier
-                                                        .padding(end = 6.dp)
+                                                        .padding(end = 4.dp)
                                                         .clickable { navigateFromDrawer(Screen.Admin.route) }
                                                 ) {
                                                     Row(
@@ -309,6 +384,42 @@ class MainActivity : ComponentActivity() {
                                                             fontSize = 10.sp,
                                                             fontWeight = FontWeight.Bold,
                                                             maxLines = 1
+                                                        )
+                                                    }
+                                                }
+                                            } else if (isSeeker) {
+                                                Surface(
+                                                    color = JewelCyan.copy(alpha = 0.14f),
+                                                    shape = RoundedCornerShape(16.dp),
+                                                    modifier = Modifier
+                                                        .padding(end = 4.dp)
+                                                        .clickable { navigateFromDrawer(Screen.CreateListing.route) }
+                                                ) {
+                                                    Text(
+                                                        text = "+ Post",
+                                                        color = JewelCyan,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        maxLines = 1,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                                    )
+                                                }
+                                            }
+                                            if (currentUser != null) {
+                                                Surface(
+                                                    color = DeepCharcoal,
+                                                    shape = RoundedCornerShape(50),
+                                                    modifier = Modifier
+                                                        .padding(end = 8.dp)
+                                                        .size(30.dp)
+                                                        .clickable { navigateFromDrawer(Screen.Profile.route) }
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        Text(
+                                                            text = currentUser!!.fullName.take(1).uppercase(),
+                                                            color = SurfaceWhite,
+                                                            fontSize = 12.sp,
+                                                            fontWeight = FontWeight.Bold
                                                         )
                                                     }
                                                 }
