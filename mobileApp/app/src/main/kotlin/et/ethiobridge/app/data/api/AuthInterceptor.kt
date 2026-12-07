@@ -9,10 +9,16 @@ class AuthInterceptor : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
-        val requestBuilder = originalRequest.newBuilder()
+        val path = originalRequest.url.encodedPath
+        val isPublicAuth = path.endsWith("/auth/login") ||
+            path.endsWith("/auth/register") ||
+            path.endsWith("/auth/forgot-password")
 
-        token?.let {
-            requestBuilder.header("Authorization", "Bearer $it")
+        val requestBuilder = originalRequest.newBuilder()
+        if (!isPublicAuth) {
+            token?.let {
+                requestBuilder.header("Authorization", "Bearer $it")
+            }
         }
 
         return chain.proceed(requestBuilder.build())
