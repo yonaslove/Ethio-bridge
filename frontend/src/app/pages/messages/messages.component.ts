@@ -28,8 +28,8 @@ import { RealtimeService } from '../../services/realtime.service';
         <aside class="threads-sidebar">
           <div class="threads-header">
             <h4>{{ i18n.translate('Conversations', 'የውይይት መዝገብ') }} ({{ threads.length }})</h4>
-            <button type="button" class="btn btn-primary btn-xs" (click)="showNewChatModal = true" title="New Message by Email">
-              + New Chat
+            <button type="button" class="btn btn-primary btn-xs" (click)="showNewChatModal = true" [title]="i18n.translate('New Message by Email', 'በኢሜይል አዲስ መልእክት')">
+              + {{ i18n.translate('New Chat', 'አዲስ ውይይት') }}
             </button>
           </div>
           <div *ngIf="loadingThreads" class="loading-state">{{ i18n.translate('Loading chats...', 'መልዕክቶችን በመጫን ላይ...') }}</div>
@@ -141,7 +141,7 @@ import { RealtimeService } from '../../services/realtime.service';
                   <div *ngIf="isVideoInvite(m)" class="video-call-card">
                     <div class="video-card-top">
                       <span class="video-card-badge">🎥 {{ i18n.translate('Live 1-on-1 Video Interview', 'የቀጥታ ቪዲዮ ቃለ-መጠይቅ') }}</span>
-                      <span class="video-status-dot">● READY</span>
+                      <span class="video-status-dot">● {{ i18n.translate('READY', 'ዝግጁ') }}</span>
                     </div>
                     <p class="video-card-text">
                       {{ isMyMessage(m) ? i18n.translate('You started a video interview. Candidate can join below.', 'የቪዲዮ ቃለ-መጠይቅ ጀምረዋል። እጩው ከታች መቀላቀል ይችላል።') : i18n.translate('The employer started a video interview session for you.', 'አሰሪው የቪዲዮ ቃለ-መጠይቅ ጀምሮልዎታል።') }}
@@ -261,7 +261,7 @@ import { RealtimeService } from '../../services/realtime.service';
                 <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: #1E293B;">
                   {{ i18n.translate('New Conversation by Email', 'በኢሜይል አዲስ ውይይት ይጀምሩ') }}
                 </h3>
-                <small style="color: #64748B;">Direct end-to-end messaging</small>
+                <small style="color: #64748B;">{{ i18n.translate('Direct end-to-end messaging', 'ቀጥተኛ የመልዕክት ልውውጥ') }}</small>
               </div>
             </div>
             <button type="button" class="btn-close" (click)="showNewChatModal = false">✕</button>
@@ -314,7 +314,7 @@ import { RealtimeService } from '../../services/realtime.service';
               {{ i18n.translate('Cancel', 'ይቅር') }}
             </button>
             <button type="button" class="btn btn-primary" (click)="startChatByEmail()" [disabled]="startingNewChat || !newChatEmail.trim()">
-              {{ startingNewChat ? 'Connecting...' : 'Start Chat' }}
+              {{ startingNewChat ? i18n.translate('Connecting...', 'በመገናኘት ላይ...') : i18n.translate('Start Chat', 'ውይይት ጀምር') }}
             </button>
           </div>
         </div>

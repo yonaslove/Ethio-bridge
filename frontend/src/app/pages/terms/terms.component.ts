@@ -10,22 +10,22 @@ import { I18nService } from '../../services/i18n.service';
   template: `
     <div class="legal-page-container container">
       <div class="legal-header">
-        <span class="badge badge-job">Legal & Governance</span>
-        <h1>Terms of Service</h1>
-        <p class="effective-date">Effective Date: October 2026 | Version 2.0 (Ethiopia Unified Marketplace)</p>
+        <span class="badge badge-job">{{ i18n.translate('Legal & Governance', 'ህጋዊ እና አስተዳደር') }}</span>
+        <h1>{{ i18n.translate('Terms of Service', 'የአገልግሎት ውሎች') }}</h1>
+        <p class="effective-date">{{ i18n.translate('Effective Date: October 2026 | Version 2.0 (Ethiopia Unified Marketplace)', 'የጸናበት ቀን: ጥቅምት 2026 | እትም 2.0') }}</p>
       </div>
 
       <div class="legal-card">
         <div class="table-of-contents">
-          <h4>Contents</h4>
+          <h4>{{ i18n.translate('Contents', 'ማውጫ') }}</h4>
           <ul>
-            <li><a href="#acceptance">1. Acceptance of Terms</a></li>
-            <li><a href="#accountability">2. Eligibility & Identity Verification</a></li>
-            <li><a href="#marketplace">3. Marketplace Services & Escrow Protection</a></li>
-            <li><a href="#matching">4. AI Talent Matching & Transparency</a></li>
-            <li><a href="#conduct">5. User Conduct & Prohibited Activities</a></li>
-            <li><a href="#disputes">6. Dispute Mediation & Settlement</a></li>
-            <li><a href="#termination">7. Account Suspension & Termination</a></li>
+            <li><a href="#acceptance">1. {{ i18n.translate('Acceptance of Terms', 'ውሎችን መቀበል') }}</a></li>
+            <li><a href="#accountability">2. {{ i18n.translate('Eligibility & Identity Verification', 'ብቁነት እና የመንነት ማረጋገጫ') }}</a></li>
+            <li><a href="#marketplace">3. {{ i18n.translate('Marketplace Services & Escrow Protection', 'የገበያ አገልግሎቶች እና የእስክሮው ጥበቃ') }}</a></li>
+            <li><a href="#matching">4. {{ i18n.translate('AI Talent Matching & Transparency', 'የAI ባለሙያ ማዛመድ እና ግልጽነት') }}</a></li>
+            <li><a href="#conduct">5. {{ i18n.translate('User Conduct & Prohibited Activities', 'የተጠቃሚ ስነ-ምግባር') }}</a></li>
+            <li><a href="#disputes">6. {{ i18n.translate('Dispute Mediation & Settlement', 'የክርክር ዳኝነት እና እልባት') }}</a></li>
+            <li><a href="#termination">7. {{ i18n.translate('Account Suspension & Termination', 'መለያ መታገድ እና መሰረዝ') }}</a></li>
           </ul>
         </div>
 

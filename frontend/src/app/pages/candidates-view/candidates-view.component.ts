@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
+import { I18nService } from '../../services/i18n.service';
 import { Listing, MatchRunResponse, CandidateMatchResult } from '../../models/models';
 
 @Component({
@@ -12,15 +13,15 @@ import { Listing, MatchRunResponse, CandidateMatchResult } from '../../models/mo
   template: `
     <div class="container candidates-page">
       <div class="page-top-nav">
-        <a [routerLink]="['/listings', listingId]">← Back to Listing</a>
+        <a [routerLink]="['/listings', listingId]">← {{ i18n.translate('Back to Listing', 'ወደ ስራው ተመለስ') }}</a>
       </div>
 
       <div class="header-section" *ngIf="listing">
         <div class="flex justify-between items-center flex-wrap gap-4">
           <div>
             <div class="badge badge-job" style="margin-bottom: 0.5rem;">{{ listing.listingType }}</div>
-            <h1>Candidates & Recommendations</h1>
-            <p class="subtitle">Comparing explainable semantic AI recommendations with keyword baseline for <strong>{{ listing.title }}</strong></p>
+            <h1>{{ i18n.translate('Candidates & Recommendations', 'እጩዎች እና የAI ምክሮች') }}</h1>
+            <p class="subtitle">{{ i18n.translate('Comparing explainable semantic AI recommendations with keyword baseline for', 'በAI የተደገፈ የእጩዎች ምክር ከቁልፍ ቃል ፍለጋ ጋር ለ') }} <strong>{{ listing.title }}</strong></p>
           </div>
 
           <!-- Method Switcher Pills -->
@@ -29,13 +30,13 @@ import { Listing, MatchRunResponse, CandidateMatchResult } from '../../models/mo
               [class.active]="selectedMethod === 'ai'"
               (click)="setMethod('ai')"
               class="method-btn btn-ai">
-              ✦ AI Semantic Matching
+              ✦ {{ i18n.translate('AI Semantic Matching', 'የAI ትርጉም ማዛመድ') }}
             </button>
             <button
               [class.active]="selectedMethod === 'keyword'"
               (click)="setMethod('keyword')"
               class="method-btn btn-kw">
-              Keyword Baseline
+              {{ i18n.translate('Keyword Baseline', 'የቁልፍ ቃል ፍለጋ') }}
             </button>
           </div>
         </div>
@@ -43,34 +44,34 @@ import { Listing, MatchRunResponse, CandidateMatchResult } from '../../models/mo
         <!-- Meta Bar -->
         <div class="card meta-bar" *ngIf="matchResponse">
           <div class="meta-stat">
-            <span class="meta-label">Active Method</span>
+            <span class="meta-label">{{ i18n.translate('Active Method', 'ንቁ ዘዴ') }}</span>
             <span class="meta-value">{{ matchResponse.method }}</span>
           </div>
           <div class="meta-stat">
-            <span class="meta-label">Embedding Model</span>
+            <span class="meta-label">{{ i18n.translate('Embedding Model', 'የAI ሞዴል') }}</span>
             <span class="meta-value font-mono">{{ matchResponse.model }}</span>
           </div>
           <div class="meta-stat">
-            <span class="meta-label">Latency</span>
+            <span class="meta-label">{{ i18n.translate('Latency', 'ፍጥነት') }}</span>
             <span class="meta-value text-green">{{ matchResponse.latencyMs }} ms</span>
           </div>
           <div class="meta-stat" *ngIf="matchResponse.degraded">
-            <span class="meta-label">Degraded Fallback</span>
-            <span class="meta-value text-orange">Active</span>
+            <span class="meta-label">{{ i18n.translate('Degraded Fallback', 'ተለዋጭ ዘዴ') }}</span>
+            <span class="meta-value text-orange">{{ i18n.translate('Active', 'ንቁ') }}</span>
           </div>
         </div>
       </div>
 
       <!-- Loading State -->
       <div *ngIf="loading" class="text-center card state-card">
-        <p>Ranking provider candidates with {{ selectedMethod.toUpperCase() }} engine...</p>
+        <p>{{ i18n.translate('Ranking provider candidates...', 'ባለሙያዎችን በደረጃ በማስቀመጥ ላይ...') }}</p>
       </div>
 
       <!-- Candidates List -->
       <div *ngIf="!loading && matchResponse" class="candidates-container">
         <div *ngIf="matchResponse.results.length === 0" class="card empty-card text-center">
-          <h3>No eligible candidates found</h3>
-          <p>No providers in the candidate pool currently match this listing's criteria.</p>
+          <h3>{{ i18n.translate('No eligible candidates found', 'ምንም ብቁ እጩዎች አልተገኙም') }}</h3>
+          <p>{{ i18n.translate('No providers in the candidate pool currently match this listing criteria.', 'በአሁኑ ጊዜ ከስራው መስፈርት ጋር የሚስማማ ባለሙያ አልተገኘም።') }}</p>
         </div>
 
         <div *ngFor="let cand of matchResponse.results" class="card candidate-card">
@@ -80,24 +81,24 @@ import { Listing, MatchRunResponse, CandidateMatchResult } from '../../models/mo
               <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                 <h3 class="cand-name" style="margin: 0;">{{ cand.displayName }}</h3>
                 <span *ngIf="cand.cvVerified" class="badge" style="background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; display: inline-flex; align-items: center; gap: 0.25rem;">
-                  📄 Verified CV Profile
+                  📄 {{ i18n.translate('Verified CV Profile', 'የተረጋገጠ CV መገለጫ') }}
                 </span>
               </div>
-              <div class="cand-headline">{{ cand.headline || 'Independent Professional' }}</div>
+              <div class="cand-headline">{{ cand.headline || i18n.translate('Independent Professional', 'ነጻ ባለሙያ') }}</div>
               <div class="cand-loc" *ngIf="cand.locationName">📍 {{ cand.locationName }}</div>
             </div>
 
             <!-- Score Circle / Badge with adaptive color based on compatibility -->
             <div class="cand-score-box" [ngClass]="cand.score >= 0.7 ? 'score-high' : (cand.score >= 0.35 ? 'score-mid' : 'score-low')">
               <div class="score-percent">{{ (cand.score * 100) | number:'1.0-0' }}%</div>
-              <div class="score-label">{{ cand.score < 0.2 ? 'Incompatible' : 'Match Score' }}</div>
+              <div class="score-label">{{ cand.score < 0.2 ? i18n.translate('Incompatible', 'አይስማማም') : i18n.translate('Match Score', 'የማዛመድ ነጥብ') }}</div>
             </div>
           </div>
 
           <!-- Explanation Summary -->
           <div class="explanation-box" *ngIf="cand.explanation">
             <div class="exp-summary">
-              <strong>Match Analysis:</strong> {{ cand.explanation.summary }}
+              <strong>{{ i18n.translate('Match Analysis:', 'የማዛመድ ትንተና:') }}</strong> {{ cand.explanation.summary }}
             </div>
 
             <!-- Factor Breakdown Grid -->
@@ -105,7 +106,7 @@ import { Listing, MatchRunResponse, CandidateMatchResult } from '../../models/mo
               <div *ngFor="let factor of cand.explanation.factors" class="factor-card">
                 <div class="factor-top">
                   <span class="factor-name">{{ formatFactorName(factor.name) }}</span>
-                  <span class="factor-weight">weight: {{ factor.weight | number:'1.2-2' }}</span>
+                  <span class="factor-weight">{{ i18n.translate('weight:', 'ክብደት:') }} {{ factor.weight | number:'1.2-2' }}</span>
                 </div>
                 <div class="factor-bar">
                   <div class="factor-progress" [style.width.%]="factor.contribution * 100"></div>
@@ -124,24 +125,24 @@ import { Listing, MatchRunResponse, CandidateMatchResult } from '../../models/mo
             </div>
             <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
               <a [routerLink]="['/providers', cand.providerProfileId]" class="btn btn-secondary btn-sm">
-                View Profile
+                {{ i18n.translate('View Profile', 'መገለጫ ይመልከቱ') }}
               </a>
               <button
                 type="button"
                 class="btn btn-outline btn-sm"
                 (click)="giveFeedback(cand, 'THUMBS_UP')"
                 [disabled]="feedbackMap[cand.providerProfileId]">
-                {{ feedbackMap[cand.providerProfileId] === 'THUMBS_UP' ? '✓ Good Fit' : '👍 Good Fit' }}
+                {{ feedbackMap[cand.providerProfileId] === 'THUMBS_UP' ? '✓ ' + i18n.translate('Good Fit', 'ተስማሚ ነው') : '👍 ' + i18n.translate('Good Fit', 'ተስማሚ ነው') }}
               </button>
               <button
                 type="button"
                 class="btn btn-outline btn-sm"
                 (click)="giveFeedback(cand, 'DISMISS')"
                 [disabled]="feedbackMap[cand.providerProfileId]">
-                {{ feedbackMap[cand.providerProfileId] === 'DISMISS' ? '✕ Dismissed' : '👎 Dismiss' }}
+                {{ feedbackMap[cand.providerProfileId] === 'DISMISS' ? '✕ ' + i18n.translate('Dismissed', 'ተሰርዟል') : '👎 ' + i18n.translate('Dismiss', 'አሰናብት') }}
               </button>
               <a [routerLink]="['/messages']" [queryParams]="{ providerId: cand.providerProfileId }" class="btn btn-primary btn-sm">
-                💬 Message
+                💬 {{ i18n.translate('Message', 'መልእክት') }}
               </a>
             </div>
           </div>
@@ -387,7 +388,8 @@ export class CandidatesViewComponent implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
-    private apiService: ApiService
+    private apiService: ApiService,
+    public i18n: I18nService
   ) {}
 
   giveFeedback(cand: CandidateMatchResult, action: string): void {

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
+import { I18nService } from '../../services/i18n.service';
 import { User, Skill, SkillCategory, UserVerificationStatus, TrustReport, AuditLogItem, MonetizationStats } from '../../models/models';
 
 type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disputes' | 'skills' | 'audit';
@@ -14,9 +15,9 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
   template: `
     <div class="container admin-page">
       <div class="page-header">
-        <div class="badge badge-job" style="margin-bottom: 0.5rem;">Platform Administration</div>
-        <h1>EthioBridge Governance Console</h1>
-        <p>National ID verification, trust & safety moderation, escrow dispute mediation, skill taxonomy, and audit logs.</p>
+        <div class="badge badge-job" style="margin-bottom: 0.5rem;">{{ i18n.translate('Platform Administration', 'የመድረክ አስተዳደር') }}</div>
+        <h1>{{ i18n.translate('EthioBridge Governance Console', 'የኢትዮብሪጅ አስተዳደር መቆጣጠሪያ') }}</h1>
+        <p>{{ i18n.translate('National ID verification, trust & safety moderation, escrow dispute mediation, skill taxonomy, and audit logs.', 'ብሔራዊ መታወቂያ ማረጋገጫ፣ የደህንነት ቁጥጥር፣ የክርክር ዳኝነት እና የኦዲት መዝገብ።') }}</p>
       </div>
 
       <!-- Tab Navigation -->
@@ -26,21 +27,21 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
           class="tab-btn"
           [class.active]="currentTab === 'monetization'"
           (click)="switchTab('monetization')">
-          💰 Financial & Monetization
+          💰 {{ i18n.translate('Financial & Monetization', 'ፋይናንስ እና ገቢ') }}
         </button>
         <button
           type="button"
           class="tab-btn"
           [class.active]="currentTab === 'users'"
           (click)="switchTab('users')">
-          👥 User Accounts ({{ users.length }})
+          👥 {{ i18n.translate('User Accounts', 'የተጠቃሚ መለያዎች') }} ({{ users.length }})
         </button>
         <button
           type="button"
           class="tab-btn"
           [class.active]="currentTab === 'verifications'"
           (click)="switchTab('verifications')">
-          🪪 ID Verifications
+          🪪 {{ i18n.translate('ID Verifications', 'የመታወቂያ ማረጋገጫዎች') }}
           <span *ngIf="pendingVerificationsCount > 0" class="badge-count">{{ pendingVerificationsCount }}</span>
         </button>
         <button
@@ -48,7 +49,7 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
           class="tab-btn"
           [class.active]="currentTab === 'reports'"
           (click)="switchTab('reports')">
-          🚩 Trust & Reports
+          🚩 {{ i18n.translate('Trust & Reports', 'ሪፖርቶች እና ደህንነት') }}
           <span *ngIf="pendingReportsCount > 0" class="badge-count">{{ pendingReportsCount }}</span>
         </button>
         <button
@@ -56,21 +57,21 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
           class="tab-btn"
           [class.active]="currentTab === 'disputes'"
           (click)="switchTab('disputes')">
-          ⚖️ Escrow Disputes
+          ⚖️ {{ i18n.translate('Escrow Disputes', 'የእስክሮው ክርክሮች') }}
         </button>
         <button
           type="button"
           class="tab-btn"
           [class.active]="currentTab === 'skills'"
           (click)="switchTab('skills')">
-          🏷️ Taxonomy
+          🏷️ {{ i18n.translate('Taxonomy', 'የክህሎት ዝርዝር') }}
         </button>
         <button
           type="button"
           class="tab-btn"
           [class.active]="currentTab === 'audit'"
           (click)="switchTab('audit')">
-          📜 Audit Stream
+          📜 {{ i18n.translate('Audit Stream', 'የኦዲት መዝገብ') }}
         </button>
       </div>
 
@@ -78,40 +79,40 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
       <div class="card admin-section" *ngIf="currentTab === 'monetization'">
         <div class="section-top">
           <div>
-            <h3>Platform Revenue & Financial Performance</h3>
-            <p class="section-desc">Real-time ledger tracking 10% escrow take rates, proposal connects, featured listings, and pro subscriptions.</p>
+            <h3>{{ i18n.translate('Platform Revenue & Financial Performance', 'የመድረኩ ገቢ እና የፋይናንስ አፈጻጸም') }}</h3>
+            <p class="section-desc">{{ i18n.translate('Real-time ledger tracking 10% escrow take rates, proposal connects, featured listings, and pro subscriptions.', '10% የእስክሮው ክፍያ፣ Connects እና የልዩ ማስታወቂያ ገቢ መከታተያ።') }}</p>
           </div>
-          <button (click)="loadMonetizationStats()" class="btn btn-secondary btn-sm">🔄 Refresh Financials</button>
+          <button (click)="loadMonetizationStats()" class="btn btn-secondary btn-sm">🔄 {{ i18n.translate('Refresh Financials', 'አድስ') }}</button>
         </div>
 
         <!-- Metric Cards Grid -->
         <div class="monetization-metrics-grid">
           <div class="metric-card metric-primary">
-            <span class="m-label">Total Platform Revenue</span>
+            <span class="m-label">{{ i18n.translate('Total Platform Revenue', 'ጠቅላላ የመድረክ ገቢ') }}</span>
             <span class="m-value">{{ (monetizationStats?.totalRevenue || 0) | number:'1.2-2' }} ETB</span>
-            <span class="m-sub">100% Platform Net Take</span>
+            <span class="m-sub">{{ i18n.translate('100% Platform Net Take', 'የተጣራ ገቢ') }}</span>
           </div>
 
           <div class="metric-card">
-            <span class="m-label">10% Escrow Commissions</span>
+            <span class="m-label">{{ i18n.translate('10% Escrow Commissions', '10% የእስክሮው ኮሚሽን') }}</span>
             <span class="m-value text-green">{{ (monetizationStats?.escrowCommissionRevenue || 0) | number:'1.2-2' }} ETB</span>
-            <span class="m-sub">Completed Contract Take Rate</span>
+            <span class="m-sub">{{ i18n.translate('Completed Contract Take Rate', 'ከተጠናቀቁ ውሎች') }}</span>
           </div>
 
           <div class="metric-card">
-            <span class="m-label">Connects Token Sales</span>
+            <span class="m-label">{{ i18n.translate('Connects Token Sales', 'የConnects ሽያጭ') }}</span>
             <span class="m-value text-cyan">{{ (monetizationStats?.connectsRevenue || 0) | number:'1.2-2' }} ETB</span>
-            <span class="m-sub">Telebirr Proposal Tokens</span>
+            <span class="m-sub">{{ i18n.translate('Telebirr Proposal Tokens', 'በቴሌብር የተሸጡ ነጥቦች') }}</span>
           </div>
 
           <div class="metric-card">
-            <span class="m-label">Featured Listing Fees</span>
+            <span class="m-label">{{ i18n.translate('Featured Listing Fees', 'የልዩ ማስታወቂያ ክፍያ') }}</span>
             <span class="m-value text-orange">{{ (monetizationStats?.featuredListingRevenue || 0) | number:'1.2-2' }} ETB</span>
             <span class="m-sub">500 ETB / 14-Day Pins</span>
           </div>
 
           <div class="metric-card">
-            <span class="m-label">Pro Subscriptions</span>
+            <span class="m-label">{{ i18n.translate('Pro Subscriptions', 'የPro አባልነት ገቢ') }}</span>
             <span class="m-value text-purple">{{ (monetizationStats?.proSubscriptionRevenue || 0) | number:'1.2-2' }} ETB</span>
             <span class="m-sub">299 ETB / Month Memberships</span>
           </div>
@@ -1453,7 +1454,7 @@ export class AdminComponent implements OnInit {
   arbitrationNotes = '';
   arbitrationSubmitting = false;
 
-  constructor(private apiService: ApiService, private toastService: ToastService) {}
+  constructor(private apiService: ApiService, private toastService: ToastService, public i18n: I18nService) {}
 
   ngOnInit(): void {
     this.loadMonetizationStats();

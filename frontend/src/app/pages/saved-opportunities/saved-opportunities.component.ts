@@ -52,7 +52,7 @@ import { Listing } from '../../models/models';
               </div>
             </div>
             <div class="saved-actions">
-              <a [routerLink]="['/listings', item.id]" class="btn btn-outline btn-xs">View →</a>
+              <a [routerLink]="['/listings', item.id]" class="btn btn-outline btn-xs">{{ i18n.translate('View →', 'እይ →') }}</a>
               <button type="button" class="btn btn-danger-ghost btn-xs" (click)="removeBookmark(item.id)" title="Remove Bookmark">
                 ✕
               </button>
@@ -63,28 +63,28 @@ import { Listing } from '../../models/models';
         <!-- Saved Search Job Alerts -->
         <section class="card panel-card">
           <div class="panel-head">
-            <h3>🔔 {{ i18n.translate('Custom Job Alerts', 'የስራ ማሳወቂያ ማንቂያዎች', 'መፍለጢ ሓደሽቲ ስራሕቲ', 'Beeksisoota Hojii Haaraa') }} ({{ alerts.length }})</h3>
+            <h3>🔔 {{ i18n.translate('Custom Job Alerts', 'የስራ ማሳወቂያ ማንቂያዎች') }} ({{ alerts.length }})</h3>
           </div>
 
           <form (ngSubmit)="createAlert()" class="alert-form">
-            <input type="text" [(ngModel)]="newAlertName" name="alertName" class="form-input" placeholder="Alert Name (e.g. React Remote Jobs)" required />
+            <input type="text" [(ngModel)]="newAlertName" name="alertName" class="form-input" [placeholder]="i18n.translate('Alert Name (e.g. React Remote Jobs)', 'የማንቂያ ስም (ለምሳሌ React ስራዎች)')" required />
             <div class="alert-grid">
-              <input type="text" [(ngModel)]="newAlertQuery" name="alertQuery" class="form-input" placeholder="Keywords (e.g. Angular, Electrician)" />
+              <input type="text" [(ngModel)]="newAlertQuery" name="alertQuery" class="form-input" [placeholder]="i18n.translate('Keywords (e.g. Angular, Electrician)', 'ቁልፍ ቃላት (ለምሳሌ Angular)')" />
               <select [(ngModel)]="newAlertPillar" name="alertPillar" class="form-input">
-                <option value="">All Pillars</option>
-                <option value="JOB">Employment (Jobs)</option>
-                <option value="FREELANCE_PROJECT">Freelance Projects</option>
-                <option value="LOCAL_SERVICE_REQUEST">Local Services</option>
+                <option value="">{{ i18n.translate('All Pillars', 'ሁሉም ዘርፎች') }}</option>
+                <option value="JOB">{{ i18n.translate('Employment (Jobs)', 'ስራዎች') }}</option>
+                <option value="FREELANCE_PROJECT">{{ i18n.translate('Freelance Projects', 'የፍሪላንስ ፕሮጀክቶች') }}</option>
+                <option value="LOCAL_SERVICE_REQUEST">{{ i18n.translate('Local Services', 'የአካባቢ አገልግሎቶች') }}</option>
               </select>
-              <input type="number" [(ngModel)]="newAlertMinBudget" name="alertBudget" class="form-input" placeholder="Min Budget (ETB)" />
+              <input type="number" [(ngModel)]="newAlertMinBudget" name="alertBudget" class="form-input" [placeholder]="i18n.translate('Min Budget (ETB)', 'ዝቅተኛ በጀት (ብር)')" />
               <select [(ngModel)]="newAlertFrequency" name="alertFreq" class="form-input">
-                <option value="INSTANT">Instant Alert</option>
-                <option value="DAILY">Daily Digest</option>
-                <option value="WEEKLY">Weekly Summary</option>
+                <option value="INSTANT">{{ i18n.translate('Instant Alert', 'ወዲያውኑ ማሳወቂያ') }}</option>
+                <option value="DAILY">{{ i18n.translate('Daily Digest', 'ዕለታዊ ማሳወቂያ') }}</option>
+                <option value="WEEKLY">{{ i18n.translate('Weekly Summary', 'ሳምንታዊ ማሳወቂያ') }}</option>
               </select>
             </div>
             <button type="submit" [disabled]="creatingAlert" class="btn btn-primary btn-sm" style="margin-top: 0.75rem;">
-              + {{ creatingAlert ? 'Saving...' : i18n.translate('Create Job Alert', 'ማንቂያ ፍጠር', 'መፍለጢ ፍጠር', 'Beeksisa Uumi') }}
+              + {{ creatingAlert ? i18n.translate('Saving...', 'በማስቀመጥ ላይ...') : i18n.translate('Create Job Alert', 'ማንቂያ ፍጠር') }}
             </button>
           </form>
 

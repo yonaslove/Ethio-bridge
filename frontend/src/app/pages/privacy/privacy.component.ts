@@ -12,20 +12,20 @@ import { I18nService } from '../../services/i18n.service';
   template: `
     <div class="legal-page-container container">
       <div class="legal-header">
-        <span class="badge badge-service">Data Protection & Privacy</span>
-        <h1>Privacy Policy & Compliance</h1>
-        <p class="effective-date">Aligned with the Ethiopian Personal Data Protection Proclamations | Version 2.0</p>
+        <span class="badge badge-service">{{ i18n.translate('Data Protection & Privacy', 'የመረጃ ጥበቃ እና ግላዊነት') }}</span>
+        <h1>{{ i18n.translate('Privacy Policy & Compliance', 'የግላዊነት ፖሊሲ እና ተገዢነት') }}</h1>
+        <p class="effective-date">{{ i18n.translate('Aligned with the Ethiopian Personal Data Protection Proclamations | Version 2.0', 'ከኢትዮጵያ የግል መረጃ ጥበቃ አዋጅ ጋር የተጣጣመ | እትም 2.0') }}</p>
       </div>
 
       <div class="legal-card">
         <!-- Self-Service Data Export Action for Logged in Users -->
         <div class="export-banner" *ngIf="authService.currentUser$ | async as user">
           <div class="export-info">
-            <h4>Your Data Rights (Article 24 Compliance)</h4>
-            <p>You have the right to request a complete, machine-readable JSON copy of all personal records, listings, applications, and transactions associated with your account.</p>
+            <h4>{{ i18n.translate('Your Data Rights (Article 24 Compliance)', 'የመረጃ መብቶችዎ') }}</h4>
+            <p>{{ i18n.translate('You have the right to request a complete, machine-readable JSON copy of all personal records, listings, applications, and transactions associated with your account.', 'ከመለያዎ ጋር የተያያዙ ሁሉንም መረጃዎች በJSON ቅርጽ የማውረድ መብት አለዎት።') }}</p>
           </div>
           <button (click)="exportUserData()" [disabled]="exporting" class="btn btn-primary btn-sm">
-            {{ exporting ? 'Generating Archive...' : 'Download My Data Archive (.json)' }}
+            {{ exporting ? i18n.translate('Generating Archive...', 'በማዘጋጀት ላይ...') : i18n.translate('Download My Data Archive (.json)', 'የመረጃ ማህደሬን አውርድ (.json)') }}
           </button>
         </div>
 

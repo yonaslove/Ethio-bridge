@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
+import { I18nService } from '../../services/i18n.service';
 
 @Component({
   selector: 'app-sandbox-checkout',
@@ -14,31 +15,31 @@ import { ToastService } from '../../services/toast.service';
       <div class="checkout-card">
         <div class="gateway-header">
           <div class="brand-row">
-            <span class="chapa-badge">🛡️ CHAPA TEST-MODE GATEWAY</span>
-            <span class="mode-pill">SANDBOX CHECKOUT</span>
+            <span class="chapa-badge">🛡️ {{ i18n.translate('CHAPA TEST-MODE GATEWAY', 'የቻፓ የሙከራ ክፍያ በር') }}</span>
+            <span class="mode-pill">{{ i18n.translate('SANDBOX CHECKOUT', 'የሙከራ ክፍያ') }}</span>
           </div>
-          <h2>{{ title || 'Complete Payment' }}</h2>
-          <p class="tx-line">Transaction Ref: <code>{{ txRef }}</code></p>
+          <h2>{{ title || i18n.translate('Complete Payment', 'ክፍያውን ያጠናቅቁ') }}</h2>
+          <p class="tx-line">{{ i18n.translate('Transaction Ref:', 'የግብይት መለያ:') }} <code>{{ txRef }}</code></p>
         </div>
 
         <div class="amount-box">
-          <span class="amount-label">Total Payable</span>
+          <span class="amount-label">{{ i18n.translate('Total Payable', 'ጠቅላላ የሚከፈል') }}</span>
           <div class="amount-value">{{ amount | number:'1.2-2' }} <small>ETB</small></div>
-          <span class="rail-tag">Payment Method: <strong>{{ formatRail(rail) }}</strong></span>
+          <span class="rail-tag">{{ i18n.translate('Payment Method:', 'የክፍያ ዘዴ:') }} <strong>{{ formatRail(rail) }}</strong></span>
         </div>
 
         <div class="step-notice">
-          🔒 <strong>Required Test-Mode Step:</strong> Enter your Ethiopian test wallet / phone number and OTP below, then click <strong>Pay & Confirm</strong> to authorize this transaction.
+          🔒 <strong>{{ i18n.translate('Required Test-Mode Step:', 'የሚፈለግ የሙከራ እርምጃ:') }}</strong> {{ i18n.translate('Enter your Ethiopian test wallet / phone number and OTP below, then click Pay & Confirm to authorize this transaction.', 'የሙከራ ስልክ ቁጥርዎን እና OTP ኮዱን ያስገቡና ክፍያውን ያረጋግጡ።') }}
         </div>
 
         <div class="form-section">
           <div class="form-group">
-            <label>Test Mobile Number (Telebirr / CBE Birr / M-Pesa)</label>
+            <label>{{ i18n.translate('Test Mobile Number (Telebirr / CBE Birr / M-Pesa)', 'የሙከራ ሞባይል ቁጥር (ቴሌብር / CBE ብር)') }}</label>
             <input type="tel" [(ngModel)]="phoneNumber" class="form-control" placeholder="e.g. 0911223344" />
           </div>
 
           <div class="form-group">
-            <label>Test Verification PIN / OTP Code</label>
+            <label>{{ i18n.translate('Test Verification PIN / OTP Code', 'የሙከራ ማረጋገጫ OTP ኮድ') }}</label>
             <input type="text" [(ngModel)]="otpCode" class="form-control" placeholder="Enter test OTP (e.g. 1234)" maxlength="8" />
           </div>
         </div>
@@ -49,10 +50,10 @@ import { ToastService } from '../../services/toast.service';
 
         <div class="checkout-actions">
           <button type="button" class="btn-cancel" (click)="cancelPayment()" [disabled]="processing">
-            ✕ Cancel Payment
+            ✕ {{ i18n.translate('Cancel Payment', 'ክፍያውን ሰርዝ') }}
           </button>
           <button type="button" class="btn-pay" (click)="confirmPayment()" [disabled]="processing">
-            {{ processing ? 'Authorizing Payment...' : '✓ Pay ' + (amount | number:'1.2-2') + ' ETB (Test Mode)' }}
+            {{ processing ? i18n.translate('Authorizing Payment...', 'ክፍያ በማረጋገጥ ላይ...') : '✓ ' + i18n.translate('Pay & Confirm', 'ክፈል እና አረጋግጥ') + ' (' + (amount | number:'1.2-2') + ' ETB)' }}
           </button>
         </div>
       </div>
@@ -224,7 +225,8 @@ export class SandboxCheckoutComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private apiService: ApiService,
-    private toastService: ToastService
+    private toastService: ToastService,
+    public i18n: I18nService
   ) {}
 
   ngOnInit(): void {

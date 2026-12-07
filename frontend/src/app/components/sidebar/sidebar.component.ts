@@ -307,7 +307,7 @@ import { Subscription, interval } from 'rxjs';
               <div class="user-display-name">{{ currentUser.fullName || currentUser.email }}</div>
               <div class="user-display-role">
                 <span>{{ getCleanRoleLabel() }}</span>
-                <span *ngIf="currentUser.isVerified" class="text-verified">(Verified)</span>
+                <span *ngIf="currentUser.isVerified" class="text-verified">({{ i18n.translate('Verified', 'የተረጋገጠ') }})</span>
               </div>
             </div>
           </div>

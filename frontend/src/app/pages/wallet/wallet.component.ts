@@ -56,7 +56,7 @@ import { ToastService } from '../../services/toast.service';
             </p>
           </div>
           <span class="badge" [ngClass]="payoutVerified ? 'badge-verified' : 'badge-pending'">
-            {{ payoutVerified ? '✓ Identity Verified' : 'Standard Payout Rail' }}
+            {{ payoutVerified ? '✓ ' + i18n.translate('Identity Verified', 'መታወቂያው የተረጋገጠ') : i18n.translate('Standard Payout Rail', 'መደበኛ የክፍያ መንገድ') }}
           </span>
         </div>
 
@@ -118,14 +118,14 @@ import { ToastService } from '../../services/toast.service';
           <table class="data-table">
             <thead>
               <tr>
-                <th>Reference</th>
-                <th>Date</th>
-                <th>Rail / Account</th>
-                <th>Gross (ETB)</th>
-                <th>Fee (10%)</th>
-                <th>Net Settled</th>
-                <th>Status</th>
-                <th>Receipt</th>
+                <th>{{ i18n.translate('Reference', 'መለያ ቁጥር') }}</th>
+                <th>{{ i18n.translate('Date', 'ቀን') }}</th>
+                <th>{{ i18n.translate('Rail / Account', 'መንገድ / መለያ') }}</th>
+                <th>{{ i18n.translate('Gross (ETB)', 'ጠቅላላ (ብር)') }}</th>
+                <th>{{ i18n.translate('Fee (10%)', 'ክፍያ (10%)') }}</th>
+                <th>{{ i18n.translate('Net Settled', 'የተጣራ ክፍያ') }}</th>
+                <th>{{ i18n.translate('Status', 'ሁኔታ') }}</th>
+                <th>{{ i18n.translate('Receipt', 'ደረሰኝ') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -161,12 +161,12 @@ import { ToastService } from '../../services/toast.service';
           <table class="data-table">
             <thead>
               <tr>
-                <th>Transaction Ref</th>
-                <th>Date</th>
-                <th>Method</th>
-                <th>Amount (ETB)</th>
-                <th>Status</th>
-                <th>Receipt</th>
+                <th>{{ i18n.translate('Transaction Ref', 'የግብይት መለያ') }}</th>
+                <th>{{ i18n.translate('Date', 'ቀን') }}</th>
+                <th>{{ i18n.translate('Method', 'ዘዴ') }}</th>
+                <th>{{ i18n.translate('Amount (ETB)', 'መጠን (ብር)') }}</th>
+                <th>{{ i18n.translate('Status', 'ሁኔታ') }}</th>
+                <th>{{ i18n.translate('Receipt', 'ደረሰኝ') }}</th>
               </tr>
             </thead>
             <tbody>

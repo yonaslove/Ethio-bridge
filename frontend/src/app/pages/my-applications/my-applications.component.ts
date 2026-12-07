@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ApiService } from '../../services/api.service';
+import { I18nService } from '../../services/i18n.service';
 import { Application } from '../../models/models';
 
 @Component({
@@ -12,17 +13,17 @@ import { Application } from '../../models/models';
   template: `
     <div class="container my-apps-page">
       <div class="page-header">
-        <h1>My Applications & Interviews</h1>
-        <p>Track the review, interview schedules, and offer status of your submitted proposals</p>
+        <h1>{{ i18n.translate('My Applications & Interviews', 'የእኔ ማመልከቻዎች እና ቃለ-መጠይቆች') }}</h1>
+        <p>{{ i18n.translate('Track the review, interview schedules, and offer status of your submitted proposals', 'ያቀረቧቸውን ማመልከቻዎች ሁኔታ እና የቃለ-መጠይቅ ቀጠሮዎች ይከታተሉ') }}</p>
       </div>
 
       <!-- Scheduled Interviews Section -->
       <div *ngIf="interviews && interviews.length > 0" class="card" style="margin-bottom: 2rem; border-left: 4px solid var(--color-cyan);">
         <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
-          📅 Upcoming Interview Invitations ({{ interviews.length }})
+          📅 {{ i18n.translate('Upcoming Interview Invitations', 'መጪ የቃለ-መጠይቅ ግብዣዎች') }} ({{ interviews.length }})
         </h3>
         <p style="font-size: 0.85rem; color: var(--color-slate); margin-bottom: 1rem;">
-          Employers have scheduled interview meetings with you. Review date, time, and confirm your attendance.
+          {{ i18n.translate('Employers have scheduled interview meetings with you. Review date, time, and confirm your attendance.', 'አሰሪዎች የቃለ-መጠይቅ ቀጠሮ ልከውልዎታል። ቀኑን እና ሰዓቱን አይተው ያረጋግጡ።') }}
         </p>
 
         <div style="display: flex; flex-direction: column; gap: 0.75rem;">
@@ -33,12 +34,12 @@ import { Application } from '../../models/models';
                 <span class="badge" [ngClass]="iv.status === 'ACCEPTED' ? 'badge-status-open' : 'badge-candidate-interview'">{{ iv.status }}</span>
               </div>
               <div style="font-size: 0.85rem; color: var(--color-slate); margin-top: 0.25rem;">
-                <span>👤 Employer: {{ iv.employerName }}</span> &bull;
-                <span>⏰ {{ iv.scheduledAt | date:'medium' }} ({{ iv.durationMinutes }} min)</span>
+                <span>👤 {{ i18n.translate('Employer:', 'አሰሪ:') }} {{ iv.employerName }}</span> &bull;
+                <span>⏰ {{ iv.scheduledAt | date:'medium' }} ({{ iv.durationMinutes }} {{ i18n.translate('min', 'ደቂቃ') }})</span>
               </div>
               <div *ngIf="iv.meetingLink" style="font-size: 0.85rem; margin-top: 0.35rem;">
                 <button type="button" (click)="joinVideo(iv)" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; margin-top: 0.35rem; background: #0E7F8F; border-color: #0E7F8F; color: #fff;">
-                  🎥 Join In-App Video Call
+                  🎥 {{ i18n.translate('Join In-App Video Call', 'በቀጥታ የቪዲዮ ጥሪ ይቀላቀሉ') }}
                 </button>
               </div>
               <div *ngIf="iv.locationNotes" style="font-size: 0.8rem; color: #555; margin-top: 0.25rem; font-style: italic;">
@@ -51,13 +52,13 @@ import { Application } from '../../models/models';
                 *ngIf="iv.status === 'INVITED'"
                 (click)="respondInterview(iv, 'ACCEPTED')"
                 class="btn btn-primary btn-sm">
-                ✓ Accept Interview
+                ✓ {{ i18n.translate('Accept Interview', 'ቃለ-መጠይቁን ተቀበል') }}
               </button>
               <button
                 *ngIf="iv.status === 'INVITED'"
                 (click)="respondInterview(iv, 'DECLINED')"
                 class="btn btn-outline btn-sm text-danger">
-                Decline
+                {{ i18n.translate('Decline', 'አልቀበልም') }}
               </button>
             </div>
           </div>
@@ -65,15 +66,15 @@ import { Application } from '../../models/models';
       </div>
 
       <div *ngIf="loading" class="card text-center state-card">
-        <p>Loading your applications...</p>
+        <p>{{ i18n.translate('Loading your applications...', 'ማመልከቻዎችዎን በመጫን ላይ...') }}</p>
       </div>
 
       <div *ngIf="!loading && applications.length === 0" class="card empty-card text-center">
-        <h3>You have not applied to any listings yet</h3>
-        <p>Browse open opportunities or explore AI recommendations tailored to your profile.</p>
+        <h3>{{ i18n.translate('You have not applied to any listings yet', 'እስካሁን ለምንም ስራ አላመለከቱም') }}</h3>
+        <p>{{ i18n.translate('Browse open opportunities or explore AI recommendations tailored to your profile.', 'ክፍት ስራዎችን ያስሱ ወይም በAI የተመከሩ ስራዎችን ይመልከቱ።') }}</p>
         <div class="flex justify-center gap-3" style="margin-top: 1.5rem;">
-          <a routerLink="/browse" class="btn btn-secondary">Browse Listings</a>
-          <a routerLink="/recommended" class="btn btn-primary">✦ View Recommendations</a>
+          <a routerLink="/browse" class="btn btn-secondary">{{ i18n.translate('Browse Listings', 'ስራዎችን ያስሱ') }}</a>
+          <a routerLink="/recommended" class="btn btn-primary">✦ {{ i18n.translate('View Recommendations', 'የተመከሩ ስራዎችን ይመልከቱ') }}</a>
         </div>
       </div>
 
@@ -91,7 +92,7 @@ import { Application } from '../../models/models';
           </h3>
 
           <div class="app-rate-row" *ngIf="app.proposedRate">
-            <span class="rate-label">Proposed Rate:</span>
+            <span class="rate-label">{{ i18n.translate('Proposed Rate:', 'የቀረበ ዋጋ:') }}</span>
             <span class="rate-val">{{ app.proposedRate }} ETB</span>
           </div>
 
@@ -100,24 +101,24 @@ import { Application } from '../../models/models';
           </div>
 
           <div class="app-card-bottom">
-            <a [routerLink]="['/listings', app.listingId]" class="btn btn-outline btn-sm">View Listing</a>
+            <a [routerLink]="['/listings', app.listingId]" class="btn btn-outline btn-sm">{{ i18n.translate('View Listing', 'ስራውን ይመልከቱ') }}</a>
             <button
               *ngIf="app.status === 'OFFERED'"
               (click)="acceptOffer(app)"
               class="btn btn-primary btn-sm">
-              ✓ Accept Offer
+              ✓ {{ i18n.translate('Accept Offer', 'ውሉን ተቀበል') }}
             </button>
             <a
               *ngIf="app.status === 'ACCEPTED'"
               routerLink="/contracts"
               class="btn btn-secondary btn-sm">
-              💳 Escrow Contract
+              💳 {{ i18n.translate('Escrow Contract', 'የእስክሮው ውል') }}
             </a>
             <button
               *ngIf="app.status !== 'ACCEPTED' && app.status !== 'WITHDRAWN'"
               (click)="withdraw(app.id)"
               class="btn btn-outline btn-sm btn-withdraw">
-              Withdraw
+              {{ i18n.translate('Withdraw', 'አንሳ') }}
             </button>
           </div>
         </div>
@@ -230,7 +231,7 @@ export class MyApplicationsComponent implements OnInit {
   }
   loading = false;
 
-  constructor(private apiService: ApiService) {}
+  constructor(private apiService: ApiService, public i18n: I18nService) {}
 
   ngOnInit(): void {
     this.fetchApplications();

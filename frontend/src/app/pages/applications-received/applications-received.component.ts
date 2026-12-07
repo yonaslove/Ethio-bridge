@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { ApiService } from '../../services/api.service';
 import { FormsModule } from '@angular/forms';
 import { ToastService } from '../../services/toast.service';
+import { I18nService } from '../../services/i18n.service';
 import { Application, Listing } from '../../models/models';
 
 @Component({
@@ -14,23 +15,23 @@ import { Application, Listing } from '../../models/models';
   template: `
     <div class="container applications-page">
       <div class="page-top-nav">
-        <a [routerLink]="['/listings', listingId]">← Back to Listing</a>
+        <a [routerLink]="['/listings', listingId]">← {{ i18n.translate('Back to Listing', 'ወደ ስራው ተመለስ') }}</a>
       </div>
 
       <div class="header-section" *ngIf="listing">
-        <h1>Applications Received</h1>
-        <p class="subtitle">Review, shortlist, and manage applicant statuses for <strong>{{ listing.title }}</strong></p>
+        <h1>{{ i18n.translate('Applications Received', 'የቀረቡ ማመልከቻዎች') }}</h1>
+        <p class="subtitle">{{ i18n.translate('Review, shortlist, and manage applicant statuses for', 'የአመልካቾችን ሁኔታ ይገምግሙ እና ያስተዳድሩ ለ') }} <strong>{{ listing.title }}</strong></p>
       </div>
 
       <div *ngIf="loading" class="card text-center state-card">
-        <p>Loading received applications...</p>
+        <p>{{ i18n.translate('Loading received applications...', 'የቀረቡ ማመልከቻዎችን በመጫን ላይ...') }}</p>
       </div>
 
       <div *ngIf="!loading && applications.length === 0" class="card empty-card text-center">
-        <h3>No applications submitted yet</h3>
-        <p>When candidates apply, their proposals and rates will appear here for review.</p>
+        <h3>{{ i18n.translate('No applications submitted yet', 'እስካሁን የቀረበ ማመልከቻ የለም') }}</h3>
+        <p>{{ i18n.translate('When candidates apply, their proposals and rates will appear here for review.', 'አመልካቾች ሲያመለክቱ ዝርዝራቸው እዚህ ይታያል።') }}</p>
         <a [routerLink]="['/listings', listingId, 'candidates']" class="btn btn-primary" style="margin-top: 1rem;">
-          ✦ Discover Recommended Candidates with AI
+          ✦ {{ i18n.translate('Discover Recommended Candidates with AI', 'ተመራጭ እጩዎችን በAI ያግኙ') }}
         </a>
       </div>
 
@@ -39,7 +40,7 @@ import { Application, Listing } from '../../models/models';
           <div class="app-header">
             <div>
               <h3 class="applicant-name">{{ app.applicantName }}</h3>
-              <div class="applicant-headline">{{ app.headline || 'Registered Provider' }}</div>
+              <div class="applicant-headline">{{ app.headline || i18n.translate('Registered Provider', 'የተመዘገበ ባለሙያ') }}</div>
               <div class="applicant-email">{{ app.applicantEmail }}</div>
             </div>
 
@@ -54,12 +55,12 @@ import { Application, Listing } from '../../models/models';
           </div>
 
           <div class="cover-note-box" *ngIf="app.coverNote">
-            <strong>Cover Note:</strong>
+            <strong>{{ i18n.translate('Cover Note:', 'የማመልከቻ ደብዳቤ:') }}</strong>
             <p>{{ app.coverNote }}</p>
           </div>
 
           <div class="app-actions-row">
-            <span class="submitted-date">Submitted on {{ app.createdAt | date:'mediumDate' }}</span>
+            <span class="submitted-date">{{ i18n.translate('Submitted on', 'የቀረበበት ቀን') }} {{ app.createdAt | date:'mediumDate' }}</span>
 
             <div class="action-buttons">
               <!-- Schedule Interview button -->
@@ -68,7 +69,7 @@ import { Application, Listing } from '../../models/models';
                 (click)="openInterviewModal(app)"
                 class="btn btn-outline btn-sm"
                 style="display: inline-flex; align-items: center; gap: 0.3rem;">
-                📅 Schedule Interview
+                📅 {{ i18n.translate('Schedule Interview', 'ቃለ-መጠይቅ አቅድ') }}
               </button>
 
               <!-- Shortlist button -->
@@ -76,7 +77,7 @@ import { Application, Listing } from '../../models/models';
                 *ngIf="app.status === 'SUBMITTED'"
                 (click)="updateStatus(app, 'SHORTLISTED')"
                 class="btn btn-secondary btn-sm">
-                Shortlist
+                {{ i18n.translate('Shortlist', 'ምረጥ') }}
               </button>
 
               <!-- Offer button -->
@@ -84,7 +85,7 @@ import { Application, Listing } from '../../models/models';
                 *ngIf="app.status === 'SHORTLISTED' || app.status === 'SUBMITTED'"
                 (click)="updateStatus(app, 'OFFERED')"
                 class="btn btn-primary btn-sm">
-                Make Offer
+                {{ i18n.translate('Make Offer', 'የስራ ውል አቅርብ') }}
               </button>
 
               <!-- Accept button -->
@@ -92,27 +93,27 @@ import { Application, Listing } from '../../models/models';
                 *ngIf="app.status === 'OFFERED'"
                 (click)="updateStatus(app, 'ACCEPTED')"
                 class="btn btn-dark btn-sm">
-                Accept & Hire
+                {{ i18n.translate('Accept & Hire', 'ተቀበል እና ቅጠር') }}
               </button>
 
               <!-- Message Applicant -->
               <button
                 (click)="messageApplicant(app)"
                 class="btn btn-outline btn-sm">
-                💬 Message
+                💬 {{ i18n.translate('Message', 'መልእክት') }}
               </button>
 
               <a
                 routerLink="/contracts"
                 class="btn btn-primary btn-sm"
                 *ngIf="app.status === 'ACCEPTED'">
-                💳 Pay Provider with Chapa (Escrow)
+                💳 {{ i18n.translate('Pay Provider with Chapa (Escrow)', 'በቻፓ (እስክሮው) ክፈል') }}
               </a>
               <a
                 routerLink="/contracts"
                 class="btn btn-secondary btn-sm"
                 *ngIf="app.status === 'OFFERED'">
-                💳 Escrow Contract
+                💳 {{ i18n.translate('Escrow Contract', 'የእስክሮው ውል') }}
               </a>
 
               <!-- Reject button -->
@@ -120,7 +121,7 @@ import { Application, Listing } from '../../models/models';
                 *ngIf="app.status !== 'ACCEPTED' && app.status !== 'REJECTED' && app.status !== 'WITHDRAWN'"
                 (click)="updateStatus(app, 'REJECTED')"
                 class="btn btn-outline btn-sm text-danger">
-                Reject
+                {{ i18n.translate('Reject', 'ውድቅ አድርግ') }}
               </button>
             </div>
           </div>
@@ -131,38 +132,38 @@ import { Application, Listing } from '../../models/models';
       <div *ngIf="showInterviewModal" class="modal-backdrop">
         <div class="modal-window" style="max-width: 480px;">
           <div class="modal-header">
-            <h3>📅 Schedule Candidate Interview</h3>
+            <h3>📅 {{ i18n.translate('Schedule Candidate Interview', 'ለእጩ ቃለ-መጠይቅ ያቅዱ') }}</h3>
             <button (click)="showInterviewModal = false" class="btn-close">&times;</button>
           </div>
           <div class="modal-body">
             <p style="font-size: 0.85rem; color: var(--color-slate); margin-bottom: 1rem;">
-              Send an official interview invitation to <strong>{{ selectedApp?.applicantName }}</strong>.
+              {{ i18n.translate('Send an official interview invitation to', 'ይፋዊ የቃለ-መጠይቅ ግብዣ ይላኩ ለ') }} <strong>{{ selectedApp?.applicantName }}</strong>.
             </p>
             <div class="form-group" style="margin-bottom: 0.85rem;">
-              <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Interview Title *</label>
+              <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">{{ i18n.translate('Interview Title *', 'የቃለ-መጠይቅ ርዕስ *') }}</label>
               <input type="text" [(ngModel)]="interviewForm.title" class="form-control" />
             </div>
             <div class="grid grid-cols-2 gap-3" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.85rem;">
               <div class="form-group">
-                <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Date & Time *</label>
+                <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">{{ i18n.translate('Date & Time *', 'ቀን እና ሰዓት *') }}</label>
                 <input type="datetime-local" [(ngModel)]="interviewForm.scheduledAt" class="form-control" />
               </div>
               <div class="form-group">
-                <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Duration (Min)</label>
+                <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">{{ i18n.translate('Duration (Min)', 'ቆይታ (ደቂቃ)') }}</label>
                 <input type="number" [(ngModel)]="interviewForm.durationMinutes" class="form-control" min="15" max="180" />
               </div>
             </div>
             <div class="form-group" style="margin-bottom: 0.85rem;">
-              <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Meeting Link (Google Meet / Zoom / Phone)</label>
+              <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">{{ i18n.translate('Meeting Link (Google Meet / Zoom / Phone)', 'የስብሰባ ሊንክ / ስልክ') }}</label>
               <input type="url" [(ngModel)]="interviewForm.meetingLink" class="form-control" placeholder="https://meet.google.com/... or phone number" />
             </div>
             <div class="form-group" style="margin-bottom: 0.85rem;">
-              <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Notes / Preparation for Candidate</label>
-              <textarea [(ngModel)]="interviewForm.locationNotes" rows="3" class="form-control" placeholder="Provide interview instructions or required materials..."></textarea>
+              <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">{{ i18n.translate('Notes / Preparation for Candidate', 'ለእጩው ማስታወሻ') }}</label>
+              <textarea [(ngModel)]="interviewForm.locationNotes" rows="3" class="form-control" [placeholder]="i18n.translate('Provide interview instructions or required materials...', 'የቃለ-መጠይቅ መመሪያዎችን ይጻፉ...')"></textarea>
             </div>
           </div>
           <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 1rem;">
-            <button (click)="showInterviewModal = false" class="btn btn-outline btn-sm">Cancel</button>
+            <button (click)="showInterviewModal = false" class="btn btn-outline btn-sm">{{ i18n.translate('Cancel', 'ይቅር') }}</button>
             <button (click)="submitInterview()" class="btn btn-primary btn-sm" [disabled]="submittingInterview || !interviewForm.title.trim() || !interviewForm.scheduledAt">
               {{ submittingInterview ? 'Sending Invitation...' : 'Send Interview Invite 📅' }}
             </button>
@@ -300,7 +301,8 @@ export class ApplicationsReceivedComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private apiService: ApiService,
-    private toastService: ToastService
+    private toastService: ToastService,
+    public i18n: I18nService
   ) {}
 
   openInterviewModal(app: Application): void {

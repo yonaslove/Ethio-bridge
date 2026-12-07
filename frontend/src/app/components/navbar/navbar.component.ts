@@ -161,7 +161,7 @@ import { Subscription, interval } from 'rxjs';
                     <span *ngIf="currentUser.isVerified" class="verified-check" title="Fayda ID Verified">✓</span>
                   </span>
                   <span class="user-role-badge">
-                    {{ currentUser.roles.join(' & ') }}
+                    {{ i18n.translateRoles(currentUser.roles) }}
                   </span>
                 </div>
                 <span class="profile-caret" [class.rotated]="showProfileDropdown">▾</span>
@@ -178,7 +178,7 @@ import { Subscription, interval } from 'rxjs';
                     <strong class="profile-user-name">{{ currentUser.fullName || 'User' }}</strong>
                     <span class="profile-user-email">{{ currentUser.email }}</span>
                     <div class="profile-tags">
-                      <span class="role-tag">{{ currentUser.roles.join(', ') }}</span>
+                      <span class="role-tag">{{ i18n.translateRoles(currentUser.roles) }}</span>
                       <span class="verif-tag" [class.verified]="currentUser.isVerified">
                         {{ currentUser.isVerified ? i18n.translate('✓ Fayda Verified', '✓ በፋይዳ የተረጋገጠ') : i18n.translate('Unverified', 'ያልተረጋገጠ') }}
                       </span>
