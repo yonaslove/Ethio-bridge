@@ -68,43 +68,51 @@ import { RealtimeService } from '../../services/realtime.service';
             <div class="chat-header">
               <div class="chat-partner">
                 <div class="avatar-lg">{{ selectedThread.otherUserName.charAt(0).toUpperCase() }}</div>
-                <div>
-                  <h3>
-                    {{ selectedThread.otherUserName }}
-                    <span *ngIf="selectedThread.otherUserVerified" class="verified-tag">{{ i18n.translate('✓ Verified Ethiopian Talent', '✓ የተረጋገጠ የኢትዮጵያ ባለሙያ') }}</span>
-                  </h3>
+                <div class="partner-meta">
+                  <div class="partner-title-row">
+                    <h3>{{ selectedThread.otherUserName }}</h3>
+                    <span *ngIf="selectedThread.otherUserVerified" class="verified-tag">
+                      ✓ {{ i18n.translate('Verified Ethiopian Talent', 'የተረጋገጠ የኢትዮጵያ ባለሙያ', 'ዝተረጋገጸ ኢትዮጵያዊ ክኢላ', 'Ogeessa Itoophiyaa Mirkaneeffame') }}
+                    </span>
+                  </div>
                   <p class="chat-subject">{{ selectedThread.subject }}</p>
                 </div>
               </div>
               <div class="chat-actions">
-                <button
-                  type="button"
-                  (click)="startVideoInterview()"
-                  class="btn btn-secondary btn-sm"
-                  style="display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; background: #0E7F8F; border-color: #0E7F8F; color: #fff;">
-                  🎥 {{ i18n.translate('Video Interview', 'የቪዲዮ ቃለ-መጠይቅ') }}
-                </button>
-                <a *ngIf="selectedThread.listingId" [routerLink]="['/listings', selectedThread.listingId]" class="btn btn-outline btn-sm">
-                  {{ i18n.translate('View Associated Listing', 'የተያያዘውን ስራ ይመልከቱ') }}
-                </a>
-                <button
-                  type="button"
-                  (click)="openOfferModal()"
-                  class="btn btn-primary btn-sm"
-                  style="display: inline-flex; align-items: center; gap: 0.35rem;">
-                  📄 {{ i18n.translate('Send Job Offer / Contract', 'የስራ ውል ላክ') }}
-                </button>
-                <a [routerLink]="['/contracts']" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem;">
-                  💳 {{ i18n.translate('Escrow Contracts', 'የእስክሮው ውሎች') }}
-                </a>
-                <button
-                  type="button"
-                  (click)="openReportModal()"
-                  class="btn btn-outline btn-sm"
-                  style="display: inline-flex; align-items: center; gap: 0.35rem; color: #DC2626; border-color: rgba(220, 38, 38, 0.35);"
-                  [title]="i18n.translate('Report participant for scam, fraud, or violations', 'ተጠቃሚውን ሪፖርት ያድርጉ')">
-                  🚩 {{ i18n.translate('Report User', 'ሪፖርት') }}
-                </button>
+                <div class="chat-actions-primary">
+                  <button
+                    type="button"
+                    (click)="startVideoInterview()"
+                    class="action-btn action-video">
+                    <span>🎥</span>
+                    <span>{{ i18n.translate('Video Interview', 'የቪዲዮ ቃለ-መጠይቅ') }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="openOfferModal()"
+                    class="action-btn action-offer">
+                    <span>📄</span>
+                    <span>{{ i18n.translate('Send Job Offer / Contract', 'የስራ ውል ላክ') }}</span>
+                  </button>
+                </div>
+                <div class="chat-actions-secondary">
+                  <a *ngIf="selectedThread.listingId" [routerLink]="['/listings', selectedThread.listingId]" class="action-btn action-ghost">
+                    <span>📋</span>
+                    <span>{{ i18n.translate('View Associated Listing', 'የተያያዘውን ስራ ይመልከቱ') }}</span>
+                  </a>
+                  <a [routerLink]="['/contracts']" class="action-btn action-ghost">
+                    <span>💳</span>
+                    <span>{{ i18n.translate('Escrow Contracts', 'የእስክሮው ውሎች') }}</span>
+                  </a>
+                  <button
+                    type="button"
+                    (click)="openReportModal()"
+                    class="action-btn action-report"
+                    [title]="i18n.translate('Report participant for scam, fraud, or violations', 'ተጠቃሚውን ሪፖርት ያድርጉ')">
+                    <span>🚩</span>
+                    <span>{{ i18n.translate('Report User', 'ሪፖርት') }}</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -462,6 +470,7 @@ import { RealtimeService } from '../../services/realtime.service';
     .avatar {
       width: 38px;
       height: 38px;
+      flex-shrink: 0;
       border-radius: 50%;
       background: var(--color-charcoal);
       color: #fff;
@@ -537,59 +546,151 @@ import { RealtimeService } from '../../services/realtime.service';
       position: relative;
     }
     .chat-header {
-      padding: 0.65rem 1.25rem;
+      padding: 0.9rem 1.25rem;
       border-bottom: 1px solid var(--color-border);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #fafaf9;
+      background: #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
       flex-shrink: 0;
-      gap: 1rem;
-    }
-    .chat-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
+      gap: 1.25rem;
       flex-wrap: wrap;
     }
     .chat-partner {
       display: flex;
       align-items: center;
-      gap: 0.85rem;
+      gap: 0.9rem;
+      min-width: 240px;
+      flex: 1 1 280px;
     }
     .avatar-lg {
-      width: 44px;
-      height: 44px;
+      width: 46px;
+      height: 46px;
+      flex-shrink: 0;
       border-radius: 50%;
-      background: var(--color-slate);
-      color: #fff;
+      background: linear-gradient(135deg, #0E7F8F 0%, #1CB8CD 100%);
+      color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 1.1rem;
+      font-size: 1.15rem;
+      box-shadow: 0 3px 10px rgba(14, 127, 143, 0.22);
     }
-    .chat-partner h3 {
-      font-size: 1.125rem;
-      font-weight: 800;
-      margin: 0;
+    .partner-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+    .partner-title-row {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .partner-title-row h3 {
+      font-size: 1.075rem;
+      font-weight: 800;
+      color: var(--color-charcoal);
+      margin: 0;
+      line-height: 1.25;
+      white-space: nowrap;
     }
     .verified-tag {
-      background: rgba(28, 184, 205, 0.15);
+      background: rgba(28, 184, 205, 0.14);
       color: #0E7F8F;
-      font-size: 0.75rem;
+      border: 1px solid rgba(28, 184, 205, 0.28);
+      font-size: 0.725rem;
       font-weight: 700;
-      padding: 0.2rem 0.55rem;
-      border-radius: 12px;
-      letter-spacing: 0.02em;
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
     }
     .chat-subject {
-      font-size: 0.875rem;
+      font-size: 0.825rem;
       color: var(--color-slate);
       margin: 0;
+      line-height: 1.35;
+    }
+    .chat-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+    .chat-actions-primary,
+    .chat-actions-secondary {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      height: 33px;
+      padding: 0 0.8rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .action-video {
+      background: #0E7F8F;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(14, 127, 143, 0.22);
+    }
+    .action-video:hover {
+      background: #0A6875;
+    }
+    .action-offer {
+      background: #1CB8CD;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(28, 184, 205, 0.22);
+    }
+    .action-offer:hover {
+      background: #159FB2;
+    }
+    .action-ghost {
+      background: #F8FAFC;
+      color: var(--color-charcoal);
+      border-color: #E2E8F0;
+    }
+    .action-ghost:hover {
+      background: #F1F5F9;
+      border-color: #CBD5E1;
+    }
+    .action-report {
+      background: #FEF2F2;
+      color: #DC2626;
+      border-color: rgba(220, 38, 38, 0.25);
+    }
+    .action-report:hover {
+      background: #FEE2E2;
+      border-color: rgba(220, 38, 38, 0.45);
+    }
+    @media (max-width: 900px) {
+      .chat-actions {
+        align-items: flex-start;
+        width: 100%;
+      }
+      .chat-actions-primary,
+      .chat-actions-secondary {
+        justify-content: flex-start;
+      }
     }
     .messages-stream {
       flex: 1 1 0;
