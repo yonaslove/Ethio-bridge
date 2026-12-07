@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import et.ethiobridge.app.R
+import et.ethiobridge.app.data.api.RetrofitClient
+import et.ethiobridge.app.data.model.NotificationItem
 import et.ethiobridge.app.data.repository.AuthRepository
 import et.ethiobridge.app.ui.components.BottomNavBar
 import et.ethiobridge.app.ui.components.EthioBridgeLogo
@@ -81,6 +83,21 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(Unit) {
                     delay(1200)
                     showSplash = false
+                }
+
+                var showNotificationsDialog by remember { mutableStateOf(false) }
+                var notifications by remember { mutableStateOf<List<NotificationItem>>(emptyList()) }
+                var unreadNotifCount by remember { mutableStateOf(0) }
+
+                LaunchedEffect(currentUser?.userId) {
+                    if (currentUser != null) {
+                        try {
+                            unreadNotifCount = RetrofitClient.apiService.getUnreadNotificationCount().count
+                        } catch (_: Exception) {}
+                    } else {
+                        unreadNotifCount = 0
+                        notifications = emptyList()
+                    }
                 }
 
                 fun navigateFromDrawer(route: String) {
@@ -238,7 +255,35 @@ class MainActivity : ComponentActivity() {
                                             }
                                         },
                                         actions = {
-                                            LanguageToggleButton(modifier = Modifier.padding(end = 4.dp))
+                                            LanguageToggleButton(modifier = Modifier.padding(end = 2.dp))
+                                            IconButton(onClick = {
+                                                showNotificationsDialog = true
+                                                scope.launch {
+                                                    try {
+                                                        notifications = RetrofitClient.apiService.getNotifications()
+                                                    } catch (_: Exception) {}
+                                                }
+                                            }) {
+                                                BadgedBox(
+                                                    badge = {
+                                                        if (unreadNotifCount > 0) {
+                                                            Badge(containerColor = DangerRed) {
+                                                                Text(
+                                                                    text = if (unreadNotifCount > 9) "9+" else unreadNotifCount.toString(),
+                                                                    color = SurfaceWhite,
+                                                                    fontSize = 9.sp
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Notifications,
+                                                        contentDescription = "Notifications",
+                                                        tint = DeepCharcoal
+                                                    )
+                                                }
+                                            }
                                             if (isAdmin) {
                                                 Surface(
                                                     color = JewelCyan.copy(alpha = 0.14f),
@@ -313,6 +358,54 @@ class MainActivity : ComponentActivity() {
                                 color = SlateSteelBlue
                             )
                         }
+                    }
+
+                    if (showNotificationsDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showNotificationsDialog = false },
+                            title = { Text("Notifications", fontWeight = FontWeight.Bold, color = DeepCharcoal) },
+                            text = {
+                                if (notifications.isEmpty()) {
+                                    Text("You're all caught up! No new notifications.", color = SlateSteelBlue, fontSize = 13.sp)
+                                } else {
+                                    Column(
+                                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        notifications.take(8).forEach { n ->
+                                            Surface(
+                                                color = if (n.isRead) AlabasterBackground else JewelCyan.copy(alpha = 0.08f),
+                                                shape = RoundedCornerShape(8.dp),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Column(modifier = Modifier.padding(10.dp)) {
+                                                    Text(n.title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = DeepCharcoal)
+                                                    Text(n.message, fontSize = 12.sp, color = SlateSteelBlue)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                if (notifications.isNotEmpty()) {
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            try { RetrofitClient.apiService.markAllNotificationsRead() } catch (_: Exception) {}
+                                            unreadNotifCount = 0
+                                            notifications = notifications.map { it.copy(isRead = true) }
+                                        }
+                                    }) {
+                                        Text("Mark All Read", color = JewelCyan)
+                                    }
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showNotificationsDialog = false }) {
+                                    Text(stringResource(R.string.dismiss), color = DeepCharcoal)
+                                }
+                            }
+                        )
                     }
                 }
             }
