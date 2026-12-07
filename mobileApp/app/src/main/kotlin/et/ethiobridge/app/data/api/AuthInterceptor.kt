@@ -12,15 +12,23 @@ class AuthInterceptor : Interceptor {
         val path = originalRequest.url.encodedPath
         val isPublicAuth = path.endsWith("/auth/login") ||
             path.endsWith("/auth/register") ||
-            path.endsWith("/auth/forgot-password")
+            path.endsWith("/auth/forgot-password") ||
+            path.endsWith("/auth/refresh")
 
         val requestBuilder = originalRequest.newBuilder()
         if (!isPublicAuth) {
             token?.let {
-                requestBuilder.header("Authorization", "Bearer $it")
+                if (!it.startsWith("offline-") && !it.startsWith("social-")) {
+                    requestBuilder.header("Authorization", "Bearer $it")
+                }
             }
         }
 
-        return chain.proceed(requestBuilder.build())
+        val response = chain.proceed(requestBuilder.build())
+        if (response.code == 401 && !isPublicAuth) {
+            // Clear expired Render in-memory session token automatically
+            token = null
+        }
+        return response
     }
 }

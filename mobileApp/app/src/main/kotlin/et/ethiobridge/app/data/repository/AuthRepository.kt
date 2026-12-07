@@ -62,7 +62,7 @@ object AuthRepository {
     private fun restorePersistedSession() {
         try {
             val savedToken = getPrefs()?.getString("auth_token", null)
-            if (!savedToken.isNullOrBlank()) {
+            if (!savedToken.isNullOrBlank() && !savedToken.startsWith("offline-") && !savedToken.startsWith("social-")) {
                 _authToken.value = savedToken
                 RetrofitClient.authInterceptor.token = savedToken
             }
@@ -85,6 +85,9 @@ object AuthRepository {
             setSession(response)
             Result.success(response)
         } catch (e: Exception) {
+            if (e is HttpException && e.code() == 401) {
+                logout()
+            }
             if (e is java.io.IOException) {
                 val fallback = buildOfflineLoginResponse(emailOrUsername)
                 setSession(fallback)
@@ -115,6 +118,9 @@ object AuthRepository {
             setSession(response)
             Result.success(response)
         } catch (e: Exception) {
+            if (e is HttpException && e.code() == 401) {
+                logout()
+            }
             if (e is java.io.IOException) {
                 val roles = when (role.uppercase()) {
                     "DUAL" -> listOf("SEEKER", "PROVIDER")
@@ -263,6 +269,9 @@ object AuthRepository {
             val res = api.forgotPassword(mapOf("identifier" to identifier.trim()))
             Result.success(res["message"] ?: "Password reset instructions sent.")
         } catch (e: Exception) {
+            if (e is HttpException && e.code() == 401) {
+                logout()
+            }
             if (e is java.io.IOException) {
                 Result.success("Password reset request queued for ${identifier.trim()}.")
             } else {
