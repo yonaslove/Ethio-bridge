@@ -88,7 +88,7 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
           <div class="filter-item filter-actions">
             <button (click)="applyFilters()" class="btn btn-primary" style="margin-top: auto;">{{ i18n.translate('Filter', 'አጣራ') }}</button>
             <button *ngIf="activeTab === 'listings'" (click)="saveCurrentSearchAsAlert()" class="btn btn-outline" style="margin-top: auto;" title="Create a Job Alert for these filters">
-              🔔 {{ i18n.translate('Save Alert', 'ማንቂያ ፍጠር', 'መፍለጢ ዓቅብ', 'Beeksisa Ol-kaa\'i') }}
+              🔔 {{ i18n.translate('Save Alert', 'ማንቂያ ፍጠር') }}
             </button>
             <button (click)="toggleMapView()" class="btn btn-outline" style="margin-top: auto;">
               {{ showMap ? '📋 List View' : '🗺️ Map View' }}

@@ -101,7 +101,7 @@ import { ToastService } from '../../services/toast.service';
 
           <div class="form-actions">
             <button type="submit" [disabled]="savingSettings" class="btn btn-primary">
-              {{ savingSettings ? i18n.translate('Saving...', 'በማስቀመጥ ላይ...', 'ኣብ ምዕቃብ...', 'Ol-kaa\'aa jira...') : i18n.translate('Save Payout Settings', 'የክፍያ መለያ አስቀምጥ', 'ኣካውንት ክፍሊት ዓቅብ', 'Qindaa\'ina Kaffaltii Ol-kaa\'i') }}
+              {{ savingSettings ? i18n.translate('Saving...', 'በማስቀመጥ ላይ...') : i18n.translate('Save Payout Settings', 'የክፍያ መለያ አስቀምጥ') }}
             </button>
           </div>
         </form>
@@ -155,7 +155,7 @@ import { ToastService } from '../../services/toast.service';
       <div class="card section-card">
         <h3>🧾 {{ i18n.translate('Payments, Deposits & Chapa Checkout History', 'የክፍያ እና የቻፓ ግብይት ታሪክ', 'ታሪኽ ክፍሊትን ቻፓን', 'Seenaa Kaffaltii & Chapa') }}</h3>
         <div *ngIf="!loading && payments.length === 0" class="empty-msg">
-          {{ i18n.translate('No payment transactions recorded yet.', 'እስካሁን ምንም የክፍያ ግብይት የለም።', 'ክሳብ ሕጂ ዝተመዝገበ ክፍሊት የለን።', 'Hanga ammaatti kaffaltiin galmaa\'e hin jiru.') }}
+          {{ i18n.translate('No payment transactions recorded yet.', 'እስካሁን ምንም የክፍያ ግብይት የለም።') }}
         </div>
         <div *ngIf="!loading && payments.length > 0" class="table-wrap">
           <table class="data-table">

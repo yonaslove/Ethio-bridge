@@ -15,13 +15,13 @@ import { Listing } from '../../models/models';
     <div class="container saved-page">
       <div class="page-header">
         <div>
-          <h1>🔖 {{ i18n.translate('Saved Opportunities & Job Alerts', 'የተቀመጡ ስራዎች እና የስራ ማሳወቂያዎች', 'ዝተዓቀቡ ስራሕትን መፍለጢታትን', 'Hojiilee Ol-kaa\'aman & Beeksisoota Hojii') }}</h1>
+          <h1>🔖 {{ i18n.translate('Saved Opportunities & Job Alerts', 'የተቀመጡ ስራዎች እና የስራ ማሳወቂያዎች') }}</h1>
           <p class="subtitle">
-            {{ i18n.translate('Bookmark high-fit listings and receive instant alerts when new matching opportunities post.', 'ተስማሚ ስራዎችን ያስቀምጡ እና አዲስ ስራ ሲወጣ ማሳወቂያ ይቀበሉ።', 'ስራሕቲ ዓቅቡን ሓድሽ ስራሕ ምስ ወጸ መፍለጢ ተቐበሉን።', 'Carraa hojii ol-kaa\'adhaa, hojiin haaraan yeroo bahu beeksisa argadhaa.') }}
+            {{ i18n.translate('Bookmark high-fit listings and receive instant alerts when new matching opportunities post.', 'ተስማሚ ስራዎችን ያስቀምጡ እና አዲስ ስራ ሲወጣ ማሳወቂያ ይቀበሉ።') }}
           </p>
         </div>
         <a routerLink="/browse" class="btn btn-primary">
-          🔍 {{ i18n.translate('Browse Marketplace', 'ገበያ አስስ', 'ዕዳጋ ዳህስስ', 'Gabaa Sakatta\'i') }}
+          🔍 {{ i18n.translate('Browse Marketplace', 'ገበያ አስስ') }}
         </a>
       </div>
 
@@ -29,12 +29,12 @@ import { Listing } from '../../models/models';
         <!-- Bookmarked Listings -->
         <section class="card panel-card">
           <div class="panel-head">
-            <h3>📌 {{ i18n.translate('Saved Bookmarks', 'የተቀመጡ ስራዎች', 'ዝተዓቀቡ ስራሕቲ', 'Kan Ol-kaa\'aman') }} ({{ savedListings.length }})</h3>
+            <h3>📌 {{ i18n.translate('Saved Bookmarks', 'የተቀመጡ ስራዎች') }} ({{ savedListings.length }})</h3>
           </div>
 
           <div *ngIf="loadingSaved" class="empty-box">Loading saved opportunities...</div>
           <div *ngIf="!loadingSaved && savedListings.length === 0" class="empty-box">
-            <p>{{ i18n.translate('You have no bookmarked listings yet.', 'እስካሁን የተቀመጠ ስራ የለም።', 'ክሳብ ሕጂ ዝተዓቀበ ስራሕ የለን።', 'Hanga ammaatti hojiin ol-kaa\'ame hin jiru.') }}</p>
+            <p>{{ i18n.translate('You have no bookmarked listings yet.', 'እስካሁን የተቀመጠ ስራ የለም።') }}</p>
             <a routerLink="/browse" class="btn btn-outline btn-sm">Explore Open Listings →</a>
           </div>
 

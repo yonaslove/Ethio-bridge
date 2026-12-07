@@ -273,7 +273,7 @@ import { Subscription, interval } from 'rxjs';
                 routerLinkActive="active"
                 (click)="onLinkClick()"
                 class="sidebar-item">
-                <span class="item-label">🔖 {{ i18n.translate('Saved & Job Alerts', 'የተቀመጡ እና ማሳወቂያዎች', 'ዝተዓቀቡን መፍለጢታትን', 'Ol-kaa\'aman & Beeksisa') }}</span>
+                <span class="item-label">🔖 {{ i18n.translate('Saved & Job Alerts', 'የተቀመጡ እና ማሳወቂያዎች') }}</span>
               </a>
             </div>
 
