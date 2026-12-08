@@ -3,12 +3,14 @@ import { SeekerProfileComponent } from './seeker-profile.component';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApiService } from '../../services/api.service';
+import { AuthService } from '../../services/auth.service';
 import { of } from 'rxjs';
 
 describe('SeekerProfileComponent', () => {
   let component: SeekerProfileComponent;
   let fixture: ComponentFixture<SeekerProfileComponent>;
   let apiServiceSpy: jasmine.SpyObj<ApiService>;
+  let authServiceSpy: jasmine.SpyObj<AuthService>;
 
   const mockProfile = {
     id: 'seeker-profile-1',
@@ -19,19 +21,30 @@ describe('SeekerProfileComponent', () => {
 
   beforeEach(async () => {
     apiServiceSpy = jasmine.createSpyObj('ApiService', [
-      'getMySeekerProfile',
+      'getSeekerProfile',
       'getLocations',
-      'updateSeekerProfile'
+      'updateSeekerProfile',
+      'getTeamMembers',
+      'getMyTeamMemberships',
+      'inviteTeamMember',
+      'acceptTeamInvitation',
+      'revokeTeamMember'
     ]);
-    apiServiceSpy.getMySeekerProfile.and.returnValue(of(mockProfile as any));
+    apiServiceSpy.getSeekerProfile.and.returnValue(of(mockProfile as any));
     apiServiceSpy.getLocations.and.returnValue(of([]));
+    apiServiceSpy.getTeamMembers.and.returnValue(of([]));
+    apiServiceSpy.getMyTeamMemberships.and.returnValue(of([]));
+
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['getMySessions', 'revokeOtherSessions']);
+    authServiceSpy.getMySessions.and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [SeekerProfileComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ApiService, useValue: apiServiceSpy }
+        { provide: ApiService, useValue: apiServiceSpy },
+        { provide: AuthService, useValue: authServiceSpy }
       ]
     }).compileComponents();
 

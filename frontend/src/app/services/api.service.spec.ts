@@ -19,6 +19,7 @@ describe('ApiService', () => {
   }
 
   afterEach(() => {
+    httpMock.match(r => r.url.endsWith('/actuator/health')).forEach(r => r.flush({ status: 'UP' }));
     httpMock.verify();
     localStorage.clear();
   });

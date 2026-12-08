@@ -176,7 +176,13 @@ public class SecurityConfig {
             config.setAllowedOriginPatterns(List.of("*"));
         } else {
             config.setAllowedOrigins(origins);
-            config.setAllowedOriginPatterns(List.of("https://*.onrender.com", "http://localhost:*", "http://127.0.0.1:*"));
+            config.setAllowedOriginPatterns(List.of(
+                    "https://*.onrender.com",
+                    "http://localhost:*",
+                    "http://127.0.0.1:*",
+                    "capacitor://localhost",
+                    "ionic://localhost"
+            ));
         }
 
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));

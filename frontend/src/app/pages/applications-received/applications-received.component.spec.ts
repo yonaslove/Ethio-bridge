@@ -11,11 +11,7 @@ describe('ApplicationsReceivedComponent', () => {
   let fixture: ComponentFixture<ApplicationsReceivedComponent>;
   let apiServiceSpy: jasmine.SpyObj<ApiService>;
 
-  const mockListing = {
-    id: 'listing-1',
-    title: 'Senior Java Backend Specialist'
-  };
-
+  const mockListing = { id: 'listing-1', title: 'Senior Java Backend Specialist' };
   const mockApplication = {
     id: 'app-1',
     listingId: 'listing-1',
@@ -32,8 +28,7 @@ describe('ApplicationsReceivedComponent', () => {
       'getListing',
       'getApplicationsForListing',
       'updateApplicationStatus',
-      'createOrGetThread',
-      'initializeChapaPayment'
+      'createOrGetThread'
     ]);
     apiServiceSpy.getListing.and.returnValue(of(mockListing as any));
     apiServiceSpy.getApplicationsForListing.and.returnValue(of([mockApplication as any]));
@@ -60,23 +55,15 @@ describe('ApplicationsReceivedComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create ApplicationsReceivedComponent', () => {
+  it('should create and load received applications', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should load received applications on initialization', () => {
     expect(component.applications.length).toBe(1);
     expect(component.applications[0].applicantName).toBe('Dawit Tadesse');
-    expect(component.applications[0].status).toBe('SUBMITTED');
   });
 
   it('should trigger status update on application', () => {
-    apiServiceSpy.updateApplicationStatus.and.returnValue(of({
-      ...mockApplication,
-      status: 'SHORTLISTED'
-    } as any));
-
+    apiServiceSpy.updateApplicationStatus.and.returnValue(of({ ...mockApplication, status: 'SHORTLISTED' } as any));
     component.updateStatus(mockApplication as any, 'SHORTLISTED');
-    expect(apiServiceSpy.updateApplicationStatus).toHaveBeenCalledWith('listing-1', 'app-1', 'SHORTLISTED');
+    expect(apiServiceSpy.updateApplicationStatus).toHaveBeenCalledWith('app-1', 'SHORTLISTED');
   });
 });

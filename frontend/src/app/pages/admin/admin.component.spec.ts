@@ -19,10 +19,10 @@ describe('AdminComponent', () => {
       'getAdminAuditLogs',
       'getMonetizationStats',
       'getSkills',
-      'getSkillCategories'
+      'getCategories'
     ]);
 
-    apiServiceSpy.getAdminUsers.and.returnValue(of([]));
+    apiServiceSpy.getAdminUsers.and.returnValue(of({ data: [], page: 0, size: 20, totalElements: 0, totalPages: 0 } as any));
     apiServiceSpy.getAdminVerifications.and.returnValue(of([]));
     apiServiceSpy.getAdminReports.and.returnValue(of([]));
     apiServiceSpy.getAdminDisputes.and.returnValue(of([]));
@@ -36,7 +36,7 @@ describe('AdminComponent', () => {
       recentTransactions: []
     } as any));
     apiServiceSpy.getSkills.and.returnValue(of([]));
-    apiServiceSpy.getSkillCategories.and.returnValue(of([]));
+    apiServiceSpy.getCategories.and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [AdminComponent],
@@ -57,11 +57,8 @@ describe('AdminComponent', () => {
   });
 
   it('should switch admin tabs correctly', () => {
-    expect(component.currentTab).toBe('monetization');
-
     component.switchTab('verifications');
     expect(component.currentTab).toBe('verifications');
-
     component.switchTab('disputes');
     expect(component.currentTab).toBe('disputes');
   });

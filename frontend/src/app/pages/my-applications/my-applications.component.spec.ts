@@ -20,8 +20,9 @@ describe('MyApplicationsComponent', () => {
   };
 
   beforeEach(async () => {
-    apiServiceSpy = jasmine.createSpyObj('ApiService', ['getMyApplications', 'withdrawApplication']);
+    apiServiceSpy = jasmine.createSpyObj('ApiService', ['getMyApplications', 'withdrawApplication', 'getMyInterviews']);
     apiServiceSpy.getMyApplications.and.returnValue(of([mockApp as any]));
+    apiServiceSpy.getMyInterviews.and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [MyApplicationsComponent],
@@ -48,8 +49,8 @@ describe('MyApplicationsComponent', () => {
   });
 
   it('should return correct badge class for application status', () => {
-    expect(component.getStatusBadgeClass('SUBMITTED')).toBe('badge-status-submitted');
-    expect(component.getStatusBadgeClass('ACCEPTED')).toBe('badge-status-accepted');
-    expect(component.getStatusBadgeClass('REJECTED')).toBe('badge-status-rejected');
+    expect(component.getStatusBadgeClass('SUBMITTED')).toBe('badge-local');
+    expect(component.getStatusBadgeClass('ACCEPTED')).toBe('badge-status-open');
+    expect(component.getStatusBadgeClass('REJECTED')).toBe('badge-status-closed');
   });
 });

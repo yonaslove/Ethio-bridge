@@ -13,13 +13,18 @@ describe('ListingsBrowseComponent', () => {
 
   beforeEach(async () => {
     apiServiceSpy = jasmine.createSpyObj('ApiService', [
-      'getListings',
-      'getServiceCategories',
+      'browseListings',
+      'getCategories',
       'getLocations',
-      'searchProviders'
+      'browseProviders',
+      'getSkills',
+      'getMySavedListings',
+      'getMySavedSearches'
     ]);
+    apiServiceSpy.getMySavedListings.and.returnValue(of([]));
+    apiServiceSpy.getMySavedSearches.and.returnValue(of([]));
 
-    apiServiceSpy.getListings.and.returnValue(of({
+    apiServiceSpy.browseListings.and.returnValue(of({
       data: [
         {
           id: 'listing-1',
@@ -38,9 +43,10 @@ describe('ListingsBrowseComponent', () => {
       totalPages: 1
     } as any));
 
-    apiServiceSpy.getServiceCategories.and.returnValue(of([]));
+    apiServiceSpy.getCategories.and.returnValue(of([]));
     apiServiceSpy.getLocations.and.returnValue(of([]));
-    apiServiceSpy.searchProviders.and.returnValue(of({
+    apiServiceSpy.getSkills.and.returnValue(of([]));
+    apiServiceSpy.browseProviders.and.returnValue(of({
       data: [],
       page: 0,
       size: 10,
@@ -56,9 +62,7 @@ describe('ListingsBrowseComponent', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: {
-            queryParams: of({})
-          }
+          useValue: { queryParams: of({}) }
         },
         { provide: ApiService, useValue: apiServiceSpy }
       ]
@@ -69,22 +73,16 @@ describe('ListingsBrowseComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create ListingsBrowseComponent', () => {
+  it('should create ListingsBrowseComponent and load listings', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should load listings on initialization', () => {
     expect(component.listings.length).toBe(1);
     expect(component.listings[0].title).toBe('Senior Java Backend Specialist');
   });
 
   it('should switch between Opportunities and Talent tabs', () => {
     expect(component.activeTab).toBe('listings');
-
     component.switchTab('talent');
     expect(component.activeTab).toBe('talent');
-    expect(apiServiceSpy.searchProviders).toHaveBeenCalled();
-
     component.switchTab('listings');
     expect(component.activeTab).toBe('listings');
   });

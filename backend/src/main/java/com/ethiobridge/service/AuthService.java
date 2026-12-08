@@ -39,6 +39,15 @@ public class AuthService {
     private final EmailService emailService;
     private final AuditLogService auditLogService;
     private final NotificationService notificationService;
+    private AuthSessionRepository authSessionRepository;
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Autowired(required = false)
+    public void setSessionRepositories(AuthSessionRepository authSessionRepository,
+                                       PasswordResetTokenRepository passwordResetTokenRepository) {
+        this.authSessionRepository = authSessionRepository;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
+    }
 
     // Token store with 24-hour TTL: token -> SessionDetails
     public record SessionDetails(String username, UUID userId, List<String> roles, long expiresAtMillis) {
@@ -164,11 +173,7 @@ public class AuthService {
         FAILED_ATTEMPTS.remove(email);
 
         List<String> roles = resolveRoles(user);
-        String token = "eb-" + UUID.randomUUID().toString();
-        String refreshToken = "eb-ref-" + UUID.randomUUID().toString();
-
-        ACTIVE_SESSIONS.put(token, new SessionDetails(user.getEmail(), user.getId(), roles, System.currentTimeMillis() + SESSION_TTL_MILLIS));
-        ACTIVE_REFRESH_TOKENS.put(refreshToken, new RefreshSessionDetails(user.getId(), user.getEmail(), System.currentTimeMillis() + REFRESH_TTL_MILLIS));
+        TokenPair pair = issueAndPersistSession(user, roles);
 
         if (auditLogService != null) {
             auditLogService.log(user.getId(), "USER_LOGIN", "AppUser", user.getId().toString(), "User logged in successfully", null);
@@ -186,7 +191,7 @@ public class AuthService {
                 user.isPhoneVerified()
         );
 
-        return new AuthResponseDto(token, refreshToken, SESSION_TTL_MILLIS / 1000L, userDto, roles);
+        return new AuthResponseDto(pair.accessToken(), pair.refreshToken(), SESSION_TTL_MILLIS / 1000L, userDto, roles);
     }
 
     public AuthResponseDto refreshToken(String refreshToken) {
@@ -195,30 +200,43 @@ public class AuthService {
         }
 
         String cleanRefresh = refreshToken.trim();
-        RefreshSessionDetails refreshSession = ACTIVE_REFRESH_TOKENS.get(cleanRefresh);
+        UUID resolvedUserId = null;
 
-        if (refreshSession == null || refreshSession.isExpired()) {
+        RefreshSessionDetails refreshSession = ACTIVE_REFRESH_TOKENS.get(cleanRefresh);
+        if (refreshSession != null) {
+            if (refreshSession.isExpired()) {
+                ACTIVE_REFRESH_TOKENS.remove(cleanRefresh);
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token is invalid or expired. Please sign in again.");
+            }
+            resolvedUserId = refreshSession.userId();
             ACTIVE_REFRESH_TOKENS.remove(cleanRefresh);
+        } else if (authSessionRepository != null) {
+            AuthSession dbSession = authSessionRepository.findByRefreshTokenAndRevokedFalse(cleanRefresh).orElse(null);
+            if (dbSession == null || OffsetDateTime.now().isAfter(dbSession.getRefreshExpiresAt())) {
+                if (dbSession != null) {
+                    dbSession.setRevoked(true);
+                    authSessionRepository.save(dbSession);
+                }
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token is invalid or expired. Please sign in again.");
+            }
+            resolvedUserId = dbSession.getUserId();
+            ACTIVE_SESSIONS.remove(dbSession.getAccessToken());
+            dbSession.setRevoked(true);
+            authSessionRepository.save(dbSession);
+        } else {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token is invalid or expired. Please sign in again.");
         }
 
-        AppUser user = appUserRepository.findById(refreshSession.userId())
+        AppUser user = appUserRepository.findById(resolvedUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User account not found"));
 
         if ("SUSPENDED".equalsIgnoreCase(user.getStatus())) {
-            ACTIVE_REFRESH_TOKENS.remove(cleanRefresh);
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account has been suspended");
         }
 
-        // Token rotation: remove old refresh token and issue a fresh pair
-        ACTIVE_REFRESH_TOKENS.remove(cleanRefresh);
-
+        // Token rotation: issue & persist fresh session pair
         List<String> roles = resolveRoles(user);
-        String newAccessToken = "eb-" + UUID.randomUUID().toString();
-        String newRefreshToken = "eb-ref-" + UUID.randomUUID().toString();
-
-        ACTIVE_SESSIONS.put(newAccessToken, new SessionDetails(user.getEmail(), user.getId(), roles, System.currentTimeMillis() + SESSION_TTL_MILLIS));
-        ACTIVE_REFRESH_TOKENS.put(newRefreshToken, new RefreshSessionDetails(user.getId(), user.getEmail(), System.currentTimeMillis() + REFRESH_TTL_MILLIS));
+        TokenPair pair = issueAndPersistSession(user, roles);
 
         UserDto userDto = new UserDto(
                 user.getId(),
@@ -232,7 +250,32 @@ public class AuthService {
                 user.isPhoneVerified()
         );
 
-        return new AuthResponseDto(newAccessToken, newRefreshToken, SESSION_TTL_MILLIS / 1000L, userDto, roles);
+        return new AuthResponseDto(pair.accessToken(), pair.refreshToken(), SESSION_TTL_MILLIS / 1000L, userDto, roles);
+    }
+
+    private record TokenPair(String accessToken, String refreshToken) {}
+
+    private TokenPair issueAndPersistSession(AppUser user, List<String> roles) {
+        String token = "eb-" + UUID.randomUUID();
+        String refreshToken = "eb-ref-" + UUID.randomUUID();
+        long nowMs = System.currentTimeMillis();
+        ACTIVE_SESSIONS.put(token, new SessionDetails(user.getEmail(), user.getId(), roles, nowMs + SESSION_TTL_MILLIS));
+        ACTIVE_REFRESH_TOKENS.put(refreshToken, new RefreshSessionDetails(user.getId(), user.getEmail(), nowMs + REFRESH_TTL_MILLIS));
+
+        if (authSessionRepository != null) {
+            OffsetDateTime now = OffsetDateTime.now();
+            AuthSession dbSession = new AuthSession(
+                    token,
+                    refreshToken,
+                    user.getId(),
+                    user.getEmail(),
+                    String.join(",", roles),
+                    now.plusSeconds(SESSION_TTL_MILLIS / 1000L),
+                    now.plusSeconds(REFRESH_TTL_MILLIS / 1000L)
+            );
+            authSessionRepository.save(dbSession);
+        }
+        return new TokenPair(token, refreshToken);
     }
 
     private void recordFailedAttempt(String email, FailedAttemptTracker tracker) {
@@ -384,11 +427,9 @@ public class AuthService {
         }
 
         List<String> roles = resolveRoles(user);
-        String token = "eb-" + UUID.randomUUID().toString();
-        String refreshToken = "eb-ref-" + UUID.randomUUID().toString();
-
-        ACTIVE_SESSIONS.put(token, new SessionDetails(user.getEmail(), user.getId(), roles, System.currentTimeMillis() + SESSION_TTL_MILLIS));
-        ACTIVE_REFRESH_TOKENS.put(refreshToken, new RefreshSessionDetails(user.getId(), user.getEmail(), System.currentTimeMillis() + REFRESH_TTL_MILLIS));
+        TokenPair pair = issueAndPersistSession(user, roles);
+        String token = pair.accessToken();
+        String refreshToken = pair.refreshToken();
 
         if (emailService != null) {
             try {
@@ -446,6 +487,11 @@ public class AuthService {
 
         String resetToken = "eb-reset-" + UUID.randomUUID().toString();
         PASSWORD_RESET_TOKENS.put(resetToken, new ResetDetails(user.getId(), user.getEmail(), System.currentTimeMillis() + RESET_TTL_MILLIS));
+        if (passwordResetTokenRepository != null) {
+            passwordResetTokenRepository.save(new PasswordResetToken(
+                    resetToken, user.getId(), user.getEmail(), OffsetDateTime.now().plusSeconds(RESET_TTL_MILLIS / 1000L)
+            ));
+        }
 
         if (user.getEmail() != null && emailService != null) {
             String link = "http://localhost:4200/login?reset_token=" + resetToken;
@@ -462,24 +508,42 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reset token is required");
         }
 
-        ResetDetails details = PASSWORD_RESET_TOKENS.get(resetToken.trim());
-        if (details == null || details.isExpired()) {
-            PASSWORD_RESET_TOKENS.remove(resetToken);
+        String trimmedToken = resetToken.trim();
+        UUID resetUserId = null;
+        ResetDetails details = PASSWORD_RESET_TOKENS.get(trimmedToken);
+        if (details != null) {
+            if (details.isExpired()) {
+                PASSWORD_RESET_TOKENS.remove(trimmedToken);
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password reset token is invalid or has expired");
+            }
+            resetUserId = details.userId();
+        } else if (passwordResetTokenRepository != null) {
+            PasswordResetToken dbToken = passwordResetTokenRepository.findByTokenAndUsedFalse(trimmedToken).orElse(null);
+            if (dbToken == null || OffsetDateTime.now().isAfter(dbToken.getExpiresAt())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password reset token is invalid or has expired");
+            }
+            resetUserId = dbToken.getUserId();
+        } else {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password reset token is invalid or has expired");
         }
 
         validatePasswordPolicy(newPassword);
 
-        AppUser user = appUserRepository.findById(details.userId())
+        AppUser user = appUserRepository.findById(resetUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         appUserRepository.save(user);
 
         // Security: Invalidate reset token and revoke all existing sessions to force re-authentication
-        PASSWORD_RESET_TOKENS.remove(resetToken);
-        ACTIVE_SESSIONS.entrySet().removeIf(e -> e.getValue().userId().equals(user.getId()));
-        ACTIVE_REFRESH_TOKENS.entrySet().removeIf(e -> e.getValue().userId().equals(user.getId()));
+        PASSWORD_RESET_TOKENS.remove(trimmedToken);
+        if (passwordResetTokenRepository != null) {
+            passwordResetTokenRepository.findByTokenAndUsedFalse(trimmedToken).ifPresent(t -> {
+                t.setUsed(true);
+                passwordResetTokenRepository.save(t);
+            });
+        }
+        revokeAllUserSessions(user.getId(), null);
 
         if (auditLogService != null) {
             auditLogService.log(user.getId(), "RESET_PASSWORD", "AppUser", user.getId().toString(), "Password reset successfully completed", null);
@@ -565,10 +629,7 @@ public class AuthService {
         }
 
         List<String> roles = resolveRoles(user);
-        String token = "eb-" + UUID.randomUUID();
-        String refreshToken = "eb-ref-" + UUID.randomUUID();
-        ACTIVE_SESSIONS.put(token, new SessionDetails(user.getEmail(), user.getId(), roles, System.currentTimeMillis() + SESSION_TTL_MILLIS));
-        ACTIVE_REFRESH_TOKENS.put(refreshToken, new RefreshSessionDetails(user.getId(), user.getEmail(), System.currentTimeMillis() + REFRESH_TTL_MILLIS));
+        TokenPair pair = issueAndPersistSession(user, roles);
 
         if (auditLogService != null) {
             auditLogService.log(user.getId(), "USER_LOGIN_OTP", "AppUser", user.getId().toString(), "Passwordless SMS OTP sign-in", null);
@@ -578,7 +639,7 @@ public class AuthService {
                 user.getId(), user.getKeycloakSubject(), user.getEmail(), user.getFullName(),
                 roles, user.getStatus(), user.getPhoneNumber(), user.isVerified(), user.isPhoneVerified()
         );
-        return new AuthResponseDto(token, refreshToken, SESSION_TTL_MILLIS / 1000L, userDto, roles);
+        return new AuthResponseDto(pair.accessToken(), pair.refreshToken(), SESSION_TTL_MILLIS / 1000L, userDto, roles);
     }
 
     @Transactional(readOnly = true)
@@ -586,6 +647,22 @@ public class AuthService {
         evictExpiredMemoryStores();
         String cleanCurrent = currentToken != null && currentToken.startsWith("Bearer ")
                 ? currentToken.substring(7).trim() : (currentToken != null ? currentToken.trim() : "");
+
+        if (authSessionRepository != null) {
+            OffsetDateTime now = OffsetDateTime.now();
+            return authSessionRepository.findByUserIdAndRevokedFalse(userId).stream()
+                    .filter(s -> s.getExpiresAt().isAfter(now))
+                    .map(s -> {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("tokenPrefix", s.getAccessToken().substring(0, Math.min(12, s.getAccessToken().length())) + "...");
+                        row.put("current", s.getAccessToken().equals(cleanCurrent));
+                        row.put("expiresAt", s.getExpiresAt().toString());
+                        row.put("roles", Arrays.asList(s.getRolesCsv().split(",")));
+                        return row;
+                    })
+                    .toList();
+        }
+
         return ACTIVE_SESSIONS.entrySet().stream()
                 .filter(e -> e.getValue().userId().equals(userId) && !e.getValue().isExpired())
                 .map(e -> {
@@ -611,6 +688,18 @@ public class AuthService {
             return false;
         });
         ACTIVE_REFRESH_TOKENS.entrySet().removeIf(e -> e.getValue().userId().equals(userId));
+
+        if (authSessionRepository != null) {
+            List<AuthSession> dbSessions = authSessionRepository.findByUserIdAndRevokedFalse(userId);
+            for (AuthSession s : dbSessions) {
+                if (cleanKeep == null || !s.getAccessToken().equals(cleanKeep)) {
+                    s.setRevoked(true);
+                    authSessionRepository.save(s);
+                    removed[0]++;
+                }
+            }
+        }
+
         if (auditLogService != null) {
             auditLogService.log(userId, "REVOKE_SESSIONS", "AppUser", userId.toString(),
                     "Revoked " + removed[0] + " active session(s)", null);
@@ -622,9 +711,8 @@ public class AuthService {
         AppUser user = appUserRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
-        // Revoke all active sessions and refresh tokens
-        ACTIVE_SESSIONS.entrySet().removeIf(e -> e.getValue().userId().equals(userId));
-        ACTIVE_REFRESH_TOKENS.entrySet().removeIf(e -> e.getValue().userId().equals(userId));
+        // Revoke all active sessions and refresh tokens (memory + persistent DB)
+        revokeAllUserSessions(userId, null);
 
         // Anonymize user data (GDPR / Ethiopian Data Privacy compliance)
         user.setEmail("deleted_" + userId + "@ethiobridge.internal");
@@ -680,11 +768,41 @@ public class AuthService {
         if (token != null) {
             String cleanToken = token.startsWith("Bearer ") ? token.substring(7).trim() : token.trim();
             ACTIVE_SESSIONS.remove(cleanToken);
+            if (authSessionRepository != null) {
+                authSessionRepository.findByAccessTokenAndRevokedFalse(cleanToken).ifPresent(s -> {
+                    s.setRevoked(true);
+                    authSessionRepository.save(s);
+                });
+            }
         }
     }
 
     public Authentication getAuthenticationForToken(String token) {
+        if (token == null || token.isBlank()) {
+            return null;
+        }
         SessionDetails session = ACTIVE_SESSIONS.get(token);
+        if (session == null && authSessionRepository != null) {
+            AuthSession dbSession = authSessionRepository.findByAccessTokenAndRevokedFalse(token).orElse(null);
+            if (dbSession != null) {
+                if (OffsetDateTime.now().isAfter(dbSession.getExpiresAt())) {
+                    dbSession.setRevoked(true);
+                    authSessionRepository.save(dbSession);
+                    return null;
+                }
+                List<String> roles = Arrays.stream(dbSession.getRolesCsv().split(","))
+                        .map(String::trim)
+                        .filter(r -> !r.isEmpty())
+                        .toList();
+                session = new SessionDetails(
+                        dbSession.getUsername(),
+                        dbSession.getUserId(),
+                        roles,
+                        dbSession.getExpiresAt().toInstant().toEpochMilli()
+                );
+                ACTIVE_SESSIONS.put(token, session);
+            }
+        }
         if (session == null) {
             return null;
         }

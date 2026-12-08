@@ -184,4 +184,68 @@ class PlatformUpgradesV2Test {
         assertEquals("INVITED", invited.get("status"));
         assertEquals("HIRING_MANAGER", invited.get("role"));
     }
+
+    @Test
+    void authServicePersistsSessionsAndResetTokensAcrossMemoryRestart() {
+        AppUserRepository userRepo = mock(AppUserRepository.class);
+        SeekerProfileRepository seekerRepo = mock(SeekerProfileRepository.class);
+        ProviderProfileRepository providerRepo = mock(ProviderProfileRepository.class);
+        SkillRepository skillRepo = mock(SkillRepository.class);
+        ProviderSkillRepository providerSkillRepo = mock(ProviderSkillRepository.class);
+        LocationRepository locRepo = mock(LocationRepository.class);
+        org.springframework.security.crypto.password.PasswordEncoder encoder = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4);
+        AuthSessionRepository sessionRepo = mock(AuthSessionRepository.class);
+        PasswordResetTokenRepository resetRepo = mock(PasswordResetTokenRepository.class);
+
+        UUID userId = UUID.randomUUID();
+        AppUser user = new AppUser(UUID.randomUUID(), "persist@ethiobridge.et", "Yonas");
+        user.setId(userId);
+        user.setStatus("ACTIVE");
+        user.setRoles(Set.of("SEEKER"));
+        user.setPasswordHash(encoder.encode("Secret123"));
+
+        when(userRepo.findByEmail("persist@ethiobridge.et")).thenReturn(Optional.of(user));
+        when(userRepo.findById(userId)).thenReturn(Optional.of(user));
+        when(sessionRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(resetRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        AuthService authService = new AuthService(userRepo, seekerRepo, providerRepo, skillRepo, providerSkillRepo, locRepo, encoder);
+        authService.setSessionRepositories(sessionRepo, resetRepo);
+
+        com.ethiobridge.dto.LoginRequest loginReq = new com.ethiobridge.dto.LoginRequest();
+        loginReq.setEmailOrUsername("persist@ethiobridge.et");
+        loginReq.setPassword("Secret123");
+
+        com.ethiobridge.dto.AuthResponseDto loginRes = authService.login(loginReq);
+        assertNotNull(loginRes.getToken());
+        assertNotNull(loginRes.getRefreshToken());
+        verify(sessionRepo, times(1)).save(any(AuthSession.class));
+
+        // Simulate server restart: clear in-memory maps while DB still holds AuthSession
+        @SuppressWarnings("unchecked")
+        Map<String, ?> memSessions = (Map<String, ?>) ReflectionTestUtils.getField(AuthService.class, "ACTIVE_SESSIONS");
+        @SuppressWarnings("unchecked")
+        Map<String, ?> memRefresh = (Map<String, ?>) ReflectionTestUtils.getField(AuthService.class, "ACTIVE_REFRESH_TOKENS");
+        memSessions.remove(loginRes.getToken());
+        memRefresh.remove(loginRes.getRefreshToken());
+
+        AuthSession persisted = new AuthSession(
+                loginRes.getToken(),
+                loginRes.getRefreshToken(),
+                userId,
+                "persist@ethiobridge.et",
+                "SEEKER",
+                OffsetDateTime.now().plusHours(24),
+                OffsetDateTime.now().plusDays(7)
+        );
+        when(sessionRepo.findByAccessTokenAndRevokedFalse(loginRes.getToken())).thenReturn(Optional.of(persisted));
+        when(sessionRepo.findByRefreshTokenAndRevokedFalse(loginRes.getRefreshToken())).thenReturn(Optional.of(persisted));
+
+        assertNotNull(authService.getAuthenticationForToken(loginRes.getToken()), "Access token must resolve from DB after restart");
+
+        memSessions.remove(loginRes.getToken());
+        com.ethiobridge.dto.AuthResponseDto rotated = authService.refreshToken(loginRes.getRefreshToken());
+        assertNotEquals(loginRes.getToken(), rotated.getToken());
+        assertTrue(persisted.isRevoked(), "Old refresh session must be revoked in DB upon rotation");
+    }
 }

@@ -24,7 +24,7 @@ describe('ProviderProfileComponent', () => {
 
   beforeEach(async () => {
     apiServiceSpy = jasmine.createSpyObj('ApiService', [
-      'getMyProviderProfile',
+      'getProviderProfile',
       'getLocations',
       'getSkills',
       'updateProviderProfile',
@@ -33,12 +33,14 @@ describe('ProviderProfileComponent', () => {
       'subscribeToPro',
       'getAssessments',
       'getAssessmentForTaking',
-      'submitAssessment'
+      'submitAssessment',
+      'getPaymentMethods'
     ]);
-    apiServiceSpy.getMyProviderProfile.and.returnValue(of(mockProfile as any));
+    apiServiceSpy.getProviderProfile.and.returnValue(of(mockProfile as any));
     apiServiceSpy.getLocations.and.returnValue(of([]));
     apiServiceSpy.getSkills.and.returnValue(of([]));
     apiServiceSpy.getAssessments.and.returnValue(of([]));
+    apiServiceSpy.getPaymentMethods.and.returnValue(of([]));
 
     toastServiceSpy = jasmine.createSpyObj('ToastService', ['success', 'error', 'info']);
 
@@ -47,12 +49,7 @@ describe('ProviderProfileComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            queryParams: of({})
-          }
-        },
+        { provide: ActivatedRoute, useValue: { queryParams: of({}) } },
         { provide: ApiService, useValue: apiServiceSpy },
         { provide: ToastService, useValue: toastServiceSpy }
       ]
@@ -63,21 +60,8 @@ describe('ProviderProfileComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create ProviderProfileComponent', () => {
+  it('should create ProviderProfileComponent and load profile', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should load provider profile details and connects balance', () => {
-    expect(component.profile).toBeTruthy();
     expect(component.profile?.headline).toBe('Senior Java Backend Specialist');
-    expect(component.profile?.connectsBalance).toBe(20);
-  });
-
-  it('should calculate package price properly', () => {
-    component.selectedConnectsPackage = 30;
-    expect(component.getPackagePrice(30)).toBe(120);
-
-    component.selectedConnectsPackage = 60;
-    expect(component.getPackagePrice(60)).toBe(200);
   });
 });

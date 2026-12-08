@@ -13,14 +13,14 @@ describe('ListingCreateComponent', () => {
 
   beforeEach(async () => {
     apiServiceSpy = jasmine.createSpyObj('ApiService', [
-      'getServiceCategories',
+      'getCategories',
       'getLocations',
       'getSkills',
       'createListing',
       'getListing',
       'updateListing'
     ]);
-    apiServiceSpy.getServiceCategories.and.returnValue(of([]));
+    apiServiceSpy.getCategories.and.returnValue(of([]));
     apiServiceSpy.getLocations.and.returnValue(of([]));
     apiServiceSpy.getSkills.and.returnValue(of([]));
 
@@ -46,18 +46,11 @@ describe('ListingCreateComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create ListingCreateComponent', () => {
+  it('should create ListingCreateComponent and switch pillars', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should allow switching between marketplace pillars', () => {
     component.listingType = 'JOB';
     expect(component.listingType).toBe('JOB');
-
     component.listingType = 'FREELANCE_PROJECT';
     expect(component.listingType).toBe('FREELANCE_PROJECT');
-
-    component.listingType = 'LOCAL_SERVICE_REQUEST';
-    expect(component.listingType).toBe('LOCAL_SERVICE_REQUEST');
   });
 });

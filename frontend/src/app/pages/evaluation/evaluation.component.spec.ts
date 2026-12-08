@@ -10,18 +10,29 @@ describe('EvaluationComponent', () => {
   let fixture: ComponentFixture<EvaluationComponent>;
   let apiServiceSpy: jasmine.SpyObj<ApiService>;
 
+  const row = {
+    queryCount: 40,
+    keywordP5: 0.62,
+    aiP5: 0.86,
+    deltaMean: 0.24,
+    ci95: [0.18, 0.3],
+    keywordNdcg5: 0.65,
+    aiNdcg5: 0.89,
+    latencyP95Ms: 22.4
+  };
   const mockReport = {
-    evaluatedAt: new Date().toISOString(),
-    totalQueries: 120,
-    totalPairs: 3600,
-    datasetFrozen: true,
+    datasetSize: 120,
+    candidatePoolSizePerQuery: 30,
+    totalEvaluatedPairs: 3600,
+    rubric: 'Precision@5 & NDCG@5',
     isSampleData: false,
-    overall: {
-      ai: { precisionAt5: 0.84, ndcgAt5: 0.88, p50LatencyMs: 1.8, p95LatencyMs: 3.5 },
-      keyword: { precisionAt5: 0.62, ndcgAt5: 0.67, p50LatencyMs: 1.2, p95LatencyMs: 2.1 },
-      relativeGainPercent: 24.7
+    results: {
+      Employment: row,
+      Freelancing: row,
+      'Local services': row,
+      Overall: { ...row, queryCount: 120 }
     },
-    byPillar: {}
+    failureCaseExample: { query: 'q', issue: 'i', mitigation: 'm' }
   };
 
   beforeEach(async () => {
@@ -42,14 +53,9 @@ describe('EvaluationComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create EvaluationComponent', () => {
+  it('should create EvaluationComponent and load evaluation metrics', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should load research evaluation report with 120 queries', () => {
-    expect(component.report).toBeTruthy();
-    expect(component.report?.totalQueries).toBe(120);
-    expect(component.report?.totalPairs).toBe(3600);
-    expect(component.report?.overall.ai.precisionAt5).toBe(0.84);
+    expect(component.report?.datasetSize).toBe(120);
+    expect(component.report?.totalEvaluatedPairs).toBe(3600);
   });
 });

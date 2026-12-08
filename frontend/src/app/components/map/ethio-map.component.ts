@@ -388,15 +388,17 @@ export class EthioMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     if (typeof window !== 'undefined') {
       (window as any).L = L;
     }
-    this.initMap();
-    if (this.selectedLat && this.selectedLng) {
-      this.selectedCoords = { lat: this.selectedLat, lng: this.selectedLng };
-      this.updateUserPin(this.selectedLat, this.selectedLng);
-    }
-    if (this.trackAddress) {
-      this.triggerAddressGeocode(this.trackAddress);
-    }
-    this.triggerInvalidateSize();
+    setTimeout(() => {
+      this.initMap();
+      if (this.selectedLat && this.selectedLng) {
+        this.selectedCoords = { lat: this.selectedLat, lng: this.selectedLng };
+        this.updateUserPin(this.selectedLat, this.selectedLng);
+      }
+      if (this.trackAddress) {
+        this.triggerAddressGeocode(this.trackAddress);
+      }
+      this.triggerInvalidateSize();
+    }, 0);
   }
 
   ngOnChanges(changes: SimpleChanges): void {

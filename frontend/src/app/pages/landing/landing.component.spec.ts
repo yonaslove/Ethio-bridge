@@ -13,14 +13,8 @@ describe('LandingComponent', () => {
   let apiServiceSpy: jasmine.SpyObj<ApiService>;
 
   beforeEach(async () => {
-    apiServiceSpy = jasmine.createSpyObj('ApiService', [
-      'getListings',
-      'getServiceCategories',
-      'getLocations'
-    ]);
-    apiServiceSpy.getListings.and.returnValue(of({ data: [], totalElements: 0 } as any));
-    apiServiceSpy.getServiceCategories.and.returnValue(of([]));
-    apiServiceSpy.getLocations.and.returnValue(of([]));
+    apiServiceSpy = jasmine.createSpyObj('ApiService', ['browseListings']);
+    apiServiceSpy.browseListings.and.returnValue(of({ data: [], totalElements: 0 } as any));
 
     await TestBed.configureTestingModule({
       imports: [LandingComponent],
@@ -32,8 +26,11 @@ describe('LandingComponent', () => {
         {
           provide: AuthService,
           useValue: {
-            userSnapshot: null,
-            isLoggedIn: () => false
+            currentUser$: of(null),
+            currentUser: null,
+            isAuthenticated: () => false,
+            isSeeker: () => false,
+            isProvider: () => false
           }
         }
       ]
@@ -44,11 +41,8 @@ describe('LandingComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create LandingComponent', () => {
+  it('should create LandingComponent and call browseListings', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should switch between seeker and provider perspectives', () => {
-    expect(component.selectedPillar).toBeDefined();
+    expect(apiServiceSpy.browseListings).toHaveBeenCalled();
   });
 });

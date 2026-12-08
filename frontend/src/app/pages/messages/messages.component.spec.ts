@@ -50,7 +50,12 @@ describe('MessagesComponent', () => {
         {
           provide: AuthService,
           useValue: {
-            userSnapshot: { userId: 'user-1', email: 'sara@ethiobridge.et', fullName: 'Sara Bekele' }
+            currentUser$: of({ userId: 'user-1', email: 'sara@ethiobridge.et', fullName: 'Sara Bekele', roles: ['SEEKER'] }),
+            currentUser: { userId: 'user-1', email: 'sara@ethiobridge.et', fullName: 'Sara Bekele', roles: ['SEEKER'] },
+            token: null,
+            getAuthHeaders: () => ({}),
+            isSeeker: () => true,
+            isProvider: () => false
           }
         }
       ]

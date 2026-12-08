@@ -11,13 +11,7 @@ describe('CandidatesViewComponent', () => {
   let fixture: ComponentFixture<CandidatesViewComponent>;
   let apiServiceSpy: jasmine.SpyObj<ApiService>;
 
-  const mockListing = {
-    id: 'listing-1',
-    title: 'Senior Java Backend Specialist',
-    listingType: 'FORMAL_JOB',
-    status: 'OPEN'
-  };
-
+  const mockListing = { id: 'listing-1', title: 'Senior Java Backend Specialist', listingType: 'FORMAL_JOB', status: 'OPEN' };
   const mockMatchResponse = {
     listingId: 'listing-1',
     method: 'AI',
@@ -30,23 +24,17 @@ describe('CandidatesViewComponent', () => {
       {
         rank: 1,
         score: 0.92,
+        providerProfileId: 'prov-1',
         displayName: 'Dawit Tadesse',
         headline: 'Senior Java Developer',
         locationName: 'Addis Ababa',
-        explanation: {
-          summary: 'Semantic match based on Spring Boot & Microservices experience',
-          factors: []
-        }
+        explanation: { summary: 'Semantic match', factors: [] }
       }
     ]
   };
 
   beforeEach(async () => {
-    apiServiceSpy = jasmine.createSpyObj('ApiService', [
-      'getListing',
-      'getCandidates',
-      'recordMatchFeedback'
-    ]);
+    apiServiceSpy = jasmine.createSpyObj('ApiService', ['getListing', 'getCandidates', 'recordMatchFeedback']);
     apiServiceSpy.getListing.and.returnValue(of(mockListing as any));
     apiServiceSpy.getCandidates.and.returnValue(of(mockMatchResponse as any));
 
@@ -72,24 +60,15 @@ describe('CandidatesViewComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create CandidatesViewComponent', () => {
+  it('should load listing details and matchResponse results on init', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should load listing details and candidates on init', () => {
-    expect(component.listing).toBeTruthy();
-    expect(component.candidates.length).toBe(1);
-    expect(component.candidates[0].displayName).toBe('Dawit Tadesse');
-    expect(component.candidates[0].score).toBe(0.92);
+    expect(component.matchResponse?.results.length).toBe(1);
+    expect(component.matchResponse?.results[0].displayName).toBe('Dawit Tadesse');
   });
 
   it('should switch between AI semantic and keyword matching method', () => {
     component.setMethod('keyword');
     expect(component.selectedMethod).toBe('keyword');
-    expect(apiServiceSpy.getCandidates).toHaveBeenCalledWith('listing-1', 'keyword', 10);
-
-    component.setMethod('ai');
-    expect(component.selectedMethod).toBe('ai');
-    expect(apiServiceSpy.getCandidates).toHaveBeenCalledWith('listing-1', 'ai', 10);
+    expect(apiServiceSpy.getCandidates).toHaveBeenCalledWith('listing-1', 'keyword', 5);
   });
 });

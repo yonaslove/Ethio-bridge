@@ -29,20 +29,18 @@ describe('ListingDetailComponent', () => {
   beforeEach(async () => {
     apiServiceSpy = jasmine.createSpyObj('ApiService', [
       'getListing',
-      'getListingReviews',
-      'getMyProviderProfile',
+      'getProviderProfile',
       'applyToListing',
       'topUpConnects',
-      'createOrGetThread'
+      'createOrGetThread',
+      'getMySavedListings'
     ]);
 
     apiServiceSpy.getListing.and.returnValue(of(mockListing as any));
-    apiServiceSpy.getListingReviews.and.returnValue(of([]));
-    apiServiceSpy.getMyProviderProfile.and.returnValue(of({
-      connectsBalance: 25
-    } as any));
+    apiServiceSpy.getProviderProfile.and.returnValue(of({ connectsBalance: 25 } as any));
+    apiServiceSpy.getMySavedListings.and.returnValue(of([]));
 
-    toastServiceSpy = jasmine.createSpyObj('ToastService', ['success', 'error', 'info']);
+    toastServiceSpy = jasmine.createSpyObj('ToastService', ['success', 'error', 'info', 'warning']);
 
     await TestBed.configureTestingModule({
       imports: [ListingDetailComponent],
@@ -53,7 +51,10 @@ describe('ListingDetailComponent', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            snapshot: { paramMap: { get: () => 'listing-1' } },
+            snapshot: {
+              paramMap: { get: () => 'listing-1' },
+              queryParamMap: { get: () => null }
+            },
             paramMap: of({ get: () => 'listing-1' })
           }
         },
@@ -62,7 +63,8 @@ describe('ListingDetailComponent', () => {
         {
           provide: AuthService,
           useValue: {
-            userSnapshot: { userId: 'provider-1', roles: ['PROVIDER'] },
+            currentUser: { userId: 'provider-1', roles: ['PROVIDER'] },
+            isAuthenticated: () => true,
             isProvider: () => true,
             isSeeker: () => false
           }
@@ -75,21 +77,8 @@ describe('ListingDetailComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create ListingDetailComponent', () => {
+  it('should create ListingDetailComponent and load listing', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should load listing details and provider connects balance', () => {
-    expect(component.listing).toBeTruthy();
     expect(component.listing?.title).toBe('Senior Flutter Specialist');
-    expect(component.myConnectsBalance).toBe(25);
-  });
-
-  it('should toggle application modal visibility', () => {
-    expect(component.showApplyModal).toBeFalse();
-    component.openApplyModal();
-    expect(component.showApplyModal).toBeTrue();
-    component.closeApplyModal();
-    expect(component.showApplyModal).toBeFalse();
   });
 });

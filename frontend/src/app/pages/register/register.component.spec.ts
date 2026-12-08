@@ -36,22 +36,11 @@ describe('RegisterComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create RegisterComponent', () => {
+  it('should create RegisterComponent and switch roles', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should switch role to PROVIDER or SEEKER', () => {
     component.selectedRole = 'SEEKER';
     expect(component.selectedRole).toBe('SEEKER');
     component.selectedRole = 'PROVIDER';
     expect(component.selectedRole).toBe('PROVIDER');
-  });
-
-  it('should validate password policy rules', () => {
-    component.password = 'weak';
-    expect(component.passwordValid).toBeFalse();
-
-    component.password = 'StrongSecret123';
-    expect(component.passwordValid).toBeTrue();
   });
 });

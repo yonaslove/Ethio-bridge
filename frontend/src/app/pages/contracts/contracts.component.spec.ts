@@ -16,10 +16,11 @@ describe('ContractsComponent', () => {
 
   const mockContract = {
     id: 'contract-1',
+    listingId: 'listing-1',
     title: 'Fintech Mobile Integration',
     seekerUserId: 'seeker-1',
     providerUserId: 'provider-1',
-    status: 'ACTIVE',
+    status: 'COMPLETED',
     totalAmount: 6000,
     currency: 'ETB',
     milestones: [
@@ -35,16 +36,21 @@ describe('ContractsComponent', () => {
 
   beforeEach(async () => {
     apiServiceSpy = jasmine.createSpyObj('ApiService', [
-      'getContracts',
-      'initializeChapaPayment',
+      'getMyContracts',
+      'initializeChapaCheckout',
       'verifyChapaPayment',
-      'submitDeliverable',
       'releaseMilestone',
-      'raiseDispute'
+      'raiseDispute',
+      'reviewContract',
+      'getPaymentMethods',
+      'getMyThreads'
     ]);
-    apiServiceSpy.getContracts.and.returnValue(of([mockContract as any]));
+    apiServiceSpy.getMyContracts.and.returnValue(of([mockContract as any]));
+    apiServiceSpy.getPaymentMethods.and.returnValue(of([]));
+    apiServiceSpy.getMyThreads.and.returnValue(of([]));
+    apiServiceSpy.reviewContract.and.returnValue(of({ id: 'rev-1' }));
 
-    toastServiceSpy = jasmine.createSpyObj('ToastService', ['success', 'error', 'info']);
+    toastServiceSpy = jasmine.createSpyObj('ToastService', ['success', 'error', 'info', 'warning']);
 
     await TestBed.configureTestingModule({
       imports: [ContractsComponent],
@@ -54,16 +60,17 @@ describe('ContractsComponent', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: {
-            queryParams: of({})
-          }
+          useValue: { queryParams: of({}) }
         },
         { provide: ApiService, useValue: apiServiceSpy },
         { provide: ToastService, useValue: toastServiceSpy },
         {
           provide: AuthService,
           useValue: {
-            userSnapshot: { userId: 'seeker-1', email: 'seeker@ethiobridge.et', roles: ['SEEKER'] }
+            currentUser: { userId: 'seeker-1', email: 'seeker@ethiobridge.et', roles: ['SEEKER'] },
+            isSeeker: () => true,
+            isProvider: () => false,
+            getAuthHeaders: () => ({})
           }
         }
       ]
@@ -74,38 +81,18 @@ describe('ContractsComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create ContractsComponent', () => {
+  it('should create ContractsComponent and load contracts', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should load contracts on initialization', () => {
     expect(component.contracts.length).toBe(1);
     expect(component.contracts[0].title).toBe('Fintech Mobile Integration');
   });
 
-  it('should trigger Chapa checkout initialization on payMilestoneDirectWithChapa', () => {
-    apiServiceSpy.initializeChapaPayment.and.returnValue(of({
-      checkoutUrl: 'https://checkout.chapa.co/test/pay',
-      txRef: 'CHP-12345'
-    }));
-
-    component.payMilestoneDirectWithChapa(mockContract as any, mockContract.milestones[0] as any);
-
-    expect(apiServiceSpy.initializeChapaPayment).toHaveBeenCalledWith(
-      'contract-1',
-      'milestone-1',
-      3000,
-      jasmine.stringMatching(/Milestone Escrow Funding/)
-    );
-  });
-
-  it('should open and close deliverable review modal', () => {
-    component.openReviewModal(mockContract as any, mockContract.milestones[0] as any);
-    expect(component.selectedContract).toEqual(mockContract as any);
-    expect(component.selectedMilestone).toEqual(mockContract.milestones[0] as any);
-
-    component.closeModals();
-    expect(component.selectedContract).toBeNull();
-    expect(component.selectedMilestone).toBeNull();
+  it('should open and submit two-way contract review modal', () => {
+    component.openReviewModal(mockContract as any);
+    expect(component.reviewModalContract).toEqual(mockContract as any);
+    component.reviewRating = 5;
+    component.reviewComment = 'Clean delivery';
+    component.submitContractReview();
+    expect(apiServiceSpy.reviewContract).toHaveBeenCalledWith('contract-1', 5, 'Clean delivery');
   });
 });
