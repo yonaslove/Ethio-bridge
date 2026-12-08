@@ -240,12 +240,24 @@ export class SandboxCheckoutComponent implements OnInit {
   }
 
   formatRail(rail: string): string {
-    switch ((rail || '').toUpperCase()) {
-      case 'TELEBIRR': return 'Telebirr (Test Mode)';
-      case 'CBE_BIRR': return 'CBE Birr (Test Mode)';
-      case 'CHAPA': return 'Chapa Unified Test Gateway';
-      default: return rail || 'Chapa Test Mode';
-    }
+    const labels: Record<string, string> = {
+      TELEBIRR: 'Telebirr (Test Mode)',
+      CBE_BIRR: 'CBEBirr (Test Mode)',
+      AWASH_BIRR: 'AwashBirr (Test Mode)',
+      AWASH_BANK: 'Awash Bank Direct (Test Mode)',
+      COOPAY_EBIRR: 'Coopay-Ebirr (Test Mode)',
+      MPESA: 'M-Pesa (Test Mode)',
+      CARD: 'Credit / Debit Card (Test Mode)',
+      CBE_TRANSFER: 'CBE Bank Transfer (Test Mode)',
+      AMOLE: 'Amole - Dashen Bank (Test Mode)',
+      ENAT_BANK: 'Enat Bank Direct (Test Mode)',
+      AMHARA_BANK: 'Amhara Bank Direct (Test Mode)',
+      COOP: 'COOP Bank Direct (Test Mode)',
+      PAYPAL: 'PayPal via Chapa (Test Mode)',
+      CHAPA: 'Chapa Unified Test Gateway'
+    };
+    const key = (rail || '').trim().toUpperCase();
+    return labels[key] || (rail ? `${rail} (Test Mode)` : 'Chapa Test Mode');
   }
 
   confirmPayment(): void {

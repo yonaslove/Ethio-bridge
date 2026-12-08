@@ -44,6 +44,47 @@ public class PaymentService {
     private final EscrowLedgerService escrowLedgerService;
     private final ObjectMapper objectMapper;
 
+    private record PaymentRailSpec(String refPrefix, String label) {}
+
+    private static final Map<String, PaymentRailSpec> SUPPORTED_PAYMENT_RAILS = Map.ofEntries(
+            Map.entry("TELEBIRR", new PaymentRailSpec("TB-", "Telebirr")),
+            Map.entry("CBE_BIRR", new PaymentRailSpec("CBE-", "CBEBirr")),
+            Map.entry("CBEBIRR", new PaymentRailSpec("CBE-", "CBEBirr")),
+            Map.entry("AWASH_BIRR", new PaymentRailSpec("AWB-", "AwashBirr")),
+            Map.entry("AWASHBIRR", new PaymentRailSpec("AWB-", "AwashBirr")),
+            Map.entry("AWASH_BANK", new PaymentRailSpec("AWK-", "Awash Bank")),
+            Map.entry("COOPAY_EBIRR", new PaymentRailSpec("CPY-", "Coopay-Ebirr")),
+            Map.entry("COOPAY", new PaymentRailSpec("CPY-", "Coopay-Ebirr")),
+            Map.entry("COOP", new PaymentRailSpec("COP-", "COOP Bank")),
+            Map.entry("MPESA", new PaymentRailSpec("MPS-", "M-Pesa")),
+            Map.entry("CARD", new PaymentRailSpec("CRD-", "Card Visa Mastercard")),
+            Map.entry("CREDIT_CARD", new PaymentRailSpec("CRD-", "Card Visa Mastercard")),
+            Map.entry("DEBIT_CARD", new PaymentRailSpec("CRD-", "Card Visa Mastercard")),
+            Map.entry("BOA_CARD", new PaymentRailSpec("BOA-", "Bank of Abyssinia Card")),
+            Map.entry("CBE_TRANSFER", new PaymentRailSpec("CBT-", "CBE Bank Transfer")),
+            Map.entry("AMOLE", new PaymentRailSpec("AML-", "Amole")),
+            Map.entry("ENAT_BANK", new PaymentRailSpec("ENT-", "Enat Bank")),
+            Map.entry("AMHARA_BANK", new PaymentRailSpec("AMH-", "Amhara Bank")),
+            Map.entry("PAYPAL", new PaymentRailSpec("PPL-", "PayPal")),
+            Map.entry("CHAPA", new PaymentRailSpec("CHP-", "Chapa")),
+            Map.entry("SANDBOX_SIMULATED", new PaymentRailSpec("SIM-", "Chapa Sandbox")),
+            Map.entry("PLATFORM_WALLET", new PaymentRailSpec("WAL-", "Platform Wallet"))
+    );
+
+    private String normalizeAndValidatePaymentMethod(String paymentMethod, String defaultMethod) {
+        String method = (paymentMethod != null && !paymentMethod.isBlank())
+                ? paymentMethod.trim().toUpperCase(Locale.ROOT)
+                : defaultMethod;
+        if (!SUPPORTED_PAYMENT_RAILS.containsKey(method)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported payment method: " + method);
+        }
+        return method;
+    }
+
+    private PaymentRailSpec railSpecFor(String normalizedMethod) {
+        return SUPPORTED_PAYMENT_RAILS.getOrDefault(normalizedMethod, new PaymentRailSpec("CHP-", "Chapa"));
+    }
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ListingRepository listingRepository;
 
@@ -103,25 +144,8 @@ public class PaymentService {
     }
 
     public PaymentTransaction initiatePayment(UUID contractId, UUID milestoneId, UUID userId, BigDecimal amount, String paymentMethod) {
-        String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod.toUpperCase() : "TELEBIRR";
-        String refPrefix = switch (method) {
-            case "TELEBIRR" -> "TB-";
-            case "CBE_BIRR", "CBEBIRR" -> "CBE-";
-            case "AWASH_BIRR", "AWASHBIRR" -> "AWB-";
-            case "AWASH_BANK" -> "AWK-";
-            case "COOPAY_EBIRR", "COOPAY" -> "CPY-";
-            case "MPESA" -> "MPS-";
-            case "CARD", "CREDIT_CARD", "DEBIT_CARD" -> "CRD-";
-            case "CBE_TRANSFER" -> "CBT-";
-            case "AMOLE" -> "AML-";
-            case "ENAT_BANK" -> "ENT-";
-            case "AMHARA_BANK" -> "AMH-";
-            case "COOP" -> "COP-";
-            case "PAYPAL" -> "PPL-";
-            case "BOA_CARD" -> "BOA-";
-            case "CHAPA" -> "CHP-";
-            default -> "TX-";
-        };
+        String method = normalizeAndValidatePaymentMethod(paymentMethod, "TELEBIRR");
+        String refPrefix = railSpecFor(method).refPrefix();
 
         String ref = refPrefix + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
 
@@ -166,24 +190,9 @@ public class PaymentService {
     }
 
     public Map<String, Object> initializeCheckout(UUID contractId, UUID milestoneId, UUID userId, BigDecimal amount, String purpose, String paymentMethod, String clientBaseUrl) {
-        String method = (paymentMethod != null && !paymentMethod.isBlank()) ? paymentMethod.toUpperCase() : "CHAPA";
-        String refPrefix = switch (method) {
-            case "TELEBIRR" -> "TB-";
-            case "CBE_BIRR", "CBEBIRR" -> "CBE-";
-            case "AWASH_BIRR", "AWASHBIRR" -> "AWB-";
-            case "AWASH_BANK" -> "AWK-";
-            case "COOPAY_EBIRR", "COOPAY" -> "CPY-";
-            case "MPESA" -> "MPS-";
-            case "CARD", "CREDIT_CARD", "DEBIT_CARD" -> "CRD-";
-            case "CBE_TRANSFER" -> "CBT-";
-            case "AMOLE" -> "AML-";
-            case "ENAT_BANK" -> "ENT-";
-            case "AMHARA_BANK" -> "AMH-";
-            case "COOP" -> "COP-";
-            case "PAYPAL" -> "PPL-";
-            case "BOA_CARD" -> "BOA-";
-            default -> "CHP-";
-        };
+        String method = normalizeAndValidatePaymentMethod(paymentMethod, "CHAPA");
+        PaymentRailSpec railSpec = railSpecFor(method);
+        String refPrefix = railSpec.refPrefix();
 
         String ref = refPrefix + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
 
@@ -203,22 +212,7 @@ public class PaymentService {
         String title;
         String desc;
 
-        String railLabel = switch (method) {
-            case "TELEBIRR" -> "Telebirr";
-            case "CBE_BIRR", "CBEBIRR" -> "CBEBirr";
-            case "AWASH_BIRR", "AWASHBIRR" -> "AwashBirr";
-            case "AWASH_BANK" -> "Awash Bank";
-            case "COOPAY_EBIRR", "COOPAY" -> "Coopay-Ebirr";
-            case "MPESA" -> "M-Pesa";
-            case "CARD", "CREDIT_CARD", "DEBIT_CARD" -> "Card Visa Mastercard";
-            case "CBE_TRANSFER" -> "CBE Bank Transfer";
-            case "AMOLE" -> "Amole";
-            case "ENAT_BANK" -> "Enat Bank";
-            case "AMHARA_BANK" -> "Amhara Bank";
-            case "COOP" -> "COOP Bank";
-            case "PAYPAL" -> "PayPal";
-            default -> "Chapa";
-        };
+        String railLabel = railSpec.label();
 
         if (purpose != null && purpose.startsWith("CONNECTS_TOPUP")) {
             returnUrl = baseUrl + "/profile/provider?chapa_connects=1&tx_ref=" + ref + "&rail=" + method;
@@ -488,6 +482,10 @@ public class PaymentService {
 
         // Parse initial purpose BEFORE overwriting providerResponse
         String initialPurpose = tx.getProviderResponse();
+        String recordedMethod = (tx.getPaymentMethod() != null && !tx.getPaymentMethod().isBlank())
+                ? tx.getPaymentMethod().toUpperCase(Locale.ROOT)
+                : "CHAPA";
+        String railLabel = railSpecFor(recordedMethod).label();
 
         // 1. Connects token purchase fulfillment:
         if (initialPurpose != null && initialPurpose.contains("CONNECTS_TOPUP:")) {
@@ -514,7 +512,7 @@ public class PaymentService {
                         tx.getAmount(),
                         tx.getAmount(),
                         BigDecimal.ZERO,
-                        "CHAPA",
+                        recordedMethod,
                         txRef,
                         "Connects Top-Up: +" + connectsAmount + " tokens (" + tx.getAmount() + " ETB)"
                 );
@@ -557,7 +555,7 @@ public class PaymentService {
                     tx.getAmount(),
                     tx.getAmount(),
                     BigDecimal.ZERO,
-                    "CHAPA",
+                    recordedMethod,
                     txRef,
                     "EthioBridge Pro Talent 30-Day Subscription (Chapa Gateway)"
             );
@@ -593,7 +591,7 @@ public class PaymentService {
                                 tx.getAmount(),
                                 tx.getAmount(),
                                 BigDecimal.ZERO,
-                                "CHAPA",
+                                recordedMethod,
                                 txRef,
                                 "14-Day Featured Job Promotion for \"" + listing.getTitle() + "\""
                         );
@@ -634,14 +632,14 @@ public class PaymentService {
                                         c.getProviderUserId(),
                                         m.getAmount(),
                                         txRef,
-                                        "CHAPA"
+                                        recordedMethod
                                 );
                             }
 
                             notificationService.sendNotification(
                                     c.getProviderUserId(),
                                     "Escrow Milestone Funded (" + m.getAmount() + " ETB)",
-                                    "Seeker paid & funded \"" + m.getTitle() + "\" via Chapa. Funds secured in platform escrow vault.",
+                                    "Seeker paid & funded \"" + m.getTitle() + "\" via " + railLabel + ". Funds secured in platform escrow vault.",
                                     "CONTRACT",
                                     "/contracts"
                             );

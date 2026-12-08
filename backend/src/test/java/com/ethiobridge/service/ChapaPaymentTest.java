@@ -1,5 +1,6 @@
 package com.ethiobridge.service;
 
+import com.ethiobridge.controller.PaymentController;
 import com.ethiobridge.entity.Contract;
 import com.ethiobridge.entity.ContractMilestone;
 import com.ethiobridge.entity.PaymentTransaction;
@@ -22,9 +23,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -258,5 +263,49 @@ public class ChapaPaymentTest {
         assertEquals("CHAPA", res.get("paymentMethod"));
         assertNotNull(res.get("checkoutUrl"));
         assertTrue(res.get("txRef").toString().startsWith("CHP-"));
+    }
+
+    @Test
+    @DisplayName("All Payment Methods: every method exposed by PaymentController initializes checkout & direct escrow cleanly")
+    void testAllControllerPaymentMethodsInitializeCleanly() {
+        PaymentController controller = new PaymentController(paymentService, null, contractService, null);
+        List<Map<String, Object>> methods = controller.getAvailablePaymentMethods().getBody();
+        assertNotNull(methods);
+        assertFalse(methods.isEmpty());
+
+        for (Map<String, Object> methodSpec : methods) {
+            String methodId = String.valueOf(methodSpec.get("id"));
+            Map<String, Object> checkoutResp = paymentService.initializeCheckout(
+                    contractId, milestoneId, seekerId, new BigDecimal("2500.00"),
+                    "Escrow deposit", methodId, "https://ethiobridge.onrender.com");
+            assertEquals("success", checkoutResp.get("status"), "Checkout must succeed for " + methodId);
+            assertNotNull(checkoutResp.get("txRef"));
+            assertTrue(checkoutResp.get("checkoutUrl").toString().contains("rail=" + methodId),
+                    "Checkout URL must preserve rail=" + methodId);
+
+            PaymentTransaction escrowTx = paymentService.initiatePayment(
+                    contractId, milestoneId, seekerId, new BigDecimal("2500.00"), methodId);
+            assertEquals(methodId, escrowTx.getPaymentMethod());
+            assertEquals("HELD_IN_ESCROW", escrowTx.getStatus());
+        }
+
+        // Aliases also work
+        for (String alias : List.of("CBEBIRR", "AWASHBIRR", "COOPAY", "CREDIT_CARD", "DEBIT_CARD", "BOA_CARD")) {
+            Map<String, Object> resp = paymentService.initializeCheckout(
+                    null, null, seekerId, new BigDecimal("100.00"), "CONNECTS_TOPUP:20", alias, null);
+            assertEquals("success", resp.get("status"), "Alias checkout must succeed for " + alias);
+        }
+    }
+
+    @Test
+    @DisplayName("Unsupported Payment Method: rejects invalid rail with 400 BAD_REQUEST before touching database")
+    void testUnsupportedPaymentMethodRejectedCleanly() {
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                paymentService.initializeCheckout(
+                        contractId, milestoneId, seekerId, new BigDecimal("2500.00"),
+                        "Escrow deposit", "UNKNOWN_RAIL", "https://ethiobridge.onrender.com")
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        verify(paymentRepository, never()).save(any());
     }
 }

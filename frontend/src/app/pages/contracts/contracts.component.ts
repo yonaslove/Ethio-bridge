@@ -2331,6 +2331,13 @@ export class ContractsComponent implements OnInit, OnDestroy {
     }
   }
 
+  private resolveRailLabel(rail: string): string {
+    const key = (rail || '').trim().toUpperCase();
+    const matched = this.availablePaymentRails?.find((m: any) => String(m.id || '').toUpperCase() === key);
+    if (matched?.name) return matched.name;
+    return key ? key.replace(/_/g, ' ') : 'Chapa Gateway';
+  }
+
   extractQueryValue(urlOrSearch: string, key: string): string | null {
     if (!urlOrSearch) return null;
     const match = urlOrSearch.match(new RegExp('(?:[?&]|&amp;)' + key + '=([^&]+)'));
@@ -2357,7 +2364,7 @@ export class ContractsComponent implements OnInit, OnDestroy {
 
       if (isMilestonePayment && txRef) {
         const rawRail = (params['rail'] || params['amp;rail'] || this.extractQueryValue(searchStr, 'rail') || '').toUpperCase();
-        const railName = rawRail === 'TELEBIRR' ? 'Telebirr' : (rawRail === 'CBE_BIRR' ? 'CBE Birr' : 'Chapa Gateway');
+        const railName = this.resolveRailLabel(rawRail);
         this.toastService.info(`Verifying ${railName} escrow deposit for ${txRef}...`, 'Escrow Payment');
         this.apiService.verifyChapaPayment(txRef).subscribe({
           next: (res) => {
@@ -2596,7 +2603,7 @@ export class ContractsComponent implements OnInit, OnDestroy {
         if (targetUrl) {
           window.location.href = targetUrl;
         } else {
-          const railTitle = rail === 'TELEBIRR' ? 'Telebirr' : (rail === 'CBE_BIRR' ? 'CBE Birr' : 'Chapa');
+          const railTitle = this.resolveRailLabel(rail);
           this.toastService.info(`${railTitle} payment reference generated: ${res.txRef}`, 'Escrow Payment');
         }
       },
