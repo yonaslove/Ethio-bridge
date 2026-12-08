@@ -1,11 +1,14 @@
 package com.ethiobridge.controller;
 
+import com.ethiobridge.dto.ReviewDto;
 import com.ethiobridge.entity.AppUser;
 import com.ethiobridge.entity.Contract;
 import com.ethiobridge.entity.ContractMilestone;
 import com.ethiobridge.entity.Dispute;
 import com.ethiobridge.service.ContractService;
+import com.ethiobridge.service.ReviewService;
 import com.ethiobridge.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -21,10 +24,16 @@ public class ContractController {
 
     private final ContractService contractService;
     private final UserService userService;
+    private ReviewService reviewService;
 
     public ContractController(ContractService contractService, UserService userService) {
         this.contractService = contractService;
         this.userService = userService;
+    }
+
+    @Autowired(required = false)
+    public void setReviewService(ReviewService reviewService) {
+        this.reviewService = reviewService;
     }
 
     @GetMapping
@@ -108,5 +117,15 @@ public class ContractController {
         String reason = body != null ? body.get("reason") : "Direct milestone refund initiated";
         ContractMilestone milestone = contractService.refundMilestoneEscrow(contractId, milestoneId, user.getId(), reason);
         return ResponseEntity.ok(milestone);
+    }
+
+    @PostMapping("/{contractId}/review")
+    public ResponseEntity<ReviewDto> reviewContractCounterparty(@PathVariable UUID contractId,
+                                                                @RequestBody Map<String, Object> body,
+                                                                Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        Integer rating = body.get("rating") != null ? Integer.parseInt(body.get("rating").toString()) : 5;
+        String comment = body.get("comment") != null ? body.get("comment").toString() : "";
+        return ResponseEntity.ok(reviewService.createContractReview(user.getId(), contractId, rating, comment));
     }
 }

@@ -679,4 +679,57 @@ export class ApiService {
       responseType: 'blob'
     });
   }
+
+  // Wallet Summary & Direct ETB Withdrawals
+  getWalletSummary(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/payments/wallet/summary`, { headers: this.getHeaders() });
+  }
+
+  getMyWithdrawals(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/payments/withdrawals`, { headers: this.getHeaders() });
+  }
+
+  requestWithdrawal(payload: { amount: number; payoutMethod?: string; payoutAccount?: string; payoutAccountName?: string; bankName?: string }): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/payments/withdraw`, payload, { headers: this.getHeaders() });
+  }
+
+  // Native WebRTC ICE / STUN / TURN Config
+  getIceConfig(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/interviews/ice-config`, { headers: this.getHeaders() });
+  }
+
+  // Multilingual Chat Message Translation (en, am, ti, om)
+  translateChatMessage(text: string, targetLang: string): Observable<{ translatedText: string; targetLang: string; provider?: string }> {
+    return this.http.post<{ translatedText: string; targetLang: string; provider?: string }>(
+      `${this.baseUrl}/messages/translate`,
+      { text, targetLang },
+      { headers: this.getHeaders() }
+    );
+  }
+
+  // Two-Way Contract Rating (Seeker <-> Provider after completion)
+  reviewContract(contractId: string, rating: number, comment: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/contracts/${contractId}/review`, { rating, comment }, { headers: this.getHeaders() });
+  }
+
+  // Employer Organization Team Seats
+  getTeamMembers(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/team`, { headers: this.getHeaders() });
+  }
+
+  getMyTeamMemberships(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/team/memberships`, { headers: this.getHeaders() });
+  }
+
+  inviteTeamMember(payload: { email: string; name?: string; role: string }): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/team/invite`, payload, { headers: this.getHeaders() });
+  }
+
+  acceptTeamInvitation(id: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/team/invitations/${id}/accept`, {}, { headers: this.getHeaders() });
+  }
+
+  revokeTeamMember(id: string): Observable<any> {
+    return this.http.delete<any>(`${this.baseUrl}/team/${id}`, { headers: this.getHeaders() });
+  }
 }

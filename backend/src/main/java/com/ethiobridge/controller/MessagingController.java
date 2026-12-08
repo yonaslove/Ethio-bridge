@@ -4,7 +4,9 @@ import com.ethiobridge.entity.AppUser;
 import com.ethiobridge.entity.Message;
 import com.ethiobridge.entity.MessageThread;
 import com.ethiobridge.service.MessagingService;
+import com.ethiobridge.service.TranslationService;
 import com.ethiobridge.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -19,10 +21,16 @@ public class MessagingController {
 
     private final MessagingService messagingService;
     private final UserService userService;
+    private TranslationService translationService;
 
     public MessagingController(MessagingService messagingService, UserService userService) {
         this.messagingService = messagingService;
         this.userService = userService;
+    }
+
+    @Autowired(required = false)
+    public void setTranslationService(TranslationService translationService) {
+        this.translationService = translationService;
     }
 
     @GetMapping("/threads")
@@ -99,5 +107,15 @@ public class MessagingController {
         String signalType = body.getOrDefault("signalType", "CALL_RINGING");
         String roomUrl = body.get("roomUrl");
         return ResponseEntity.ok(messagingService.sendCallSignal(id, user.getId(), signalType, roomUrl));
+    }
+
+    @PostMapping("/translate")
+    public ResponseEntity<Map<String, Object>> translateMessage(@RequestBody Map<String, String> body) {
+        String text = body.get("text");
+        String targetLang = body.getOrDefault("targetLang", "en");
+        if (translationService == null) {
+            return ResponseEntity.ok(Map.of("translatedText", text != null ? text : "", "targetLang", targetLang));
+        }
+        return ResponseEntity.ok(translationService.translate(text, targetLang));
     }
 }

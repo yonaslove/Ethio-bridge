@@ -1,5 +1,8 @@
 import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, OnDestroy, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Subscription } from 'rxjs';
+import { ApiService } from '../../services/api.service';
+import { RealtimeService } from '../../services/realtime.service';
 
 @Component({
   selector: 'app-video-call-modal',
@@ -35,7 +38,16 @@ import { CommonModule } from '@angular/common';
             <!-- Left: Webcam Camera & Mic Preview -->
             <div class="camera-card">
               <div class="video-box">
-                <video #localVideo autoplay playsinline muted class="camera-feed" [style.display]="cameraActive ? 'block' : 'none'"></video>
+                <video #remoteVideo autoplay playsinline class="camera-feed" [style.display]="remoteActive ? 'block' : 'none'"></video>
+                <video #localVideo autoplay playsinline muted class="camera-feed"
+                       [style.display]="cameraActive ? 'block' : 'none'"
+                       [style.position]="remoteActive ? 'absolute' : 'relative'"
+                       [style.width]="remoteActive ? '120px' : '100%'"
+                       [style.height]="remoteActive ? '90px' : '100%'"
+                       [style.bottom]="remoteActive ? '54px' : 'auto'"
+                       [style.right]="remoteActive ? '12px' : 'auto'"
+                       [style.borderRadius]="remoteActive ? '8px' : '0'"
+                       [style.border]="remoteActive ? '2px solid #14b8a6' : 'none'"></video>
                 
                 <div *ngIf="!cameraActive" class="camera-offline">
                   <div class="avatar-circle">{{ (partnerName || 'User').charAt(0).toUpperCase() }}</div>
@@ -109,6 +121,9 @@ import { CommonModule } from '@angular/common';
               <div class="launch-actions-footer">
                 <button type="button" class="btn btn-secondary btn-sm" (click)="copyLink()">
                   {{ copied ? '✓ Link Copied to Clipboard!' : '📋 Copy Meeting Link' }}
+                </button>
+                <button *ngIf="partnerUserId" type="button" class="btn btn-primary btn-sm" (click)="connectDirectPeerCall()" [disabled]="p2pConnecting">
+                  {{ remoteActive ? '✓ P2P Video Connected' : (p2pConnecting ? 'Connecting P2P...' : '📡 Connect Direct In-App WebRTC') }}
                 </button>
                 <button type="button" class="btn btn-outline btn-sm" (click)="openInNewWindow()">
                   Re-Launch Room ↗
@@ -458,27 +473,124 @@ export class VideoCallModalComponent implements OnChanges, OnDestroy {
   @Input() roomUrl = '';
   @Input() title = 'EthioBridge Video Interview';
   @Input() partnerName = '';
+  @Input() partnerUserId = '';
   @Output() close = new EventEmitter<void>();
 
   @ViewChild('localVideo') localVideoRef?: ElementRef<HTMLVideoElement>;
+  @ViewChild('remoteVideo') remoteVideoRef?: ElementRef<HTMLVideoElement>;
 
   cameraActive = false;
   micActive = true;
+  remoteActive = false;
+  p2pConnecting = false;
   mediaStream: MediaStream | null = null;
   copied = false;
+  private peerConnection: RTCPeerConnection | null = null;
+  private rtcSub?: Subscription;
+
+  constructor(
+    private apiService: ApiService,
+    private realtimeService: RealtimeService
+  ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['isOpen']) {
       if (this.isOpen) {
         this.startCameraPreview();
+        this.listenWebRtcSignals();
       } else {
+        this.teardownPeerConnection();
         this.stopCameraPreview();
       }
     }
   }
 
   ngOnDestroy(): void {
+    this.rtcSub?.unsubscribe();
+    this.teardownPeerConnection();
     this.stopCameraPreview();
+  }
+
+  private listenWebRtcSignals(): void {
+    this.rtcSub?.unsubscribe();
+    this.rtcSub = this.realtimeService.webrtcSignal$.subscribe(async ({ type, payload }) => {
+      if (!this.isOpen || !payload) return;
+      const fromId = payload.fromUserId || this.partnerUserId;
+      try {
+        if (type === 'WEBRTC_OFFER' && payload.sdp) {
+          const pc = await this.ensurePeerConnection(fromId);
+          await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          this.realtimeService.sendWebRtcSignal('WEBRTC_ANSWER', fromId, { sdp: answer });
+        } else if (type === 'WEBRTC_ANSWER' && payload.sdp && this.peerConnection) {
+          await this.peerConnection.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+        } else if (type === 'WEBRTC_ICE' && payload.candidate && this.peerConnection) {
+          await this.peerConnection.addIceCandidate(new RTCIceCandidate(payload.candidate));
+        } else if (type === 'WEBRTC_HANGUP') {
+          this.teardownPeerConnection();
+        }
+      } catch {}
+    });
+  }
+
+  private async ensurePeerConnection(targetId: string): Promise<RTCPeerConnection> {
+    if (this.peerConnection) return this.peerConnection;
+    let iceServers: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+    try {
+      const cfg: any = await this.apiService.getIceConfig().toPromise();
+      if (cfg?.iceServers?.length) {
+        iceServers = cfg.iceServers;
+      }
+    } catch {}
+    const pc = new RTCPeerConnection({ iceServers });
+    if (this.mediaStream) {
+      this.mediaStream.getTracks().forEach(t => pc.addTrack(t, this.mediaStream!));
+    }
+    pc.onicecandidate = (ev) => {
+      if (ev.candidate && targetId) {
+        this.realtimeService.sendWebRtcSignal('WEBRTC_ICE', targetId, { candidate: ev.candidate });
+      }
+    };
+    pc.ontrack = (ev) => {
+      const [remoteStream] = ev.streams;
+      if (remoteStream) {
+        this.remoteActive = true;
+        this.p2pConnecting = false;
+        setTimeout(() => {
+          if (this.remoteVideoRef?.nativeElement) {
+            this.remoteVideoRef.nativeElement.srcObject = remoteStream;
+          }
+        }, 50);
+      }
+    };
+    this.peerConnection = pc;
+    return pc;
+  }
+
+  async connectDirectPeerCall(): Promise<void> {
+    if (!this.partnerUserId) return;
+    this.p2pConnecting = true;
+    try {
+      const pc = await this.ensurePeerConnection(this.partnerUserId);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      this.realtimeService.sendWebRtcSignal('WEBRTC_OFFER', this.partnerUserId, { sdp: offer, roomUrl: this.roomUrl });
+    } catch {
+      this.p2pConnecting = false;
+    }
+  }
+
+  private teardownPeerConnection(): void {
+    if (this.partnerUserId && this.peerConnection) {
+      this.realtimeService.sendWebRtcSignal('WEBRTC_HANGUP', this.partnerUserId, {});
+    }
+    if (this.peerConnection) {
+      try { this.peerConnection.close(); } catch {}
+      this.peerConnection = null;
+    }
+    this.remoteActive = false;
+    this.p2pConnecting = false;
   }
 
   startCameraPreview(): void {

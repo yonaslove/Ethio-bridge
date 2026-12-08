@@ -106,6 +106,49 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("verified", true, "message", "Phone number verified successfully"));
     }
 
+    @PostMapping("/send-login-otp")
+    public ResponseEntity<Map<String, Object>> sendLoginOtp(@RequestBody Map<String, String> body) {
+        String phone = body.get("phoneNumber");
+        com.ethiobridge.service.SmsService.OtpSendResult result = authService.sendLoginPhoneOtp(phone);
+        Map<String, Object> resp = new java.util.HashMap<>();
+        resp.put("phone", result.maskedPhone());
+        resp.put("liveDispatched", result.liveGatewayDispatched());
+        if (result.liveGatewayDispatched()) {
+            resp.put("message", "Sign-in OTP sent via SMS to " + result.maskedPhone());
+        } else {
+            resp.put("message", "Sign-in OTP generated for " + result.maskedPhone() + " [Carrier Code: " + result.code() + "]");
+            resp.put("otpCode", result.code());
+        }
+        return ResponseEntity.ok(resp);
+    }
+
+    @PostMapping("/login-phone-otp")
+    public ResponseEntity<AuthResponseDto> loginWithPhoneOtp(@RequestBody Map<String, String> body) {
+        String phone = body.get("phoneNumber");
+        String code = body.get("code");
+        return ResponseEntity.ok(authService.loginWithPhoneOtp(phone, code));
+    }
+
+    @GetMapping("/sessions")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<java.util.List<Map<String, Object>>> getMySessions(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        return ResponseEntity.ok(authService.getUserActiveSessions(user.getId(), authHeader));
+    }
+
+    @DeleteMapping("/sessions")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> revokeOtherSessions(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestParam(value = "includeCurrent", defaultValue = "false") boolean includeCurrent,
+            Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        int count = authService.revokeAllUserSessions(user.getId(), includeCurrent ? null : authHeader);
+        return ResponseEntity.ok(Map.of("revokedCount", count, "message", "Active sessions revoked"));
+    }
+
     @DeleteMapping("/account")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Map<String, String>> deleteAccount(Authentication auth) {

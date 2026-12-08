@@ -51,6 +51,9 @@ export class RealtimeService implements OnDestroy {
   private callSignalSubject = new Subject<RealtimeCallSignalEvent>();
   public callSignal$ = this.callSignalSubject.asObservable();
 
+  private webrtcSignalSubject = new Subject<{ type: string; payload: any }>();
+  public webrtcSignal$ = this.webrtcSignalSubject.asObservable();
+
   constructor(private authService: AuthService) {
     this.authSub = this.authService.currentUser$.subscribe(user => {
       if (user && this.authService.token) {
@@ -104,6 +107,11 @@ export class RealtimeService implements OnDestroy {
             this.chatMessageSubject.next(data.payload as RealtimeChatMessageEvent);
           } else if (data.type === 'CALL_SIGNAL' && data.payload) {
             this.callSignalSubject.next(data.payload as RealtimeCallSignalEvent);
+          } else if (
+            ['WEBRTC_OFFER', 'WEBRTC_ANSWER', 'WEBRTC_ICE', 'WEBRTC_JOIN', 'WEBRTC_HANGUP'].includes(data.type) &&
+            data.payload
+          ) {
+            this.webrtcSignalSubject.next({ type: data.type, payload: data.payload });
           }
         } catch {
           // Ignore non-JSON frames
@@ -156,6 +164,15 @@ export class RealtimeService implements OnDestroy {
       clearInterval(this.pingTimer);
       this.pingTimer = null;
     }
+  }
+
+  sendWebRtcSignal(type: 'WEBRTC_OFFER' | 'WEBRTC_ANSWER' | 'WEBRTC_ICE' | 'WEBRTC_JOIN' | 'WEBRTC_HANGUP', targetUserId: string, payload: any): void {
+    if (!targetUserId || !this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    try {
+      this.ws.send(JSON.stringify({ type, targetUserId, payload }));
+    } catch {}
   }
 
   playIncomingCallTone(): void {

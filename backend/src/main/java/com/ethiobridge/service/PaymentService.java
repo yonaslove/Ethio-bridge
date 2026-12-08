@@ -866,4 +866,68 @@ public class PaymentService {
     public List<PaymentTransaction> getTransactionsByContract(UUID contractId) {
         return paymentRepository.findByContractIdOrderByCreatedAtDesc(contractId);
     }
+
+    public WalletWithdrawal executeWithdrawalTransfer(WalletWithdrawal withdrawal) {
+        String key = (chapaSecretKey != null && !chapaSecretKey.isBlank()) ? chapaSecretKey.trim() : System.getenv("CHAPA_SECRET_KEY");
+        boolean hasLiveKey = key != null && key.startsWith("CHASECK_") && !key.contains("mock");
+
+        if (hasLiveKey && !isSimulationPermitted()) {
+            try {
+                Map<String, Object> body = new LinkedHashMap<>();
+                body.put("account_name", withdrawal.getPayoutAccountName());
+                body.put("account_number", withdrawal.getPayoutAccount());
+                body.put("amount", withdrawal.getAmount().toPlainString());
+                body.put("currency", withdrawal.getCurrency());
+                body.put("reference", withdrawal.getTransferRef());
+                body.put("bank_code", resolveChapaBankCode(withdrawal.getPayoutMethod()));
+
+                HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create("https://api.chapa.co/v1/transfers"))
+                        .header("Authorization", "Bearer " + key)
+                        .header("Content-Type", "application/json")
+                        .timeout(Duration.ofSeconds(15))
+                        .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
+                        .build();
+
+                HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
+                withdrawal.setGatewayResponse(res.body());
+                if (res.statusCode() >= 200 && res.statusCode() < 300) {
+                    withdrawal.setStatus("PROCESSING");
+                    return withdrawal;
+                }
+                withdrawal.setStatus("FAILED");
+                return withdrawal;
+            } catch (Exception ex) {
+                log.warn("Chapa transfer dispatch failed: {}", ex.getMessage());
+                withdrawal.setStatus("FAILED");
+                withdrawal.setGatewayResponse(ex.getMessage());
+                return withdrawal;
+            }
+        }
+
+        // Sandbox / simulated settlement when no live bank disbursement key is enabled
+        if (isSimulationPermitted() || key == null || key.isBlank()) {
+            withdrawal.setStatus("SETTLED");
+            withdrawal.setSettledAt(OffsetDateTime.now());
+            withdrawal.setGatewayResponse("{\"status\":\"success\",\"mode\":\"SANDBOX_TRANSFER\",\"rail\":\"" + withdrawal.getPayoutMethod() + "\"}");
+            return withdrawal;
+        }
+
+        withdrawal.setStatus("PENDING");
+        withdrawal.setGatewayResponse("Awaiting manual treasury disbursement review");
+        return withdrawal;
+    }
+
+    private int resolveChapaBankCode(String method) {
+        if (method == null) return 855; // Telebirr default code
+        return switch (method.toUpperCase()) {
+            case "TELEBIRR" -> 855;
+            case "CBE_BIRR" -> 128;
+            case "CBE_BANK" -> 946;
+            case "AWASH" -> 656;
+            case "MPESA" -> 266;
+            default -> 855;
+        };
+    }
 }

@@ -153,9 +153,20 @@ import { RealtimeService } from '../../services/realtime.service';
                     </button>
                   </div>
 
-                  <div *ngIf="!isContractOffer(m) && !isVideoInvite(m)" class="bubble-content">{{ m.content }}</div>
-                  <div class="bubble-meta">
+                  <div *ngIf="!isContractOffer(m) && !isVideoInvite(m)" class="bubble-content">
+                    <div>{{ m.content }}</div>
+                    <div *ngIf="translatedMessages[m.id]" style="margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px dashed rgba(148,163,184,0.45); font-size: 0.85em; opacity: 0.95;">
+                      🌐 {{ translatedMessages[m.id] }}
+                    </div>
+                  </div>
+                  <div class="bubble-meta" style="display: flex; align-items: center; gap: 0.45rem;">
                     <span>{{ m.createdAt | date:'shortTime' }}</span>
+                    <button *ngIf="!isContractOffer(m) && !isVideoInvite(m) && m.content"
+                            type="button"
+                            (click)="translateBubble(m)"
+                            style="background: none; border: none; color: inherit; cursor: pointer; font-size: 0.72rem; opacity: 0.78; padding: 0;">
+                      {{ translatingId === m.id ? '...' : '🌐' }}
+                    </button>
                     <span *ngIf="isMyMessage(m)" class="read-status" [title]="(m.read || m.isRead) ? 'Read' : 'Delivered'">
                       {{ (m.read || m.isRead) ? '✓✓' : '✓' }}
                     </span>
@@ -383,6 +394,7 @@ import { RealtimeService } from '../../services/realtime.service';
         [roomUrl]="videoRoomUrl"
         [title]="videoTitle"
         [partnerName]="selectedThread?.otherUserName || ''"
+        [partnerUserId]="selectedThread?.otherUserId || ''"
         (close)="showVideoModal = false">
       </app-video-call-modal>
     </div>
@@ -1439,6 +1451,28 @@ export class MessagesComponent implements OnInit, OnDestroy {
   isVideoInvite(m: any): boolean {
     if (!m || !m.content) return false;
     return m.content.includes('[Video Interview Room]') || m.content.includes('mirotalk') || m.content.includes('meet.jit.si');
+  }
+
+  translatedMessages: { [id: string]: string } = {};
+  translatingId: string | null = null;
+
+  translateBubble(m: any): void {
+    if (!m?.id || !m?.content) return;
+    if (this.translatedMessages[m.id]) {
+      delete this.translatedMessages[m.id];
+      return;
+    }
+    this.translatingId = m.id;
+    const targetLang = this.i18n.lang();
+    this.apiService.translateChatMessage(m.content, targetLang).subscribe({
+      next: (res) => {
+        this.translatingId = null;
+        this.translatedMessages[m.id] = res.translatedText || m.content;
+      },
+      error: () => {
+        this.translatingId = null;
+      }
+    });
   }
 
   extractMeetingUrl(content: string): string {

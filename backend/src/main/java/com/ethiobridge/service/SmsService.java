@@ -1,19 +1,24 @@
 package com.ethiobridge.service;
 
+import com.ethiobridge.entity.SmsOtpChallenge;
+import com.ethiobridge.repository.SmsOtpChallengeRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
+import java.time.OffsetDateTime;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Telecom & Mobile Money SMS Messaging Rail for Ethiopia
  * Supports Ethio Telecom and Safaricom Ethiopia cellular networks.
- * Handles transactional OTP generation/validation and payment notification alerts.
+ * Persists OTP challenges in PostgreSQL when repository is available, with in-memory fallback for isolated unit tests.
  */
 @Service
 public class SmsService {
@@ -22,13 +27,20 @@ public class SmsService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     @Value("${app.sms.enabled:true}")
-    private boolean smsEnabled;
+    private boolean smsEnabled = true;
 
     @Value("${app.sms.gateway-url:}")
     private String gatewayUrl;
 
     @Value("${app.sms.api-key:}")
     private String apiKey;
+
+    private SmsOtpChallengeRepository otpRepository;
+
+    @Autowired(required = false)
+    public void setOtpRepository(SmsOtpChallengeRepository otpRepository) {
+        this.otpRepository = otpRepository;
+    }
 
     public record OtpEntry(String code, long expiresAtMillis, int attempts) {
         public boolean isExpired() {
@@ -65,57 +77,103 @@ public class SmsService {
     public boolean isValidEthiopianPhone(String phone) {
         String normalized = normalizeEthiopianPhone(phone);
         if (normalized == null) return false;
-        // Valid Ethiopian mobile prefixes: +251 9... (Ethio Telecom) or +251 7... (Safaricom Ethiopia)
         return normalized.matches("^\\+251[79]\\d{8}$");
     }
 
     public OtpSendResult sendVerificationOtp(String rawPhone) {
+        return sendOtp(rawPhone, "VERIFY");
+    }
+
+    public OtpSendResult sendOtp(String rawPhone, String purpose) {
         String phone = normalizeEthiopianPhone(rawPhone);
         if (!isValidEthiopianPhone(phone)) {
             throw new IllegalArgumentException("Invalid Ethiopian phone number. Must start with 09 (Ethio Telecom) or 07 (Safaricom).");
         }
 
-        // Bounded cleanup: remove expired OTPs if map exceeds 5000 entries
-        if (ACTIVE_OTPS.size() > 5000) {
-            ACTIVE_OTPS.entrySet().removeIf(e -> e.getValue().isExpired());
+        String normalizedPurpose = (purpose != null && !purpose.isBlank()) ? purpose.trim().toUpperCase() : "VERIFY";
+        String code = String.format("%06d", RANDOM.nextInt(1_000_000));
+
+        if (otpRepository != null) {
+            otpRepository.save(new SmsOtpChallenge(
+                    phone,
+                    code,
+                    normalizedPurpose,
+                    OffsetDateTime.now().plusSeconds(OTP_TTL_MILLIS / 1000L)
+            ));
+        } else {
+            if (ACTIVE_OTPS.size() > 5000) {
+                ACTIVE_OTPS.entrySet().removeIf(e -> e.getValue().isExpired());
+            }
+            ACTIVE_OTPS.put(cacheKey(phone, normalizedPurpose), new OtpEntry(code, System.currentTimeMillis() + OTP_TTL_MILLIS, 0));
         }
 
-        String code = String.format("%06d", RANDOM.nextInt(1_000_000));
-        long expiresAt = System.currentTimeMillis() + OTP_TTL_MILLIS;
-        ACTIVE_OTPS.put(phone, new OtpEntry(code, expiresAt, 0));
-
-        String message = "EthioBridge: Your security verification code is " + code + ". Valid for 5 minutes. Do not share this code.";
+        String message = "LOGIN".equals(normalizedPurpose)
+                ? "EthioBridge: Your sign-in verification code is " + code + ". Valid for 5 minutes. Never share this code."
+                : "EthioBridge: Your security verification code is " + code + ". Valid for 5 minutes. Do not share this code.";
         boolean liveDispatched = dispatchSms(phone, message);
 
         return new OtpSendResult(code, maskPhone(phone), liveDispatched);
     }
 
     public boolean verifyOtp(String rawPhone, String code) {
+        return verifyOtp(rawPhone, code, "VERIFY");
+    }
+
+    public boolean verifyOtp(String rawPhone, String code, String purpose) {
         String phone = normalizeEthiopianPhone(rawPhone);
         if (phone == null || code == null) return false;
+        String normalizedPurpose = (purpose != null && !purpose.isBlank()) ? purpose.trim().toUpperCase() : "VERIFY";
+        String trimmedCode = code.trim();
 
-        OtpEntry entry = ACTIVE_OTPS.get(phone);
+        if (otpRepository != null) {
+            Optional<SmsOtpChallenge> opt = otpRepository.findTopByPhoneNumberAndPurposeAndConsumedFalseOrderByCreatedAtDesc(phone, normalizedPurpose);
+            if (opt.isEmpty() && "VERIFY".equals(normalizedPurpose)) {
+                opt = otpRepository.findTopByPhoneNumberAndConsumedFalseOrderByCreatedAtDesc(phone);
+            }
+            if (opt.isEmpty()) {
+                return false;
+            }
+            SmsOtpChallenge challenge = opt.get();
+            if (OffsetDateTime.now().isAfter(challenge.getExpiresAt()) || challenge.getAttempts() >= MAX_OTP_ATTEMPTS) {
+                challenge.setConsumed(true);
+                otpRepository.save(challenge);
+                return false;
+            }
+            if (challenge.getCode().equals(trimmedCode)) {
+                challenge.setConsumed(true);
+                otpRepository.save(challenge);
+                return true;
+            }
+            challenge.setAttempts(challenge.getAttempts() + 1);
+            if (challenge.getAttempts() >= MAX_OTP_ATTEMPTS) {
+                challenge.setConsumed(true);
+            }
+            otpRepository.save(challenge);
+            return false;
+        }
+
+        String key = cacheKey(phone, normalizedPurpose);
+        OtpEntry entry = ACTIVE_OTPS.get(key);
+        if (entry == null && "VERIFY".equals(normalizedPurpose)) {
+            entry = ACTIVE_OTPS.get(phone);
+        }
         if (entry == null) {
             return false;
         }
-
-        if (entry.isExpired()) {
-            ACTIVE_OTPS.remove(phone);
+        if (entry.isExpired() || entry.attempts() >= MAX_OTP_ATTEMPTS) {
+            ACTIVE_OTPS.remove(key);
             return false;
         }
-
-        if (entry.attempts() >= MAX_OTP_ATTEMPTS) {
-            ACTIVE_OTPS.remove(phone);
-            return false;
-        }
-
-        if (entry.code().equals(code.trim())) {
-            ACTIVE_OTPS.remove(phone);
+        if (entry.code().equals(trimmedCode)) {
+            ACTIVE_OTPS.remove(key);
             return true;
-        } else {
-            ACTIVE_OTPS.put(phone, new OtpEntry(entry.code(), entry.expiresAtMillis(), entry.attempts() + 1));
-            return false;
         }
+        ACTIVE_OTPS.put(key, new OtpEntry(entry.code(), entry.expiresAtMillis(), entry.attempts() + 1));
+        return false;
+    }
+
+    private String cacheKey(String phone, String purpose) {
+        return phone + "::" + purpose;
     }
 
     public void sendMilestoneFundedSms(String phone, String milestoneTitle, BigDecimal amount) {
@@ -147,7 +205,6 @@ public class SmsService {
             return false;
         }
 
-        // If real SMS gateway URL is configured, an HTTP POST would dispatch here
         if (gatewayUrl != null && !gatewayUrl.isBlank() && apiKey != null && !apiKey.isBlank()) {
             try {
                 java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder()
@@ -174,14 +231,13 @@ public class SmsService {
             }
         }
 
-        // Transactional carrier log fallback (standard Ethiopian carrier SMS format)
         log.info("[ETHIO TELECOM / TELEBIRR SMS RAIL] Destination: {} | Message: \"{}\"",
                 maskPhone(recipientPhone), message);
         return false;
     }
 
     private String maskPhone(String phone) {
-        if (phone.length() >= 10) {
+        if (phone != null && phone.length() >= 10) {
             return phone.substring(0, 7) + "***" + phone.substring(phone.length() - 2);
         }
         return phone;

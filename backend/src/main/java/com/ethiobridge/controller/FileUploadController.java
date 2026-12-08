@@ -3,6 +3,7 @@ package com.ethiobridge.controller;
 import com.ethiobridge.entity.AppUser;
 import com.ethiobridge.entity.StoredFile;
 import com.ethiobridge.repository.StoredFileRepository;
+import com.ethiobridge.service.ObjectStorageService;
 import com.ethiobridge.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,8 +60,14 @@ public class FileUploadController {
     private final UserService userService;
     private final String signingSecret;
     private final StoredFileRepository storedFileRepository;
+    private ObjectStorageService objectStorageService;
 
     private static final long MAX_DB_PERSIST_BYTES = 25 * 1024 * 1024; // Persist up to 25 MB files in PostgreSQL across container restarts
+
+    @Autowired(required = false)
+    public void setObjectStorageService(ObjectStorageService objectStorageService) {
+        this.objectStorageService = objectStorageService;
+    }
 
     public FileUploadController(UserService userService,
                                 @Value("${app.security.file-signing-secret:ethiobridge-kyc-storage-secret-key-2026-auth}") String signingSecret) {
@@ -143,8 +150,15 @@ public class FileUploadController {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid file path");
             }
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
+            scanUploadedFileForSafety(targetLocation, extension, lowerMime);
 
-            if (storedFileRepository != null && file.getSize() <= MAX_DB_PERSIST_BYTES) {
+            if (objectStorageService != null && objectStorageService.isS3Enabled()) {
+                try {
+                    objectStorageService.uploadObject(storedFilename, Files.readAllBytes(targetLocation), contentType);
+                } catch (Exception s3Ex) {
+                    log.warn("S3/R2 offload failed for {}: {}", storedFilename, s3Ex.getMessage());
+                }
+            } else if (storedFileRepository != null && file.getSize() <= MAX_DB_PERSIST_BYTES) {
                 try {
                     StoredFile dbFile = new StoredFile();
                     dbFile.setStoredFilename(storedFilename);
@@ -362,10 +376,51 @@ public class FileUploadController {
                 log.warn("Failed to restore file {} from PostgreSQL: {}", filename, e.getMessage());
             }
         }
+        if (!Files.exists(filePath) && objectStorageService != null && objectStorageService.isS3Enabled()) {
+            try {
+                Optional<byte[]> s3Bytes = objectStorageService.downloadObject(filename);
+                if (s3Bytes.isPresent()) {
+                    Files.createDirectories(filePath.getParent());
+                    Files.write(filePath, s3Bytes.get());
+                }
+            } catch (Exception e) {
+                log.warn("Failed to restore file {} from S3/R2 storage: {}", filename, e.getMessage());
+            }
+        }
         if (!Files.exists(filePath)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found");
         }
         return filePath;
+    }
+
+    private void scanUploadedFileForSafety(Path filePath, String ext, String mime) throws IOException {
+        byte[] head = new byte[Math.min(4096, (int) Files.size(filePath))];
+        try (InputStream is = Files.newInputStream(filePath)) {
+            int read = is.read(head);
+            if (read > 0 && ("png".equals(ext) || "jpg".equals(ext) || "jpeg".equals(ext) || "webp".equals(ext) || "pdf".equals(ext))) {
+                String probe = new String(head, 0, read, StandardCharsets.ISO_8859_1).toLowerCase();
+                if (probe.contains("<script") || probe.contains("<svg") && probe.contains("onload=")) {
+                    Files.deleteIfExists(filePath);
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rejected potentially unsafe polyglot script payload inside upload.");
+                }
+            }
+        }
+        if ("zip".equals(ext)) {
+            try (ZipFile zip = new ZipFile(filePath.toFile())) {
+                int entries = 0;
+                Enumeration<? extends ZipEntry> it = zip.entries();
+                while (it.hasMoreElements()) {
+                    it.nextElement();
+                    if (++entries > 5000) {
+                        Files.deleteIfExists(filePath);
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ZIP archive exceeds safe entry limit (5,000 files).");
+                    }
+                }
+            } catch (ResponseStatusException rse) {
+                throw rse;
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void verifyOwnershipOrAdmin(String filename, Authentication auth) {

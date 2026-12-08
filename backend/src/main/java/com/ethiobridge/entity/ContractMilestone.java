@@ -55,6 +55,9 @@ public class ContractMilestone {
     @Column(name = "net_payout_amount", precision = 12, scale = 2)
     private BigDecimal netPayoutAmount = BigDecimal.ZERO;
 
+    @Column(name = "auto_release_at")
+    private OffsetDateTime autoReleaseAt;
+
     public ContractMilestone() {}
 
     public ContractMilestone(UUID contractId, String title, String description, BigDecimal amount, OffsetDateTime dueDate) {
@@ -111,4 +114,7 @@ public class ContractMilestone {
 
     public BigDecimal getNetPayoutAmount() { return netPayoutAmount; }
     public void setNetPayoutAmount(BigDecimal netPayoutAmount) { this.netPayoutAmount = netPayoutAmount; }
+
+    public OffsetDateTime getAutoReleaseAt() { return autoReleaseAt; }
+    public void setAutoReleaseAt(OffsetDateTime autoReleaseAt) { this.autoReleaseAt = autoReleaseAt; }
 }

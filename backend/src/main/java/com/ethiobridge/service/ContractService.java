@@ -26,6 +26,9 @@ public class ContractService {
     private final EscrowLedgerService escrowLedgerService;
     private ProviderPayoutSettingsRepository payoutSettingsRepository;
 
+    @org.springframework.beans.factory.annotation.Value("${app.escrow.auto-release-days:7}")
+    private int autoReleaseDays = 7;
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setPayoutSettingsRepository(ProviderPayoutSettingsRepository payoutSettingsRepository) {
         this.payoutSettingsRepository = payoutSettingsRepository;
@@ -193,6 +196,7 @@ public class ContractService {
 
         milestone.setStatus("DELIVERED");
         milestone.setDeliveredAt(OffsetDateTime.now());
+        milestone.setAutoReleaseAt(OffsetDateTime.now().plusDays(Math.max(1, autoReleaseDays)));
         milestone.setDeliveryNotes(deliveryNotes != null && !deliveryNotes.isBlank() ? deliveryNotes.trim() : "Completed milestone deliverables submitted for review.");
         milestone = milestoneRepository.save(milestone);
 
@@ -226,6 +230,7 @@ public class ContractService {
         }
 
         milestone.setStatus("FUNDED");
+        milestone.setAutoReleaseAt(null);
         String currentNotes = milestone.getDeliveryNotes() != null ? milestone.getDeliveryNotes() : "";
         milestone.setDeliveryNotes(currentNotes + "\n[Revision Requested by Seeker]: " + revisionReason);
         milestone = milestoneRepository.save(milestone);
@@ -267,6 +272,7 @@ public class ContractService {
 
         milestone.setStatus("RELEASED");
         milestone.setReleasedAt(OffsetDateTime.now());
+        milestone.setAutoReleaseAt(null);
 
         // Platform Commission: 10% (Upwork model)
         BigDecimal feePercent = new BigDecimal("10.00");
@@ -498,5 +504,24 @@ public class ContractService {
                 "Resolution: " + adminResolution + ", Status: " + status + (resolutionAction != null ? ", Action: " + resolutionAction : ""), null);
 
         return dispute;
+    }
+
+    public int autoReleaseExpiredMilestones() {
+        List<ContractMilestone> due = milestoneRepository.findByStatusAndAutoReleaseAtLessThanEqual("DELIVERED", OffsetDateTime.now());
+        int released = 0;
+        for (ContractMilestone m : due) {
+            Contract contract = contractRepository.findById(m.getContractId()).orElse(null);
+            if (contract == null || "DISPUTED".equalsIgnoreCase(contract.getStatus())) {
+                continue;
+            }
+            boolean hasOpenDispute = disputeRepository.findByContractIdOrderByCreatedAtDesc(contract.getId()).stream()
+                    .anyMatch(d -> "OPEN".equalsIgnoreCase(d.getStatus()) || "UNDER_REVIEW".equalsIgnoreCase(d.getStatus()));
+            if (hasOpenDispute) {
+                continue;
+            }
+            releaseMilestone(contract.getSeekerUserId(), m.getId());
+            released++;
+        }
+        return released;
     }
 }

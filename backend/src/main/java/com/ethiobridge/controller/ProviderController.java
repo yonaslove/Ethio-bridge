@@ -64,4 +64,14 @@ public class ProviderController {
     public java.util.Map<String, Object> getProviderRatingSummary(@PathVariable UUID id) {
         return reviewService.getProviderRatingSummary(id);
     }
+
+    @GetMapping("/user/{userId}/reviews")
+    public List<ReviewDto> getUserReviews(@PathVariable UUID userId) {
+        return reviewService.getReviewsForUser(userId);
+    }
+
+    @GetMapping("/user/{userId}/rating-summary")
+    public java.util.Map<String, Object> getUserRatingSummary(@PathVariable UUID userId) {
+        return reviewService.getUserRatingSummary(userId);
+    }
 }

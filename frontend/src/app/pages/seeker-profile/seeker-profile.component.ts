@@ -2,7 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
+import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n.service';
+import { ToastService } from '../../services/toast.service';
 import { SeekerProfile, Location } from '../../models/models';
 
 @Component({
@@ -50,6 +52,65 @@ import { SeekerProfile, Location } from '../../models/models';
           </button>
         </div>
       </div>
+
+      <!-- Organization / Employer Team Seats -->
+      <div class="card form-card" style="margin-top: 1.5rem;">
+        <div>
+          <h3 style="margin: 0 0 0.25rem;">👥 {{ i18n.translate('Organization Team Seats', 'የድርጅት ቡድን አባላት', 'ኣባላት ጋንታ ትካል', 'Miseensota Garee Dhaabbataa') }}</h3>
+          <p style="margin: 0; font-size: 0.88rem; color: var(--color-slate);">
+            {{ i18n.translate('Invite HR managers, interviewers, or finance approvers under your employer account.', 'የሰው ሃይል እና የፋይናንስ ባለሙያዎችን ወደ አሰሪ አካውንትዎ ይጋብዙ።', 'ናይ ሰብ ሓይልን ፋይናንስን ሰብ ሞያ ናብ ትካልኩም ዓድሙ።', 'Hojjettoota HR fi faayinaansii gara herrega dhaabbata keessaniitti afeeraa.') }}
+          </p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.6rem;">
+          <input type="email" [(ngModel)]="inviteEmail" class="form-input" placeholder="colleague@company.et" />
+          <input type="text" [(ngModel)]="inviteName" class="form-input" placeholder="Full Name" />
+          <select [(ngModel)]="inviteRole" class="form-select">
+            <option value="HIRING_MANAGER">Hiring Manager</option>
+            <option value="INTERVIEWER">Interviewer</option>
+            <option value="FINANCE_APPROVER">Finance Approver</option>
+            <option value="ADMIN">Team Admin</option>
+          </select>
+          <button type="button" (click)="inviteMember()" [disabled]="inviting || !inviteEmail" class="btn btn-primary">
+            {{ inviting ? '...' : i18n.translate('Invite Seat', 'አባል ጋብዝ', 'ኣባል ዓድም', 'Afeeri') }}
+          </button>
+        </div>
+
+        <div *ngIf="teamMembers.length > 0" style="display: flex; flex-direction: column; gap: 0.5rem;">
+          <div *ngFor="let m of teamMembers" style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.85rem; border: 1px solid var(--color-border); border-radius: 8px; flex-wrap: wrap; gap: 0.5rem;">
+            <div>
+              <strong>{{ m.memberName || m.memberEmail }}</strong>
+              <span style="font-size: 0.8rem; color: var(--color-slate); margin-left: 0.5rem;">{{ m.memberEmail }} &bull; {{ m.role }} ({{ m.status }})</span>
+            </div>
+            <button *ngIf="m.status !== 'REVOKED'" type="button" (click)="revokeMember(m.id)" class="btn btn-outline btn-xs" style="color: #b91c1c; border-color: #fecaca;">
+              {{ i18n.translate('Revoke', 'ሰርዝ', 'ሰርዝ', 'Haqi') }}
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="incomingInvites.length > 0" style="border-top: 1px solid var(--color-border); padding-top: 1rem;">
+          <strong style="font-size: 0.88rem;">{{ i18n.translate('Workspace Invitations Received', 'የቀረቡልዎ የቡድን ግብዣዎች') }}</strong>
+          <div *ngFor="let inv of incomingInvites" style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; padding: 0.6rem 0.8rem; background: #f8fafc; border-radius: 8px;">
+            <span><strong>{{ inv.ownerName || inv.ownerEmail }}</strong> ({{ inv.role }} &bull; {{ inv.status }})</span>
+            <button *ngIf="inv.status === 'INVITED'" type="button" (click)="acceptInvite(inv.id)" class="btn btn-primary btn-xs">
+              ✓ {{ i18n.translate('Accept Seat', 'ግብዣ ተቀበል', 'ዕድመ ተቐበል', 'Afeerraa Fudhadhu') }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Security Sessions -->
+      <div class="card form-card" style="margin-top: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+          <div>
+            <h3 style="margin: 0 0 0.2rem;">🔐 {{ i18n.translate('Active Security Sessions', 'ንቁ የመግቢያ ክፍለ-ጊዜዎች', 'ንጡፋት ሰዓታት መእተዊ', 'Yeroo Seensaa Hojii Irra Jiru') }}</h3>
+            <p style="margin: 0; font-size: 0.85rem; color: var(--color-slate);">{{ activeSessions.length }} {{ i18n.translate('active device session(s)', 'ንቁ መግቢያ(ዎች)') }}</p>
+          </div>
+          <button type="button" (click)="revokeOtherSessions()" class="btn btn-outline btn-sm">
+            🚪 {{ i18n.translate('Sign Out Other Devices', 'ሌሎች መሳሪያዎችን አውጣ', 'ካልኦት መሳርሕታት ኣውጽእ', 'Meeshaalee Biroo Baasi') }}
+          </button>
+        </div>
+      </div>
     </div>
   `,
   styles: [`
@@ -84,14 +145,81 @@ export class SeekerProfileComponent implements OnInit {
   customLocationRegion = '';
   saving = false;
   savedSuccess = false;
+  teamMembers: any[] = [];
+  incomingInvites: any[] = [];
+  activeSessions: any[] = [];
+  inviteEmail = '';
+  inviteName = '';
+  inviteRole = 'HIRING_MANAGER';
+  inviting = false;
 
-  constructor(private apiService: ApiService, public i18n: I18nService) {}
+  constructor(
+    private apiService: ApiService,
+    private authService: AuthService,
+    private toastService: ToastService,
+    public i18n: I18nService
+  ) {}
 
   ngOnInit(): void {
     this.apiService.getLocations().subscribe(l => this.locations = l || []);
     this.apiService.getSeekerProfile().subscribe(p => {
       this.profile = p;
       this.locationSelectValue = p?.locationId ?? null;
+    });
+    this.loadTeamAndSessions();
+  }
+
+  loadTeamAndSessions(): void {
+    this.apiService.getTeamMembers().subscribe({ next: d => this.teamMembers = d || [], error: () => {} });
+    this.apiService.getMyTeamMemberships().subscribe({ next: d => this.incomingInvites = d || [], error: () => {} });
+    this.authService.getMySessions().subscribe({ next: s => this.activeSessions = s || [], error: () => {} });
+  }
+
+  inviteMember(): void {
+    if (!this.inviteEmail.trim()) return;
+    this.inviting = true;
+    this.apiService.inviteTeamMember({ email: this.inviteEmail.trim(), name: this.inviteName.trim(), role: this.inviteRole }).subscribe({
+      next: () => {
+        this.inviting = false;
+        this.inviteEmail = '';
+        this.inviteName = '';
+        this.toastService.success('Team invitation sent.');
+        this.loadTeamAndSessions();
+      },
+      error: (err) => {
+        this.inviting = false;
+        this.toastService.error(err?.error?.message || 'Could not invite team member.');
+      }
+    });
+  }
+
+  acceptInvite(id: string): void {
+    this.apiService.acceptTeamInvitation(id).subscribe({
+      next: () => {
+        this.toastService.success('Team seat activated.');
+        this.loadTeamAndSessions();
+      },
+      error: (err) => this.toastService.error(err?.error?.message || 'Failed to accept invitation.')
+    });
+  }
+
+  revokeMember(id: string): void {
+    this.apiService.revokeTeamMember(id).subscribe({
+      next: () => {
+        this.toastService.info('Team seat revoked.');
+        this.loadTeamAndSessions();
+      },
+      error: (err) => this.toastService.error(err?.error?.message || 'Failed to revoke seat.')
+    });
+  }
+
+  revokeOtherSessions(): void {
+    this.authService.revokeOtherSessions(false).subscribe({
+      next: (res) => {
+        this.toastService.success(res.message || 'Signed out other sessions.');
+        this.loadTeamAndSessions();
+      },
+      error: () => this.toastService.error('Could not revoke sessions.')
     });
   }
 

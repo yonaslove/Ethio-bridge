@@ -30,7 +30,22 @@ import { I18nService } from '../../services/i18n.service';
           <span class="error-icon">⚠️</span> {{ errorMessage }}
         </div>
 
-        <form (ngSubmit)="onSubmit()" class="auth-form">
+        <div class="login-mode-tabs" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-bottom: 1.25rem; background: #f1f5f9; padding: 0.3rem; border-radius: 8px;">
+          <button type="button" (click)="loginMode = 'PASSWORD'; errorMessage = ''"
+                  [style.background]="loginMode === 'PASSWORD' ? '#ffffff' : 'transparent'"
+                  [style.font-weight]="loginMode === 'PASSWORD' ? '700' : '500'"
+                  style="border: none; padding: 0.5rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">
+            🔑 {{ i18n.translate('Email & Password', 'በኢሜይል እና የይለፍ ቃል', 'ብኢመይልን ቃል ምሕላፍን', 'Imeelii & Jecha Iccitii') }}
+          </button>
+          <button type="button" (click)="loginMode = 'PHONE_OTP'; errorMessage = ''"
+                  [style.background]="loginMode === 'PHONE_OTP' ? '#ffffff' : 'transparent'"
+                  [style.font-weight]="loginMode === 'PHONE_OTP' ? '700' : '500'"
+                  style="border: none; padding: 0.5rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">
+            📱 {{ i18n.translate('Phone SMS OTP', 'በስልክ OTP ኮድ', 'ብOTP ቁጽሪ ስልኪ', 'Bilbila SMS OTP') }}
+          </button>
+        </div>
+
+        <form *ngIf="loginMode === 'PASSWORD'" (ngSubmit)="onSubmit()" class="auth-form">
           <div class="form-group">
             <label for="email" class="form-label">{{ i18n.translate('Email or Username', 'ኢሜይል ወይም የተጠቃሚ ስም') }}</label>
             <input
@@ -80,6 +95,29 @@ import { I18nService } from '../../services/i18n.service';
             <span *ngIf="loading" class="spinner-text">
               {{ isColdStarting ? i18n.translate('Waking server & Authenticating...', 'ሰርቨሩን በማስነሳት ላይ...') : i18n.translate('Authenticating...', 'በማረጋገጥ ላይ...') }}
             </span>
+          </button>
+        </form>
+
+        <form *ngIf="loginMode === 'PHONE_OTP'" (ngSubmit)="onSubmitPhoneOtp()" class="auth-form">
+          <div class="form-group">
+            <label for="otpPhone" class="form-label">{{ i18n.translate('Ethiopian Mobile Number', 'የኢትዮጵያ ስልክ ቁጥር', 'ቁጽሪ ሞባይል ኢትዮጵያ', 'Lakkoofsa Bilbilaa') }}</label>
+            <div style="display: flex; gap: 0.5rem;">
+              <input type="text" id="otpPhone" name="otpPhone" [(ngModel)]="otpPhoneNumber"
+                     placeholder="0911223344 / +2517..." class="form-input" [disabled]="loading || otpSending" />
+              <button type="button" (click)="sendLoginOtp()" class="btn btn-secondary" [disabled]="otpSending || !otpPhoneNumber">
+                {{ otpSending ? '...' : i18n.translate('Send OTP', 'ኮድ ላክ', 'ኮድ ስደድ', 'OTP Ergi') }}
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group" *ngIf="otpSent">
+            <label for="otpCodeInput" class="form-label">{{ i18n.translate('6-Digit SMS Code', 'ባለ 6-አሃዝ ኮድ', '6-ኣሃዝ ኮድ', 'Koodii Diijitii 6') }}</label>
+            <input type="text" id="otpCodeInput" name="otpCodeInput" [(ngModel)]="otpCode" maxlength="6"
+                   placeholder="123456" class="form-input" [disabled]="loading" />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block btn-lg" [disabled]="loading || !otpSent || !otpCode">
+            {{ loading ? i18n.translate('Verifying...', 'በማረጋገጥ ላይ...') : i18n.translate('Verify & Sign In', 'አረጋግጥና ግባ', 'ኣረጋጊጽካ እቶ', 'Mirkaneessiitii Seeni') }}
           </button>
         </form>
 
@@ -482,6 +520,11 @@ import { I18nService } from '../../services/i18n.service';
 export class LoginComponent implements OnInit {
   emailOrUsername = '';
   password = '';
+  loginMode: 'PASSWORD' | 'PHONE_OTP' = 'PASSWORD';
+  otpPhoneNumber = '';
+  otpCode = '';
+  otpSent = false;
+  otpSending = false;
   showPassword = false;
   loading = false;
   isColdStarting = false;
@@ -628,6 +671,43 @@ export class LoginComponent implements OnInit {
         this.stopColdStartTimer();
         this.loading = false;
         this.errorMessage = err?.error?.message || 'Authentication failed. Please verify your credentials.';
+      }
+    });
+  }
+
+  sendLoginOtp(): void {
+    if (!this.otpPhoneNumber.trim()) return;
+    this.otpSending = true;
+    this.errorMessage = '';
+    this.noticeMessage = '';
+    this.authService.sendLoginPhoneOtp(this.otpPhoneNumber.trim()).subscribe({
+      next: (res) => {
+        this.otpSending = false;
+        this.otpSent = true;
+        this.noticeMessage = res.message || 'Verification OTP sent to your phone.';
+      },
+      error: (err) => {
+        this.otpSending = false;
+        this.errorMessage = err?.error?.message || 'Could not send OTP to this phone number.';
+      }
+    });
+  }
+
+  onSubmitPhoneOtp(): void {
+    if (!this.otpPhoneNumber.trim() || !this.otpCode.trim()) return;
+    this.loading = true;
+    this.errorMessage = '';
+    this.startColdStartTimer();
+    this.authService.loginWithPhoneOtp(this.otpPhoneNumber.trim(), this.otpCode.trim()).subscribe({
+      next: (res) => {
+        this.stopColdStartTimer();
+        this.loading = false;
+        this.navigateAfterLogin(res.roles);
+      },
+      error: (err) => {
+        this.stopColdStartTimer();
+        this.loading = false;
+        this.errorMessage = err?.error?.message || 'Invalid or expired OTP code.';
       }
     });
   }

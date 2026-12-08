@@ -64,6 +64,14 @@ import { environment } from '../../../environments/environment';
                   title="Direct messaging with contract party">
                   💬 {{ isSeeker(c) ? (i18n.translate('Message Provider: ', 'ባለሙያውን ያነጋግሩ: ') + c.providerName) : (i18n.translate('Message Seeker: ', 'አሰሪውን ያነጋግሩ: ') + c.seekerName) }}
                 </button>
+                <button
+                  *ngIf="c.status === 'COMPLETED' && c.listingId"
+                  type="button"
+                  (click)="openReviewModal(c)"
+                  class="btn btn-outline btn-sm"
+                  style="border-color: #f59e0b; color: #b45309;">
+                  ⭐ {{ i18n.translate('Rate Partner', 'ግምገማ ይስጡ', 'ገምጋም ሃቡ', 'Madaallii Kenni') }}
+                </button>
               </div>
             </div>
             <div class="amount-badge">
@@ -934,6 +942,41 @@ import { environment } from '../../../environments/environment';
             <span *ngIf="!viewerCanDownload" class="badge-lock-inline">
               🔒 {{ i18n.translate('Download Locked Until Release', 'ክፍያው ሲለቀቅ ማውረድ ይቻላል') }}
             </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Verified Two-Way Contract Rating Modal -->
+      <div *ngIf="reviewModalContract" class="modal-backdrop">
+        <div class="modal-window" style="max-width: 460px;">
+          <div class="modal-header">
+            <h3>⭐ {{ i18n.translate('Rate Completed Engagement', 'የተጠናቀቀውን ስራ ይገምግሙ', 'ዝተዛዘመ ስራሕ ገምግሙ', 'Hojii Xumurame Madaali') }}</h3>
+            <button (click)="reviewModalContract = null" class="btn-close">&times;</button>
+          </div>
+          <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem;">
+            <p style="margin: 0; font-size: 0.9rem; color: var(--color-slate);">
+              {{ i18n.translate('Contract:', 'ውል:') }} <strong>{{ reviewModalContract.title }}</strong>
+            </p>
+            <div class="form-group">
+              <label class="form-label">{{ i18n.translate('Rating (1-5 Stars)', 'ደረጃ (1-5 ኮከቦች)') }}</label>
+              <select [(ngModel)]="reviewRating" class="form-select">
+                <option [ngValue]="5">⭐⭐⭐⭐⭐ 5 - Excellent</option>
+                <option [ngValue]="4">⭐⭐⭐⭐ 4 - Very Good</option>
+                <option [ngValue]="3">⭐⭐⭐ 3 - Satisfactory</option>
+                <option [ngValue]="2">⭐⭐ 2 - Needs Improvement</option>
+                <option [ngValue]="1">⭐ 1 - Poor</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">{{ i18n.translate('Verified Feedback Comment', 'የግምገማ አስተያየት') }}</label>
+              <textarea [(ngModel)]="reviewComment" rows="3" class="form-textarea" [placeholder]="i18n.translate('Share your experience working together...', 'አብረው ስለሰሩት ስራ አስተያየትዎን ያጋሩ...')"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" (click)="reviewModalContract = null" class="btn btn-outline">{{ i18n.translate('Cancel', 'ይቅር') }}</button>
+            <button type="button" (click)="submitContractReview()" [disabled]="submittingReview" class="btn btn-primary">
+              {{ submittingReview ? '...' : i18n.translate('Submit Verified Review', 'ግምገማውን ላክ') }}
+            </button>
           </div>
         </div>
       </div>
@@ -2174,6 +2217,11 @@ export class ContractsComponent implements OnInit, OnDestroy {
   micPermissionError = '';
   private createdObjectUrls: string[] = [];
 
+  reviewModalContract: any = null;
+  reviewRating = 5;
+  reviewComment = '';
+  submittingReview = false;
+
   viewerAttachment: any = null;
   viewerCanDownload = false;
   viewerLoading = false;
@@ -3234,6 +3282,28 @@ export class ContractsComponent implements OnInit, OnDestroy {
         this.disputeModalContract.status = 'DISPUTED';
         this.disputeModalContract = null;
         this.toastService.info('Dispute submitted successfully with supporting evidence. Our legal arbitration desk will review the milestone evidence.', 'Dispute Opened');
+      }
+    });
+  }
+
+  openReviewModal(contract: any): void {
+    this.reviewModalContract = contract;
+    this.reviewRating = 5;
+    this.reviewComment = '';
+  }
+
+  submitContractReview(): void {
+    if (!this.reviewModalContract) return;
+    this.submittingReview = true;
+    this.apiService.reviewContract(this.reviewModalContract.id, this.reviewRating, this.reviewComment.trim()).subscribe({
+      next: () => {
+        this.submittingReview = false;
+        this.reviewModalContract = null;
+        this.toastService.success('Verified review recorded for this completed engagement.');
+      },
+      error: (err) => {
+        this.submittingReview = false;
+        this.toastService.error(err?.error?.message || 'Could not submit review.');
       }
     });
   }

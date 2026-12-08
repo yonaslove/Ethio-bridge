@@ -40,9 +40,68 @@ import { ToastService } from '../../services/toast.service';
           <strong class="kpi-value">{{ totalPaidDeposits | number:'1.2-2' }} ETB</strong>
         </div>
         <div class="kpi-card">
+          <span class="kpi-label">{{ i18n.translate('Available to Withdraw', 'ለማውጣት ዝግጁ ቀሪ ሂሳብ', 'ንምውጻእ ድሉው ዘሎ', 'Maallaqa Baafachuuf Qophaa\'e') }}</span>
+          <strong class="kpi-value text-teal">{{ availableBalance | number:'1.2-2' }} ETB</strong>
+          <small class="kpi-sub">{{ i18n.translate('Withdrawn:', 'የወጣ:', 'ዝወጸ:', 'Kan bahe:') }} {{ totalWithdrawn | number:'1.2-2' }} ETB</small>
+        </div>
+        <div class="kpi-card">
           <span class="kpi-label">{{ i18n.translate('Active Payout Rail', 'የተመረጠ የክፍያ መንገድ', 'ዝተመርጸ መንገዲ ክፍሊት', 'Karaa Kaffaltii Filatame') }}</span>
           <strong class="kpi-value">{{ payoutMethod }}</strong>
           <small class="kpi-sub">{{ payoutAccount || 'Not set yet' }}</small>
+        </div>
+      </div>
+
+      <!-- Direct Withdrawal Card -->
+      <div class="card payout-card">
+        <div class="card-header-row">
+          <div>
+            <h3>💸 {{ i18n.translate('Withdraw Funds to Telebirr / Bank', 'ገንዘብ ወደ ቴሌብር / ባንክ አውጣ', 'ገንዘብ ናብ ቴሌብር / ባንኪ ኣውጽእ', 'Maallaqa Gara Telebirr / Baankiitti Baasi') }}</h3>
+            <p class="hint">
+              {{ i18n.translate('Minimum withdrawal: 10.00 ETB. Instant PDF receipt issued with Ethiopian Calendar date.', 'ዝቅተኛ መጠን: 10.00 ብር። ወዲያውኑ የብር ደረሰኝ ይዘጋጃል።', 'ዝተሓተ መጠን: 10.00 ETB።', 'Hamma xiqqaa: 10.00 ETB.') }}
+            </p>
+          </div>
+          <span class="badge badge-verified">ETB {{ availableBalance | number:'1.2-2' }}</span>
+        </div>
+
+        <form (ngSubmit)="submitWithdrawal()" style="display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap;">
+          <div class="form-group" style="flex: 1; min-width: 220px;">
+            <label class="form-label">{{ i18n.translate('Withdrawal Amount (ETB)', 'የሚወጣው የገንዘብ መጠን (ብር)', 'መጠን ዝወጽእ ገንዘብ (ETB)', 'Hamma Baafamu (ETB)') }}</label>
+            <input type="number" [(ngModel)]="withdrawAmount" name="withdrawAmount" min="10" [max]="availableBalance" step="0.01" class="form-input" placeholder="e.g. 500" />
+          </div>
+          <button type="submit" [disabled]="withdrawing || withdrawAmount < 10 || withdrawAmount > availableBalance" class="btn btn-primary">
+            {{ withdrawing ? i18n.translate('Processing...', 'በሂደት ላይ...') : '💸 ' + i18n.translate('Request Withdrawal', 'ገንዘብ አውጣ', 'ገንዘብ ኣውጽእ', 'Baafachuu Gaafadhu') }}
+          </button>
+        </form>
+
+        <div *ngIf="withdrawals.length > 0" class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ i18n.translate('Transfer Ref', 'መለያ') }}</th>
+                <th>{{ i18n.translate('Date', 'ቀን') }}</th>
+                <th>{{ i18n.translate('Destination', 'መድረሻ') }}</th>
+                <th>{{ i18n.translate('Amount', 'መጠን') }}</th>
+                <th>{{ i18n.translate('Status', 'ሁኔታ') }}</th>
+                <th>{{ i18n.translate('Receipt', 'ደረሰኝ') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let w of withdrawals">
+                <td class="mono">{{ w.transferRef }}</td>
+                <td>{{ (w.settledAt || w.createdAt) | date:'short' }}</td>
+                <td><strong>{{ w.payoutMethod }}</strong> &bull; {{ w.payoutAccount }}</td>
+                <td class="text-teal"><strong>{{ w.amount | number:'1.2-2' }} ETB</strong></td>
+                <td>
+                  <span class="status-pill" [ngClass]="w.status === 'SETTLED' ? 'status-success' : (w.status === 'FAILED' ? 'status-failed' : 'status-pending')">
+                    {{ w.status }}
+                  </span>
+                </td>
+                <td>
+                  <button type="button" class="btn btn-outline btn-xs" (click)="downloadReceipt(w.transferRef)">📄 PDF</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -237,6 +296,11 @@ export class WalletComponent implements OnInit {
 
   payouts: any[] = [];
   payments: any[] = [];
+  withdrawals: any[] = [];
+  availableBalance = 0;
+  totalWithdrawn = 0;
+  withdrawAmount = 0;
+  withdrawing = false;
 
   get totalNetEarnings(): number {
     return this.payouts.reduce((sum, p) => sum + Number(p.netAmount || 0), 0);
@@ -291,6 +355,43 @@ export class WalletComponent implements OnInit {
     this.apiService.getMyPaymentHistory().subscribe({
       next: (data) => this.payments = data || [],
       error: () => {}
+    });
+
+    this.apiService.getWalletSummary().subscribe({
+      next: (s) => {
+        if (s) {
+          this.availableBalance = Number(s.availableBalance || 0);
+          this.totalWithdrawn = Number(s.totalWithdrawn || 0);
+          if (!this.withdrawAmount && this.availableBalance >= 10) {
+            this.withdrawAmount = this.availableBalance;
+          }
+        }
+      },
+      error: () => {}
+    });
+
+    this.apiService.getMyWithdrawals().subscribe({
+      next: (list) => this.withdrawals = list || [],
+      error: () => {}
+    });
+  }
+
+  submitWithdrawal(): void {
+    if (this.withdrawAmount < 10) {
+      this.toastService.warning('Minimum withdrawal amount is 10.00 ETB.');
+      return;
+    }
+    this.withdrawing = true;
+    this.apiService.requestWithdrawal({ amount: this.withdrawAmount }).subscribe({
+      next: (w) => {
+        this.withdrawing = false;
+        this.toastService.success(`Withdrawal ${w.transferRef} (${w.status}) created.`);
+        this.loadData();
+      },
+      error: (err) => {
+        this.withdrawing = false;
+        this.toastService.error(err?.error?.message || 'Withdrawal request could not be processed.');
+      }
     });
   }
 

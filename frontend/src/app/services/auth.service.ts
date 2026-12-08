@@ -150,6 +150,31 @@ export class AuthService {
     );
   }
 
+  public sendLoginPhoneOtp(phoneNumber: string): Observable<{ message: string; otpCode?: string; phone?: string; liveDispatched?: boolean }> {
+    return this.http.post<{ message: string; otpCode?: string; phone?: string; liveDispatched?: boolean }>(
+      `${this.apiBaseUrl}/auth/send-login-otp`,
+      { phoneNumber }
+    );
+  }
+
+  public loginWithPhoneOtp(phoneNumber: string, code: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiBaseUrl}/auth/login-phone-otp`, { phoneNumber, code }).pipe(
+      timeout(45000),
+      tap(res => this.persistSession(res))
+    );
+  }
+
+  public getMySessions(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiBaseUrl}/auth/sessions`, { headers: this.getAuthHeaders() });
+  }
+
+  public revokeOtherSessions(includeCurrent: boolean = false): Observable<{ revokedCount: number; message: string }> {
+    return this.http.delete<{ revokedCount: number; message: string }>(
+      `${this.apiBaseUrl}/auth/sessions?includeCurrent=${includeCurrent}`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
   public isSeeker(): boolean {
     const u = this.currentUserSubject.value;
     return !!u && u.roles.includes('SEEKER');

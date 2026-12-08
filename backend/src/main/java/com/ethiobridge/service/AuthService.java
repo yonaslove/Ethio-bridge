@@ -530,6 +530,94 @@ public class AuthService {
         return ok;
     }
 
+    public SmsService.OtpSendResult sendLoginPhoneOtp(String phoneNumber) {
+        if (smsService == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "SMS service unavailable");
+        }
+        String normalized = smsService.normalizeEthiopianPhone(phoneNumber);
+        if (normalized == null || !smsService.isValidEthiopianPhone(normalized)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid Ethiopian phone number (09... or 07...)");
+        }
+        appUserRepository.findByPhoneNumber(normalized)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No registered account uses this phone number"));
+        return smsService.sendOtp(normalized, "LOGIN");
+    }
+
+    public AuthResponseDto loginWithPhoneOtp(String phoneNumber, String code) {
+        if (smsService == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "SMS service unavailable");
+        }
+        String normalized = smsService.normalizeEthiopianPhone(phoneNumber);
+        if (normalized == null || !smsService.isValidEthiopianPhone(normalized)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Ethiopian phone number");
+        }
+        AppUser user = appUserRepository.findByPhoneNumber(normalized)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account not found for this phone number"));
+        if ("SUSPENDED".equalsIgnoreCase(user.getStatus()) || "DEACTIVATED".equalsIgnoreCase(user.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account is not active");
+        }
+        if (!smsService.verifyOtp(normalized, code, "LOGIN")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid or expired SMS OTP code");
+        }
+        if (!user.isPhoneVerified()) {
+            user.setPhoneVerified(true);
+            appUserRepository.save(user);
+        }
+
+        List<String> roles = resolveRoles(user);
+        String token = "eb-" + UUID.randomUUID();
+        String refreshToken = "eb-ref-" + UUID.randomUUID();
+        ACTIVE_SESSIONS.put(token, new SessionDetails(user.getEmail(), user.getId(), roles, System.currentTimeMillis() + SESSION_TTL_MILLIS));
+        ACTIVE_REFRESH_TOKENS.put(refreshToken, new RefreshSessionDetails(user.getId(), user.getEmail(), System.currentTimeMillis() + REFRESH_TTL_MILLIS));
+
+        if (auditLogService != null) {
+            auditLogService.log(user.getId(), "USER_LOGIN_OTP", "AppUser", user.getId().toString(), "Passwordless SMS OTP sign-in", null);
+        }
+
+        UserDto userDto = new UserDto(
+                user.getId(), user.getKeycloakSubject(), user.getEmail(), user.getFullName(),
+                roles, user.getStatus(), user.getPhoneNumber(), user.isVerified(), user.isPhoneVerified()
+        );
+        return new AuthResponseDto(token, refreshToken, SESSION_TTL_MILLIS / 1000L, userDto, roles);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getUserActiveSessions(UUID userId, String currentToken) {
+        evictExpiredMemoryStores();
+        String cleanCurrent = currentToken != null && currentToken.startsWith("Bearer ")
+                ? currentToken.substring(7).trim() : (currentToken != null ? currentToken.trim() : "");
+        return ACTIVE_SESSIONS.entrySet().stream()
+                .filter(e -> e.getValue().userId().equals(userId) && !e.getValue().isExpired())
+                .map(e -> {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("tokenPrefix", e.getKey().substring(0, Math.min(12, e.getKey().length())) + "...");
+                    row.put("current", e.getKey().equals(cleanCurrent));
+                    row.put("expiresAt", java.time.Instant.ofEpochMilli(e.getValue().expiresAtMillis()).toString());
+                    row.put("roles", e.getValue().roles());
+                    return row;
+                })
+                .toList();
+    }
+
+    public int revokeAllUserSessions(UUID userId, String exceptToken) {
+        String cleanKeep = exceptToken != null && exceptToken.startsWith("Bearer ")
+                ? exceptToken.substring(7).trim() : (exceptToken != null ? exceptToken.trim() : null);
+        int[] removed = {0};
+        ACTIVE_SESSIONS.entrySet().removeIf(e -> {
+            if (e.getValue().userId().equals(userId) && (cleanKeep == null || !e.getKey().equals(cleanKeep))) {
+                removed[0]++;
+                return true;
+            }
+            return false;
+        });
+        ACTIVE_REFRESH_TOKENS.entrySet().removeIf(e -> e.getValue().userId().equals(userId));
+        if (auditLogService != null) {
+            auditLogService.log(userId, "REVOKE_SESSIONS", "AppUser", userId.toString(),
+                    "Revoked " + removed[0] + " active session(s)", null);
+        }
+        return removed[0];
+    }
+
     public void deleteAccount(UUID userId) {
         AppUser user = appUserRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));

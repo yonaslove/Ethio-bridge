@@ -93,6 +93,36 @@ public class RealtimeWebSocketHandler extends TextWebSocketHandler {
         String text = message.getPayload();
         if ("PING".equalsIgnoreCase(text) || text.contains("\"PING\"")) {
             sendRaw(session, Map.of("type", "PONG", "timestamp", OffsetDateTime.now().toString()));
+            return;
+        }
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> incoming = objectMapper.readValue(text, Map.class);
+            Object rawType = incoming.get("type");
+            Object rawTarget = incoming.get("targetUserId");
+            if (rawType == null || rawTarget == null) {
+                return;
+            }
+            String type = rawType.toString().trim().toUpperCase();
+            if (!Set.of("WEBRTC_OFFER", "WEBRTC_ANSWER", "WEBRTC_ICE", "WEBRTC_JOIN", "WEBRTC_HANGUP", "CALL_SIGNAL").contains(type)) {
+                return;
+            }
+            UUID senderUserId = sessionToUser.get(session.getId());
+            if (senderUserId == null) {
+                return;
+            }
+            UUID targetUserId = UUID.fromString(rawTarget.toString().trim());
+            Map<String, Object> payload = new LinkedHashMap<>();
+            Object inner = incoming.get("payload");
+            if (inner instanceof Map<?, ?> map) {
+                map.forEach((k, v) -> {
+                    if (k != null) payload.put(k.toString(), v);
+                });
+            }
+            payload.put("fromUserId", senderUserId.toString());
+            sendToUser(targetUserId, type, payload);
+        } catch (Exception ex) {
+            log.debug("Ignored invalid WebSocket payload: {}", ex.getMessage());
         }
     }
 

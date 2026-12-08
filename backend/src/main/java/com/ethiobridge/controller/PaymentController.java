@@ -5,9 +5,11 @@ import com.ethiobridge.repository.AppUserRepository;
 import com.ethiobridge.repository.PaymentTransactionRepository;
 import com.ethiobridge.repository.ProviderPayoutRepository;
 import com.ethiobridge.repository.ProviderPayoutSettingsRepository;
+import com.ethiobridge.repository.WalletWithdrawalRepository;
 import com.ethiobridge.service.AuditLogService;
 import com.ethiobridge.service.ContractService;
 import com.ethiobridge.service.EscrowLedgerService;
+import com.ethiobridge.service.NotificationService;
 import com.ethiobridge.service.PaymentService;
 import com.ethiobridge.service.ReceiptPdfService;
 import com.ethiobridge.service.UserService;
@@ -38,6 +40,8 @@ public class PaymentController {
     private ReceiptPdfService receiptPdfService;
     private AppUserRepository appUserRepository;
     private AuditLogService auditLogService;
+    private WalletWithdrawalRepository walletWithdrawalRepository;
+    private NotificationService notificationService;
 
     public PaymentController(PaymentService paymentService,
                              UserService userService,
@@ -56,13 +60,17 @@ public class PaymentController {
             ProviderPayoutRepository providerPayoutRepository,
             ReceiptPdfService receiptPdfService,
             AppUserRepository appUserRepository,
-            AuditLogService auditLogService) {
+            AuditLogService auditLogService,
+            WalletWithdrawalRepository walletWithdrawalRepository,
+            NotificationService notificationService) {
         this.payoutSettingsRepository = payoutSettingsRepository;
         this.paymentTransactionRepository = paymentTransactionRepository;
         this.providerPayoutRepository = providerPayoutRepository;
         this.receiptPdfService = receiptPdfService;
         this.appUserRepository = appUserRepository;
         this.auditLogService = auditLogService;
+        this.walletWithdrawalRepository = walletWithdrawalRepository;
+        this.notificationService = notificationService;
     }
 
     @GetMapping("/methods")
@@ -465,6 +473,31 @@ public class PaymentController {
             }
         }
 
+        if (pdfBytes == null && walletWithdrawalRepository != null) {
+            Optional<WalletWithdrawal> wOpt = walletWithdrawalRepository.findByTransferRef(ref);
+            if (wOpt.isPresent()) {
+                WalletWithdrawal w = wOpt.get();
+                if (!w.getProviderUserId().equals(caller.getId()) && !isAdmin) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to download this withdrawal receipt");
+                }
+                AppUser prov = appUserRepository != null ? appUserRepository.findById(w.getProviderUserId()).orElse(caller) : caller;
+                pdfBytes = receiptPdfService.buildReceiptPdf(
+                        "Provider Wallet Withdrawal Receipt",
+                        w.getTransferRef(),
+                        (w.getSettledAt() != null ? w.getSettledAt() : w.getCreatedAt()).toString(),
+                        prov.getFullName(),
+                        prov.getEmail(),
+                        w.getPayoutMethod(),
+                        w.getPayoutAccount() + " (" + w.getPayoutAccountName() + ")",
+                        w.getAmount().toPlainString(),
+                        null,
+                        w.getAmount().toPlainString(),
+                        w.getStatus(),
+                        "Direct payout withdrawal to verified " + w.getPayoutMethod() + " account"
+                );
+            }
+        }
+
         if (pdfBytes == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Receipt reference not found: " + ref);
         }
@@ -474,5 +507,111 @@ public class PaymentController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"EthioBridge-Receipt-" + safeFile + ".pdf\"")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdfBytes);
+    }
+
+    @GetMapping("/wallet/summary")
+    public ResponseEntity<Map<String, Object>> getWalletSummary(Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        List<ProviderPayout> payouts = escrowLedgerService.getProviderPayouts(user.getId());
+        BigDecimal totalEarned = payouts.stream()
+                .filter(p -> "SETTLED".equalsIgnoreCase(p.getStatus()))
+                .map(ProviderPayout::getNetAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        List<WalletWithdrawal> withdrawals = walletWithdrawalRepository != null
+                ? walletWithdrawalRepository.findByProviderUserIdOrderByCreatedAtDesc(user.getId())
+                : List.of();
+
+        BigDecimal totalWithdrawn = withdrawals.stream()
+                .filter(w -> !"FAILED".equalsIgnoreCase(w.getStatus()))
+                .map(WalletWithdrawal::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal availableBalance = totalEarned.subtract(totalWithdrawn).max(BigDecimal.ZERO);
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalNetEarnings", totalEarned);
+        summary.put("totalWithdrawn", totalWithdrawn);
+        summary.put("availableBalance", availableBalance);
+        summary.put("currency", "ETB");
+        summary.put("withdrawalsCount", withdrawals.size());
+        return ResponseEntity.ok(summary);
+    }
+
+    @GetMapping("/withdrawals")
+    public ResponseEntity<List<WalletWithdrawal>> getMyWithdrawals(Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        if (walletWithdrawalRepository == null) {
+            return ResponseEntity.ok(List.of());
+        }
+        return ResponseEntity.ok(walletWithdrawalRepository.findByProviderUserIdOrderByCreatedAtDesc(user.getId()));
+    }
+
+    @PostMapping("/withdraw")
+    public ResponseEntity<WalletWithdrawal> requestWithdrawal(
+            @RequestBody Map<String, Object> body,
+            Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        if (walletWithdrawalRepository == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Withdrawal service unavailable");
+        }
+        if (body.get("amount") == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Withdrawal amount is required");
+        }
+        BigDecimal amount = new BigDecimal(body.get("amount").toString()).setScale(2, java.math.RoundingMode.HALF_UP);
+        if (amount.compareTo(new BigDecimal("10.00")) < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Minimum withdrawal amount is 10.00 ETB");
+        }
+
+        BigDecimal totalEarned = escrowLedgerService.getProviderPayouts(user.getId()).stream()
+                .filter(p -> "SETTLED".equalsIgnoreCase(p.getStatus()))
+                .map(ProviderPayout::getNetAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalWithdrawn = walletWithdrawalRepository.findByProviderUserIdOrderByCreatedAtDesc(user.getId()).stream()
+                .filter(w -> !"FAILED".equalsIgnoreCase(w.getStatus()))
+                .map(WalletWithdrawal::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal available = totalEarned.subtract(totalWithdrawn);
+
+        if (amount.compareTo(available) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Requested withdrawal (" + amount + " ETB) exceeds available wallet balance (" + available.max(BigDecimal.ZERO) + " ETB)");
+        }
+
+        ProviderPayoutSettings savedSettings = payoutSettingsRepository != null
+                ? payoutSettingsRepository.findById(user.getId()).orElse(null)
+                : null;
+        String method = body.get("payoutMethod") != null ? body.get("payoutMethod").toString().trim().toUpperCase()
+                : (savedSettings != null ? savedSettings.getPayoutMethod() : "TELEBIRR");
+        String account = body.get("payoutAccount") != null ? body.get("payoutAccount").toString().trim()
+                : (savedSettings != null ? savedSettings.getPayoutAccount() : user.getPhoneNumber());
+        String accountName = body.get("payoutAccountName") != null ? body.get("payoutAccountName").toString().trim()
+                : (savedSettings != null ? savedSettings.getPayoutAccountName() : user.getFullName());
+        String bankName = body.get("bankName") != null ? body.get("bankName").toString().trim()
+                : (savedSettings != null ? savedSettings.getBankName() : null);
+
+        if (account == null || account.isBlank() || accountName == null || accountName.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please configure your Telebirr, CBE Birr, or Bank payout account before withdrawing");
+        }
+
+        String transferRef = "WDR-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        WalletWithdrawal withdrawal = new WalletWithdrawal(user.getId(), amount, method, account, accountName, bankName, transferRef);
+        withdrawal = paymentService.executeWithdrawalTransfer(withdrawal);
+        withdrawal = walletWithdrawalRepository.save(withdrawal);
+
+        if (auditLogService != null) {
+            auditLogService.log(user.getId(), "WALLET_WITHDRAWAL", "WalletWithdrawal", withdrawal.getId().toString(),
+                    "Amount: " + amount + " ETB via " + method + " (" + account + "), status: " + withdrawal.getStatus(), null);
+        }
+        if (notificationService != null && !"FAILED".equalsIgnoreCase(withdrawal.getStatus())) {
+            notificationService.sendNotification(
+                    user.getId(),
+                    "Withdrawal Initiated (" + amount + " ETB)",
+                    "Your withdrawal request (" + transferRef + ") via " + method + " to " + account + " is " + withdrawal.getStatus() + ".",
+                    "PAYMENT",
+                    "/wallet"
+            );
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(withdrawal);
     }
 }
