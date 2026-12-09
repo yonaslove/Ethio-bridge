@@ -156,10 +156,15 @@ class PlatformUpgradesV2Test {
     @Test
     void translationAndTeamServicesWorkAcrossAllSupportedFlows() {
         TranslationService translation = new TranslationService();
+        translation.setExternalTranslationEnabled(false);
         Map<String, Object> am = translation.translate("Thank you", "am");
         assertEquals("አመሰግናለሁ", am.get("translatedText"));
         Map<String, Object> om = translation.translate("Thank you", "om");
         assertEquals("Galatoomaa", om.get("translatedText"));
+        Map<String, Object> howAreYou = translation.translate("how are you?", "am");
+        assertEquals("እንዴት ነዎት?", howAreYou.get("translatedText"));
+        String parsed = translation.parsePublicTranslateResponse("[[[\"ነገ እልክልዎታለሁ።\",\"I will send tomorrow.\",null,null,1]],null,\"en\"]");
+        assertEquals("ነገ እልክልዎታለሁ።", parsed);
 
         EmployerTeamMemberRepository teamRepo = mock(EmployerTeamMemberRepository.class);
         AppUserRepository userRepo = mock(AppUserRepository.class);

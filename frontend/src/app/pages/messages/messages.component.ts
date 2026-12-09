@@ -1454,20 +1454,23 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   translatedMessages: { [id: string]: string } = {};
+  translatedMessageLangs: { [id: string]: string } = {};
   translatingId: string | null = null;
 
   translateBubble(m: any): void {
     if (!m?.id || !m?.content) return;
-    if (this.translatedMessages[m.id]) {
+    const targetLang = this.i18n.lang();
+    if (this.translatedMessages[m.id] && this.translatedMessageLangs[m.id] === targetLang) {
       delete this.translatedMessages[m.id];
+      delete this.translatedMessageLangs[m.id];
       return;
     }
     this.translatingId = m.id;
-    const targetLang = this.i18n.lang();
     this.apiService.translateChatMessage(m.content, targetLang).subscribe({
       next: (res) => {
         this.translatingId = null;
         this.translatedMessages[m.id] = res.translatedText || m.content;
+        this.translatedMessageLangs[m.id] = targetLang;
       },
       error: () => {
         this.translatingId = null;
