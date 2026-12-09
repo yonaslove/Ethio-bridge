@@ -112,4 +112,22 @@ describe('MessagesComponent', () => {
     expect(component.translatedMessages['msg-free']).toBe('አፈቅርሃለሁ፧');
     window.fetch = originalFetch;
   });
+
+  it('should keep manually selected thread active across background refreshes when initial targetThreadId was different', () => {
+    const adminThread = { ...mockThread, id: 'thread-admin', otherUserName: 'System Administrator' };
+    const saraThread = { ...mockThread, id: 'thread-sara', otherUserName: 'Sara Bekele' };
+    component.targetThreadId = 'thread-admin';
+    component.threads = [adminThread as any, saraThread as any];
+    component.selectedThread = adminThread as any;
+
+    component.selectThread(saraThread);
+    expect(component.targetThreadId).toBe('thread-sara');
+    expect(component.selectedThread.id).toBe('thread-sara');
+
+    apiServiceSpy.getMyThreads.and.returnValue(of([adminThread as any, saraThread as any]));
+    component.refreshThreadsQuietly();
+
+    expect(component.selectedThread.id).toBe('thread-sara');
+    expect(component.selectedThread.otherUserName).toBe('Sara Bekele');
+  });
 });

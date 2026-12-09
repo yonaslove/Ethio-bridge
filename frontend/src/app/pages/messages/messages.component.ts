@@ -1136,12 +1136,14 @@ export class MessagesComponent implements OnInit, OnDestroy {
         if (this.targetThreadId) {
           const match = this.threads.find(t => t.id === this.targetThreadId);
           if (match) {
-            this.selectThread(match);
+            if (!this.selectedThread || this.selectedThread.id !== match.id) {
+              this.selectThread(match, false);
+            }
           } else if (this.threads.length > 0 && !this.selectedThread) {
-            this.selectThread(this.threads[0]);
+            this.selectThread(this.threads[0], false);
           }
         } else if (this.threads.length > 0 && !this.selectedThread) {
-          this.selectThread(this.threads[0]);
+          this.selectThread(this.threads[0], false);
         }
       },
       error: () => {
@@ -1154,19 +1156,34 @@ export class MessagesComponent implements OnInit, OnDestroy {
     this.apiService.getMyThreads().subscribe({
       next: (data) => {
         this.threads = data || [];
-        if (this.targetThreadId && (!this.selectedThread || this.selectedThread.id !== this.targetThreadId)) {
+        if (this.selectedThread) {
+          const refreshed = this.threads.find(t => t.id === this.selectedThread.id);
+          if (refreshed) {
+            this.selectedThread = refreshed;
+          }
+        } else if (this.targetThreadId) {
           const match = this.threads.find(t => t.id === this.targetThreadId);
-          if (match) this.selectThread(match);
+          if (match) this.selectThread(match, false);
         }
       },
       error: () => {}
     });
   }
 
-  selectThread(thread: any): void {
+  selectThread(thread: any, syncUrl: boolean = true): void {
+    if (!thread) return;
+    this.targetThreadId = thread.id;
     this.selectedThread = thread;
     this.messages = [];
     this.loadMessages(thread.id, true, true);
+    if (syncUrl && thread.id && this.route?.snapshot && this.route.snapshot.queryParams?.['threadId'] !== thread.id) {
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { threadId: thread.id },
+        queryParamsHandling: 'merge',
+        replaceUrl: true
+      });
+    }
   }
 
   loadMessages(threadId: string, markRead: boolean, forceScroll: boolean = false): void {
