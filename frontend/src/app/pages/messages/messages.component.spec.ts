@@ -29,7 +29,8 @@ describe('MessagesComponent', () => {
       'getThreadMessages',
       'sendMessage',
       'sendOfferInThread',
-      'createOrGetThread'
+      'createOrGetThread',
+      'translateChatMessage'
     ]);
     apiServiceSpy.getMyThreads.and.returnValue(of([mockThread as any]));
     apiServiceSpy.getThreadMessages.and.returnValue(of([]));
@@ -90,5 +91,25 @@ describe('MessagesComponent', () => {
 
     expect(apiServiceSpy.sendMessage).toHaveBeenCalledWith('thread-1', 'Test message');
     expect(component.newMessageText).toBe('');
+  });
+
+  it('should translate arbitrary text via browser fallback when backend falls back to glossary', async () => {
+    apiServiceSpy.translateChatMessage.and.returnValue(of({
+      translatedText: 'I love you?',
+      targetLang: 'am',
+      provider: 'GLOSSARY_FALLBACK'
+    }));
+
+    const originalFetch = window.fetch;
+    spyOn(window, 'fetch').and.resolveTo(new Response(
+      JSON.stringify([[['አፈቅርሃለሁ፧', 'I love you?', null, null, 10]], null, 'en']),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    ));
+
+    component.translateBubble({ id: 'msg-free', content: 'I love you?' });
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    expect(component.translatedMessages['msg-free']).toBe('አፈቅርሃለሁ፧');
+    window.fetch = originalFetch;
   });
 });

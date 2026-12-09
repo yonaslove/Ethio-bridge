@@ -1467,15 +1467,63 @@ export class MessagesComponent implements OnInit, OnDestroy {
     }
     this.translatingId = m.id;
     this.apiService.translateChatMessage(m.content, targetLang).subscribe({
-      next: (res) => {
+      next: async (res) => {
+        const backendText = (res?.translatedText || '').trim();
+        const originalText = String(m.content || '').trim();
+        const needsBrowserFallback = res?.provider === 'GLOSSARY_FALLBACK'
+          || (!backendText || backendText.toLowerCase() === originalText.toLowerCase());
+
+        if (needsBrowserFallback) {
+          const browserText = await this.translateDirectInBrowser(originalText, targetLang);
+          this.translatingId = null;
+          this.translatedMessages[m.id] = browserText || backendText || m.content;
+          this.translatedMessageLangs[m.id] = targetLang;
+          return;
+        }
+
         this.translatingId = null;
-        this.translatedMessages[m.id] = res.translatedText || m.content;
+        this.translatedMessages[m.id] = backendText;
         this.translatedMessageLangs[m.id] = targetLang;
       },
-      error: () => {
+      error: async () => {
+        const browserText = await this.translateDirectInBrowser(m.content, targetLang);
         this.translatingId = null;
+        if (browserText) {
+          this.translatedMessages[m.id] = browserText;
+          this.translatedMessageLangs[m.id] = targetLang;
+        }
       }
     });
+  }
+
+  private async translateDirectInBrowser(text: string, targetLang: string): Promise<string | null> {
+    if (!text?.trim() || typeof fetch === 'undefined') return null;
+    const q = encodeURIComponent(text.trim());
+    const tl = encodeURIComponent(targetLang || 'en');
+
+    try {
+      const gtxRes = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${tl}&dt=t&q=${q}`);
+      if (gtxRes.ok) {
+        const data = await gtxRes.json();
+        if (Array.isArray(data?.[0])) {
+          const joined = data[0].map((seg: any) => seg?.[0] || '').join('').trim();
+          if (joined) return joined;
+        }
+      }
+    } catch {}
+
+    try {
+      const chromeRes = await fetch(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=${tl}&q=${q}`);
+      if (chromeRes.ok) {
+        const data = await chromeRes.json();
+        if (Array.isArray(data) && Array.isArray(data[0]) && typeof data[0][0] === 'string') {
+          const val = data[0][0].trim();
+          if (val) return val;
+        }
+      }
+    } catch {}
+
+    return null;
   }
 
   extractMeetingUrl(content: string): string {

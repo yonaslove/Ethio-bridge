@@ -165,6 +165,8 @@ class PlatformUpgradesV2Test {
         assertEquals("እንዴት ነዎት?", howAreYou.get("translatedText"));
         String parsed = translation.parsePublicTranslateResponse("[[[\"ነገ እልክልዎታለሁ።\",\"I will send tomorrow.\",null,null,1]],null,\"en\"]");
         assertEquals("ነገ እልክልዎታለሁ።", parsed);
+        assertEquals("አፈቅርሃለሁ፧", translation.parseChromeTranslateResponse("[[\"አፈቅርሃለሁ፧\",\"en\"]]"));
+        assertEquals("ደህና ነኝ", translation.parseMyMemoryResponse("{\"responseStatus\":200,\"responseData\":{\"translatedText\":\"ደህና ነኝ\"}}"));
 
         EmployerTeamMemberRepository teamRepo = mock(EmployerTeamMemberRepository.class);
         AppUserRepository userRepo = mock(AppUserRepository.class);

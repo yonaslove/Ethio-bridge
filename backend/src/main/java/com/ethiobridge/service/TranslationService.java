@@ -122,16 +122,20 @@ public class TranslationService {
             }
         }
 
-        // 3. Free public neural machine translation for arbitrary text (en, am, ti, om)
+        // 3. Free public neural machine translation cascade for arbitrary text (en, am, ti, om)
         if (externalTranslationEnabled) {
-            String publicTranslated = callPublicTranslate(cleanText, lang);
-            if (publicTranslated != null && !publicTranslated.isBlank()) {
-                putInCache(cacheKey, publicTranslated, "NEURAL_MT");
-                return Map.of(
-                        "translatedText", publicTranslated,
-                        "targetLang", lang,
-                        "provider", "NEURAL_MT"
-                );
+            Map<String, String> mtResult = callPublicTranslateCascade(cleanText, lang);
+            if (mtResult != null) {
+                String translated = mtResult.get("text");
+                String provider = mtResult.get("provider");
+                if (translated != null && !translated.isBlank()) {
+                    putInCache(cacheKey, translated, provider);
+                    return Map.of(
+                            "translatedText", translated,
+                            "targetLang", lang,
+                            "provider", provider
+                    );
+                }
             }
         }
 
@@ -155,24 +159,114 @@ public class TranslationService {
         return s.replaceAll("[?!.,:;።፧]+$", "").trim();
     }
 
-    private String callPublicTranslate(String text, String targetLang) {
+    private String encodeQueryParam(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    private String fetchJson(String url, String providerName) {
         try {
-            String encoded = URLEncoder.encode(text, StandardCharsets.UTF_8);
-            String url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="
-                    + targetLang + "&dt=t&q=" + encoded;
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create(url))
                     .header("Accept", "application/json")
+                    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
                     .timeout(Duration.ofSeconds(6))
                     .GET()
                     .build();
 
             HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() >= 200 && res.statusCode() < 300) {
-                return parsePublicTranslateResponse(res.body());
+                return res.body();
+            }
+            log.warn("Translation provider {} returned HTTP {}", providerName, res.statusCode());
+        } catch (Exception ex) {
+            log.warn("Translation provider {} failed: {}", providerName, ex.getMessage());
+        }
+        return null;
+    }
+
+    private Map<String, String> callPublicTranslateCascade(String text, String targetLang) {
+        String encoded = encodeQueryParam(text);
+
+        // 3a. Chrome Translate endpoint
+        String chromeBody = fetchJson(
+                "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=" + targetLang + "&q=" + encoded,
+                "CHROME_MT"
+        );
+        String chromeParsed = parseChromeTranslateResponse(chromeBody);
+        if (chromeParsed != null && !chromeParsed.isBlank()) {
+            return Map.of("text", chromeParsed, "provider", "CHROME_MT");
+        }
+
+        // 3b. Google Translate GTX endpoint
+        String gtxBody = fetchJson(
+                "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" + targetLang + "&dt=t&q=" + encoded,
+                "NEURAL_MT"
+        );
+        String gtxParsed = parsePublicTranslateResponse(gtxBody);
+        if (gtxParsed != null && !gtxParsed.isBlank()) {
+            return Map.of("text", gtxParsed, "provider", "NEURAL_MT");
+        }
+
+        // 3c. MyMemory public REST API fallback (requires explicit source language)
+        String approxSrc = containsEthiopicScript(text) ? "am" : "en";
+        if (!approxSrc.equals(targetLang)) {
+            String mmBody = fetchJson(
+                    "https://api.mymemory.translated.net/get?q=" + encoded + "&langpair=" + approxSrc + "%7C" + targetLang + "&de=support@ethiobridge.com",
+                    "MYMEMORY_MT"
+            );
+            String mmParsed = parseMyMemoryResponse(mmBody);
+            if (mmParsed != null && !mmParsed.isBlank() && !mmParsed.equalsIgnoreCase(text)) {
+                return Map.of("text", mmParsed, "provider", "MYMEMORY_MT");
+            }
+        }
+        return null;
+    }
+
+    private boolean containsEthiopicScript(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= '\u1200' && c <= '\u137F') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    String parseChromeTranslateResponse(String jsonBody) {
+        if (jsonBody == null || jsonBody.isBlank()) {
+            return null;
+        }
+        try {
+            JsonNode root = objectMapper.readTree(jsonBody);
+            if (root.isArray() && !root.isEmpty()) {
+                JsonNode first = root.get(0);
+                if (first.isArray() && !first.isEmpty()) {
+                    String val = first.get(0).asText("").trim();
+                    return val.isEmpty() ? null : val;
+                }
+                if (first.isTextual()) {
+                    String val = first.asText("").trim();
+                    return val.isEmpty() ? null : val;
+                }
             }
         } catch (Exception ex) {
-            log.debug("Public translation request skipped: {}", ex.getMessage());
+            log.debug("Failed to parse Chrome translation response: {}", ex.getMessage());
+        }
+        return null;
+    }
+
+    String parseMyMemoryResponse(String jsonBody) {
+        if (jsonBody == null || jsonBody.isBlank()) {
+            return null;
+        }
+        try {
+            JsonNode root = objectMapper.readTree(jsonBody);
+            if (root.path("responseStatus").asInt(0) == 200) {
+                String val = root.path("responseData").path("translatedText").asText("").trim();
+                return val.isEmpty() ? null : val;
+            }
+        } catch (Exception ex) {
+            log.debug("Failed to parse MyMemory translation response: {}", ex.getMessage());
         }
         return null;
     }
