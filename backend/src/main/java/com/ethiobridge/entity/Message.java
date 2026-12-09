@@ -27,6 +27,18 @@ public class Message {
     @Column(name = "is_read", nullable = false)
     private boolean isRead = false;
 
+    @Column(name = "deleted_for_sender", nullable = false)
+    private boolean deletedForSender = false;
+
+    @Column(name = "deleted_for_recipient", nullable = false)
+    private boolean deletedForRecipient = false;
+
+    @Column(name = "deleted_for_everyone", nullable = false)
+    private boolean deletedForEveryone = false;
+
+    @Column(name = "edited_at")
+    private OffsetDateTime editedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
@@ -39,6 +51,19 @@ public class Message {
         this.content = content;
         this.isRead = false;
         this.createdAt = OffsetDateTime.now();
+    }
+
+    public boolean isVisibleTo(UUID userId) {
+        if (userId == null || deletedForEveryone) {
+            return false;
+        }
+        if (userId.equals(senderUserId)) {
+            return !deletedForSender;
+        }
+        if (userId.equals(recipientUserId)) {
+            return !deletedForRecipient;
+        }
+        return false;
     }
 
     public UUID getId() { return id; }
@@ -58,6 +83,18 @@ public class Message {
 
     public boolean isRead() { return isRead; }
     public void setRead(boolean read) { isRead = read; }
+
+    public boolean isDeletedForSender() { return deletedForSender; }
+    public void setDeletedForSender(boolean deletedForSender) { this.deletedForSender = deletedForSender; }
+
+    public boolean isDeletedForRecipient() { return deletedForRecipient; }
+    public void setDeletedForRecipient(boolean deletedForRecipient) { this.deletedForRecipient = deletedForRecipient; }
+
+    public boolean isDeletedForEveryone() { return deletedForEveryone; }
+    public void setDeletedForEveryone(boolean deletedForEveryone) { this.deletedForEveryone = deletedForEveryone; }
+
+    public OffsetDateTime getEditedAt() { return editedAt; }
+    public void setEditedAt(OffsetDateTime editedAt) { this.editedAt = editedAt; }
 
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }

@@ -309,6 +309,38 @@ export class ApiService {
     return this.http.post<any>(`${this.baseUrl}/messages/threads/${threadId}/offer`, offerPayload, { headers: this.getHeaders() });
   }
 
+  editMessage(messageId: string, content: string): Observable<any> {
+    return this.http.put<any>(`${this.baseUrl}/messages/${messageId}`, { content }, { headers: this.getHeaders() });
+  }
+
+  deleteMessage(messageId: string, forEveryone: boolean = false): Observable<any> {
+    return this.http.delete<any>(`${this.baseUrl}/messages/${messageId}?forEveryone=${forEveryone}`, { headers: this.getHeaders() });
+  }
+
+  batchDeleteMessages(messageIds: string[], forEveryone: boolean = false): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/messages/batch-delete`, { messageIds, forEveryone }, { headers: this.getHeaders() });
+  }
+
+  deleteThread(threadId: string): Observable<any> {
+    return this.http.delete<any>(`${this.baseUrl}/messages/threads/${threadId}`, { headers: this.getHeaders() });
+  }
+
+  batchDeleteThreads(threadIds: string[]): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/messages/threads/batch-delete`, { threadIds }, { headers: this.getHeaders() });
+  }
+
+  clearThreadMessages(threadId: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/messages/threads/${threadId}/clear`, {}, { headers: this.getHeaders() });
+  }
+
+  markThreadRead(threadId: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/messages/threads/${threadId}/mark-read`, {}, { headers: this.getHeaders() });
+  }
+
+  markThreadUnread(threadId: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/messages/threads/${threadId}/mark-unread`, {}, { headers: this.getHeaders() });
+  }
+
   createOrGetThread(recipientUserId: string, listingId?: string, subject?: string): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/messages/threads`, { recipientUserId, listingId, subject }, { headers: this.getHeaders() });
   }

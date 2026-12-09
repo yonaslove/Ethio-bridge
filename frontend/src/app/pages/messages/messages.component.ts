@@ -27,24 +27,87 @@ import { RealtimeService } from '../../services/realtime.service';
         <!-- Thread Sidebar -->
         <aside class="threads-sidebar">
           <div class="threads-header">
-            <h4>{{ i18n.translate('Conversations', 'የውይይት መዝገብ') }} ({{ threads.length }})</h4>
-            <button type="button" class="btn btn-primary btn-xs" (click)="showNewChatModal = true" [title]="i18n.translate('New Message by Email', 'በኢሜይል አዲስ መልእክት')">
-              + {{ i18n.translate('New Chat', 'አዲስ ውይይት') }}
-            </button>
+            <div class="threads-header-row">
+              <h4>{{ i18n.translate('Conversations', 'የውይይት መዝገብ') }} ({{ filteredThreads.length }})</h4>
+              <div class="threads-header-actions">
+                <button
+                  type="button"
+                  class="btn-icon-pill"
+                  [class.active]="threadSelectionMode"
+                  (click)="toggleThreadSelectionMode()"
+                  [title]="i18n.translate('Select conversations to copy or delete', 'ውይይቶችን ለመቅዳት ወይም ለማጥፋት ይምረጡ')">
+                  ☑️ {{ threadSelectionMode ? i18n.translate('Done', 'ጨርስ') : i18n.translate('Select', 'ምረጥ') }}
+                </button>
+                <button type="button" class="btn btn-primary btn-xs" (click)="showNewChatModal = true" [title]="i18n.translate('New Message by Email', 'በኢሜይል አዲስ መልእክት')">
+                  + {{ i18n.translate('New Chat', 'አዲስ ውይይት') }}
+                </button>
+              </div>
+            </div>
+
+            <div class="thread-search-box" *ngIf="threads.length > 0">
+              <span class="search-icon">🔍</span>
+              <input
+                type="text"
+                [(ngModel)]="threadSearchQuery"
+                [placeholder]="i18n.translate('Search users or messages...', 'ተጠቃሚዎችን ወይም መልዕክቶችን ይፈልጉ...')"
+                class="thread-search-input" />
+              <button
+                *ngIf="threadSearchQuery"
+                type="button"
+                class="thread-search-clear"
+                (click)="threadSearchQuery = ''"
+                [title]="i18n.translate('Clear search', 'ፍለጋን አጽዳ')">✕</button>
+            </div>
           </div>
+
+          <!-- Bulk Sidebar Selection Bar -->
+          <div *ngIf="threadSelectionMode || selectedThreadIds.size > 0" class="sidebar-selection-bar">
+            <div class="sel-bar-top">
+              <span class="sel-count">{{ selectedThreadIds.size }} {{ i18n.translate('selected', 'ተመርጠዋል') }}</span>
+              <button type="button" class="btn-link-sm" (click)="toggleSelectAllThreads()">
+                {{ areAllFilteredThreadsSelected ? i18n.translate('Clear all', 'ሁሉንም አጽዳ') : i18n.translate('Select all', 'ሁሉንም ምረጥ') }}
+              </button>
+            </div>
+            <div class="sel-bar-actions" *ngIf="selectedThreadIds.size > 0">
+              <button type="button" class="sel-chip" (click)="copySelectedThreadsInfo()" [title]="i18n.translate('Copy selected user details', 'የተመረጡ ተጠቃሚዎችን መረጃ ቅዳ')">
+                📋 {{ i18n.translate('Copy', 'ቅዳ') }}
+              </button>
+              <button type="button" class="sel-chip" (click)="markSelectedThreadsRead(true)" [title]="i18n.translate('Mark selected as read', 'እንደተነበበ ምልክት አድርግ')">
+                ✓ {{ i18n.translate('Read', 'ተነቧል') }}
+              </button>
+              <button type="button" class="sel-chip" (click)="markSelectedThreadsRead(false)" [title]="i18n.translate('Mark selected as unread', 'እንዳልተነበበ ምልክት አድርግ')">
+                ● {{ i18n.translate('Unread', 'ያልተነበበ') }}
+              </button>
+              <button type="button" class="sel-chip sel-chip-danger" (click)="promptDeleteSelectedThreads()" [title]="i18n.translate('Delete selected conversations', 'የተመረጡ ውይይቶችን አጥፋ')">
+                🗑️ {{ i18n.translate('Delete', 'አጥፋ') }}
+              </button>
+            </div>
+          </div>
+
           <div *ngIf="loadingThreads" class="loading-state">{{ i18n.translate('Loading chats...', 'መልዕክቶችን በመጫን ላይ...') }}</div>
           <div *ngIf="!loadingThreads && threads.length === 0" class="empty-threads">
             <p>{{ i18n.translate('No active conversations yet.', 'እስካሁን ምንም ንቁ ውይይት የለም።') }}</p>
             <small>{{ i18n.translate('Browse listings or candidate profiles to initiate a message thread.', 'መልዕክት ለመጀመር ስራዎችን ወይም የባለሙያዎችን መገለጫ ያስሱ።') }}</small>
           </div>
+          <div *ngIf="!loadingThreads && threads.length > 0 && filteredThreads.length === 0" class="empty-threads">
+            <p>{{ i18n.translate('No matching conversations.', 'ተመሳሳይ ውይይት አልተገኘም።') }}</p>
+          </div>
 
           <div class="thread-list">
-            <div *ngFor="let t of threads"
+            <div *ngFor="let t of filteredThreads"
                  class="thread-item"
                  [class.active]="selectedThread?.id === t.id"
-                 (click)="selectThread(t)">
+                 [class.thread-selected]="isThreadSelected(t.id)"
+                 (click)="onThreadRowClick(t)">
+              <input
+                *ngIf="threadSelectionMode || selectedThreadIds.size > 0"
+                type="checkbox"
+                class="thread-checkbox"
+                [checked]="isThreadSelected(t.id)"
+                (click)="$event.stopPropagation(); toggleThreadSelection(t.id)"
+                [aria-label]="'Select conversation with ' + t.otherUserName" />
               <div class="avatar-col">
-                <div class="avatar">{{ t.otherUserName.charAt(0).toUpperCase() }}</div>
+                <div class="avatar">{{ (t.otherUserName || '?').charAt(0).toUpperCase() }}</div>
               </div>
               <div class="info-col">
                 <div class="name-row">
@@ -55,7 +118,7 @@ import { RealtimeService } from '../../services/realtime.service';
                   <span class="time-meta">{{ t.lastMessageAt | date:'shortTime' }}</span>
                 </div>
                 <div class="subject-line">{{ t.subject }}</div>
-                <div class="preview-line">{{ t.lastMessageContent || i18n.translate('No messages yet', 'ምንም መልዕክት የለም') }}</div>
+                <div class="preview-line">{{ formatThreadPreview(t.lastMessageContent) || i18n.translate('No messages yet', 'ምንም መልዕክት የለም') }}</div>
               </div>
               <div *ngIf="t.unreadCount > 0" class="unread-badge">{{ t.unreadCount }}</div>
             </div>
@@ -68,13 +131,20 @@ import { RealtimeService } from '../../services/realtime.service';
             <div class="chat-header">
               <div class="chat-header-top">
                 <div class="chat-partner">
-                  <div class="avatar-lg">{{ selectedThread.otherUserName.charAt(0).toUpperCase() }}</div>
+                  <div class="avatar-lg">{{ (selectedThread.otherUserName || '?').charAt(0).toUpperCase() }}</div>
                   <div class="partner-meta">
                     <div class="partner-title-row">
                       <h3>{{ selectedThread.otherUserName }}</h3>
                       <span *ngIf="selectedThread.otherUserVerified" class="verified-tag">
                         ✓ {{ i18n.translate('Verified Ethiopian Talent', 'የተረጋገጠ የኢትዮጵያ ባለሙያ') }}
                       </span>
+                      <button
+                        type="button"
+                        class="copy-contact-pill"
+                        (click)="copyUserContact(selectedThread)"
+                        [title]="i18n.translate('Copy user name & email', 'የተጠቃሚውን ስም እና ኢሜይል ቅዳ')">
+                        📋 {{ selectedThread.otherUserEmail || i18n.translate('Copy Contact', 'መረጃ ቅዳ') }}
+                      </button>
                     </div>
                     <p class="chat-subject">{{ selectedThread.subject }}</p>
                   </div>
@@ -105,6 +175,29 @@ import { RealtimeService } from '../../services/realtime.service';
                   <span>📄</span>
                   <span>{{ i18n.translate('Send Job Offer / Contract', 'የስራ ውል ላክ') }}</span>
                 </button>
+                <button
+                  type="button"
+                  (click)="toggleMessageSelectionMode()"
+                  class="action-btn action-ghost"
+                  [class.action-selected]="messageSelectionMode">
+                  <span>☑️</span>
+                  <span>{{ messageSelectionMode ? i18n.translate('Done Selecting', 'መምረጥ ጨርስ') : i18n.translate('Select Messages', 'መልዕክቶችን ምረጥ') }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="promptClearCurrentThread()"
+                  class="action-btn action-ghost"
+                  [disabled]="messages.length === 0">
+                  <span>🧹</span>
+                  <span>{{ i18n.translate('Clear Chat', 'ውይይት አጽዳ') }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="promptDeleteSingleThread(selectedThread)"
+                  class="action-btn action-report">
+                  <span>🗑️</span>
+                  <span>{{ i18n.translate('Delete Chat', 'ውይይት አጥፋ') }}</span>
+                </button>
                 <a *ngIf="selectedThread.listingId" [routerLink]="['/listings', selectedThread.listingId]" class="action-btn action-ghost">
                   <span>📋</span>
                   <span>{{ i18n.translate('View Associated Listing', 'የተያያዘውን ስራ ይመልከቱ') }}</span>
@@ -116,12 +209,54 @@ import { RealtimeService } from '../../services/realtime.service';
               </div>
             </div>
 
+            <!-- Message Selection Action Toolbar -->
+            <div *ngIf="messageSelectionMode || selectedMessageIds.size > 0" class="message-selection-bar">
+              <div class="msg-sel-left">
+                <span class="sel-count">{{ selectedMessageIds.size }} {{ i18n.translate('selected', 'ተመርጠዋል') }}</span>
+                <button type="button" class="btn-link-sm" (click)="toggleSelectAllMessages()">
+                  {{ areAllMessagesSelected ? i18n.translate('Deselect all', 'ሁሉንም ተው') : i18n.translate('Select all', 'ሁሉንም ምረጥ') }}
+                </button>
+              </div>
+              <div class="msg-sel-actions">
+                <button type="button" class="sel-chip" [disabled]="selectedMessageIds.size === 0" (click)="copySelectedMessages()">
+                  📋 {{ i18n.translate('Copy', 'ቅዳ') }}
+                </button>
+                <button type="button" class="sel-chip" [disabled]="selectedTranslatableMessages.length === 0" (click)="translateSelectedMessages()">
+                  🌐 {{ i18n.translate('Translate', 'ተርጉም') }}
+                </button>
+                <button type="button" class="sel-chip" *ngIf="selectedMessageIds.size === 1" (click)="replyToSelectedMessage()">
+                  ↩️ {{ i18n.translate('Reply', 'መልስ') }}
+                </button>
+                <button type="button" class="sel-chip" *ngIf="selectedSingleEditableMessage" (click)="startEditingMessage(selectedSingleEditableMessage)">
+                  ✏️ {{ i18n.translate('Edit', 'አርትዕ') }}
+                </button>
+                <button type="button" class="sel-chip sel-chip-danger" [disabled]="selectedMessageIds.size === 0" (click)="promptDeleteSelectedMessages()">
+                  🗑️ {{ i18n.translate('Delete', 'አጥፋ') }}
+                </button>
+                <button type="button" class="sel-chip" (click)="clearMessageSelection()">
+                  ✕ {{ i18n.translate('Cancel', 'ተው') }}
+                </button>
+              </div>
+            </div>
+
             <!-- Messages Stream -->
             <div class="messages-stream" #scrollContainer>
               <div *ngFor="let m of messages"
                    class="message-bubble-wrapper"
-                   [class.outgoing]="isMyMessage(m)">
-                <div class="message-bubble" [class.bubble-out]="isMyMessage(m)">
+                   [class.outgoing]="isMyMessage(m)"
+                   [class.selectable]="messageSelectionMode"
+                   (click)="messageSelectionMode ? toggleMessageSelection(m.id) : null">
+                <input
+                  *ngIf="messageSelectionMode || selectedMessageIds.size > 0"
+                  type="checkbox"
+                  class="msg-checkbox"
+                  [checked]="isMessageSelected(m.id)"
+                  (click)="$event.stopPropagation(); toggleMessageSelection(m.id)"
+                  [aria-label]="'Select message'" />
+
+                <div class="message-bubble"
+                     [class.bubble-out]="isMyMessage(m)"
+                     [class.bubble-selected]="isMessageSelected(m.id)">
                   <!-- Contract Offer Interactive Card -->
                   <div *ngIf="isContractOffer(m)" class="contract-offer-card">
                     <div class="offer-card-header">
@@ -131,7 +266,7 @@ import { RealtimeService } from '../../services/realtime.service';
                     <h4 class="offer-title">{{ getOfferData(m)?.title }}</h4>
                     <p class="offer-desc">{{ getOfferPlainContent(m) }}</p>
                     <div class="offer-actions">
-                      <a routerLink="/contracts" class="btn btn-primary btn-sm">
+                      <a routerLink="/contracts" class="btn btn-primary btn-sm" (click)="$event.stopPropagation()">
                         💳 {{ i18n.translate('View & Fund via Chapa', 'በቻፓ ይመልከቱ እና ይክፈሉ') }}
                       </a>
                     </div>
@@ -147,25 +282,58 @@ import { RealtimeService } from '../../services/realtime.service';
                       {{ isMyMessage(m) ? i18n.translate('You started a video interview. Candidate can join below.', 'የቪዲዮ ቃለ-መጠይቅ ጀምረዋል። እጩው ከታች መቀላቀል ይችላል።') : i18n.translate('The employer started a video interview session for you.', 'አሰሪው የቪዲዮ ቃለ-መጠይቅ ጀምሮልዎታል።') }}
                     </p>
                     <button type="button"
-                            (click)="openVideoRoom(extractMeetingUrl(m.content))"
+                            (click)="$event.stopPropagation(); openVideoRoom(extractMeetingUrl(m.content))"
                             class="btn-join-call">
                       🎥 {{ i18n.translate('Enter Video Interview Room', 'ወደ ቪዲዮ ቃለ-መጠይቁ ግባ') }}
                     </button>
                   </div>
 
                   <div *ngIf="!isContractOffer(m) && !isVideoInvite(m)" class="bubble-content">
-                    <div>{{ m.content }}</div>
-                    <div *ngIf="translatedMessages[m.id]" style="margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px dashed rgba(148,163,184,0.45); font-size: 0.85em; opacity: 0.95;">
+                    <div class="bubble-text">{{ m.content }}</div>
+                    <div *ngIf="translatedMessages[m.id]" class="translated-bubble-line">
                       🌐 {{ translatedMessages[m.id] }}
                     </div>
                   </div>
-                  <div class="bubble-meta" style="display: flex; align-items: center; gap: 0.45rem;">
+                  <div class="bubble-meta" (click)="$event.stopPropagation()">
                     <span>{{ m.createdAt | date:'shortTime' }}</span>
+                    <span *ngIf="m.editedAt" class="edited-tag">({{ i18n.translate('edited', 'ተስተካክሏል') }})</span>
+                    <button type="button"
+                            class="bubble-micro-btn"
+                            (click)="enterSelectWith(m.id)"
+                            [title]="i18n.translate('Select message', 'መልዕክት ምረጥ')">
+                      ☑️
+                    </button>
+                    <button type="button"
+                            class="bubble-micro-btn"
+                            (click)="copyMessage(m)"
+                            [title]="i18n.translate('Copy message', 'መልዕክት ቅዳ')">
+                      📋
+                    </button>
+                    <button type="button"
+                            class="bubble-micro-btn"
+                            (click)="setReplyTo(m)"
+                            [title]="i18n.translate('Reply', 'መልስ')">
+                      ↩
+                    </button>
+                    <button *ngIf="canEditMessage(m)"
+                            type="button"
+                            class="bubble-micro-btn"
+                            (click)="startEditingMessage(m)"
+                            [title]="i18n.translate('Edit message', 'መልዕክት አርትዕ')">
+                      ✏️
+                    </button>
                     <button *ngIf="!isContractOffer(m) && !isVideoInvite(m) && m.content"
                             type="button"
+                            class="bubble-micro-btn"
                             (click)="translateBubble(m)"
-                            style="background: none; border: none; color: inherit; cursor: pointer; font-size: 0.72rem; opacity: 0.78; padding: 0;">
+                            [title]="i18n.translate('Translate message', 'መልዕክት ተርጉም')">
                       {{ translatingId === m.id ? '...' : '🌐' }}
+                    </button>
+                    <button type="button"
+                            class="bubble-micro-btn"
+                            (click)="promptDeleteSingleMessage(m)"
+                            [title]="i18n.translate('Delete message', 'መልዕክት አጥፋ')">
+                      🗑️
                     </button>
                     <span *ngIf="isMyMessage(m)" class="read-status" [title]="(m.read || m.isRead) ? 'Read' : 'Delivered'">
                       {{ (m.read || m.isRead) ? '✓✓' : '✓' }}
@@ -186,17 +354,40 @@ import { RealtimeService } from '../../services/realtime.service';
               ↓ {{ i18n.translate('Latest Message', 'የቅርብ መልዕክት') }}
             </button>
 
+            <!-- Reply / Edit Composer Banner -->
+            <div *ngIf="replyingToMessage" class="composer-context-bar reply-bar">
+              <div class="context-info">
+                <span class="context-label">↩️ {{ i18n.translate('Replying to', 'መልስ ለ') }} {{ isMyMessage(replyingToMessage) ? i18n.translate('yourself', 'ራስዎ') : selectedThread.otherUserName }}:</span>
+                <span class="context-snippet">{{ getMessagePlainText(replyingToMessage) }}</span>
+              </div>
+              <button type="button" class="btn-close-sm" (click)="replyingToMessage = null">✕</button>
+            </div>
+
+            <div *ngIf="editingMessage" class="composer-context-bar edit-bar">
+              <div class="context-info">
+                <span class="context-label">✏️ {{ i18n.translate('Editing message', 'መልዕክት በማርትዕ ላይ') }}:</span>
+                <span class="context-snippet">{{ editingMessage.content }}</span>
+              </div>
+              <button type="button" class="btn-close-sm" (click)="cancelEditing()">✕ {{ i18n.translate('Cancel', 'ይቅር') }}</button>
+            </div>
+
             <!-- Composer -->
-            <form class="chat-composer" (ngSubmit)="sendCurrentMessage()">
-              <input type="text"
+            <form class="chat-composer" (ngSubmit)="submitComposer()">
+              <input #messageInput
+                     type="text"
                      [(ngModel)]="newMessageText"
                      name="messageText"
-                     [placeholder]="i18n.t('messages.typePlaceholder')"
+                     [placeholder]="editingMessage ? i18n.translate('Edit your message...', 'መልዕክትዎን ያርትዑ...') : i18n.t('messages.typePlaceholder')"
                      class="form-control message-input"
                      [disabled]="sending"
                      autocomplete="off" />
+              <button *ngIf="editingMessage" type="button" class="btn btn-secondary" (click)="cancelEditing()" [disabled]="sending">
+                {{ i18n.translate('Cancel', 'ይቅር') }}
+              </button>
               <button type="submit" class="btn btn-primary" [disabled]="!newMessageText.trim() || sending">
-                {{ sending ? i18n.translate('Sending...', 'በመላክ ላይ...') : i18n.t('messages.send') }}
+                {{ sending
+                  ? i18n.translate('Saving...', 'በማስቀመጥ ላይ...')
+                  : (editingMessage ? i18n.translate('Save', 'አስቀምጥ') : i18n.t('messages.send')) }}
               </button>
             </form>
           </ng-container>
@@ -388,6 +579,59 @@ import { RealtimeService } from '../../services/realtime.service';
         </div>
       </div>
 
+      <!-- Delete / Clear Confirmation Modal -->
+      <div class="modal-backdrop" *ngIf="deleteConfirmState" (click)="closeDeleteConfirm()">
+        <div class="modal-card delete-modal-card" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #DC2626;">
+              🗑️ {{ deleteModalTitle }}
+            </h3>
+            <button type="button" class="btn-close" (click)="closeDeleteConfirm()" [disabled]="deletingAction">✕</button>
+          </div>
+
+          <div class="modal-body">
+            <p class="modal-intro" style="margin-bottom: 1rem;">
+              {{ deleteModalDescription }}
+            </p>
+          </div>
+
+          <div class="modal-footer delete-modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeDeleteConfirm()" [disabled]="deletingAction">
+              {{ i18n.translate('Cancel', 'ይቅር') }}
+            </button>
+
+            <ng-container *ngIf="deleteConfirmState.kind === 'messages'">
+              <button type="button" class="btn btn-outline-danger" (click)="confirmDeleteMessages(false)" [disabled]="deletingAction">
+                {{ deletingAction ? i18n.translate('Deleting...', 'በማጥፋት ላይ...') : i18n.translate('Delete for me', 'ለእኔ ብቻ አጥፋ') }}
+              </button>
+              <button *ngIf="canDeleteSelectedForEveryone"
+                      type="button"
+                      class="btn btn-danger"
+                      (click)="confirmDeleteMessages(true)"
+                      [disabled]="deletingAction">
+                {{ deletingAction ? i18n.translate('Deleting...', 'በማጥፋት ላይ...') : i18n.translate('Delete for everyone', 'ለሁሉም አጥፋ') }}
+              </button>
+            </ng-container>
+
+            <button *ngIf="deleteConfirmState.kind === 'threads'"
+                    type="button"
+                    class="btn btn-danger"
+                    (click)="confirmDeleteThreads()"
+                    [disabled]="deletingAction">
+              {{ deletingAction ? i18n.translate('Deleting...', 'በማጥፋት ላይ...') : i18n.translate('Delete Conversation(s)', 'ውይይቱን አጥፋ') }}
+            </button>
+
+            <button *ngIf="deleteConfirmState.kind === 'clear-thread'"
+                    type="button"
+                    class="btn btn-danger"
+                    (click)="confirmClearCurrentThread()"
+                    [disabled]="deletingAction">
+              {{ deletingAction ? i18n.translate('Clearing...', 'በማጽዳት ላይ...') : i18n.translate('Clear Chat', 'ውይይቱን አጽዳ') }}
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- In-App Live Video Interview Modal -->
       <app-video-call-modal
         [isOpen]="showVideoModal"
@@ -447,15 +691,279 @@ import { RealtimeService } from '../../services/realtime.service';
       overflow: hidden;
     }
     .threads-header {
-      padding: 0.75rem 1rem;
+      padding: 0.7rem 0.85rem;
       border-bottom: 1px solid var(--color-border);
       flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .threads-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .threads-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
     }
     .threads-header h4 {
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 700;
       color: var(--color-charcoal);
       margin: 0;
+    }
+    .btn-icon-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: var(--color-charcoal);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-icon-pill.active,
+    .action-btn.action-selected {
+      background: rgba(28, 184, 205, 0.16);
+      border-color: var(--color-cyan);
+      color: #0E7F8F;
+    }
+    .thread-search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-icon {
+      position: absolute;
+      left: 0.6rem;
+      font-size: 0.75rem;
+      opacity: 0.65;
+      pointer-events: none;
+    }
+    .thread-search-input {
+      width: 100%;
+      padding: 0.38rem 1.7rem 0.38rem 1.8rem;
+      border-radius: 8px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      font-size: 0.8rem;
+      color: #1E293B;
+      box-sizing: border-box;
+    }
+    .thread-search-input:focus {
+      outline: none;
+      border-color: var(--color-cyan);
+    }
+    .thread-search-clear {
+      position: absolute;
+      right: 0.45rem;
+      border: none;
+      background: none;
+      font-size: 0.75rem;
+      color: #64748B;
+      cursor: pointer;
+      padding: 0.1rem 0.25rem;
+    }
+    .sidebar-selection-bar {
+      padding: 0.55rem 0.85rem;
+      background: #ECFEFF;
+      border-bottom: 1px solid rgba(28, 184, 205, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+    .sel-bar-top,
+    .msg-sel-left {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+    .sel-count {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #0E7F8F;
+    }
+    .btn-link-sm {
+      background: none;
+      border: none;
+      color: #0E7F8F;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+      text-decoration: underline;
+    }
+    .sel-bar-actions,
+    .msg-sel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .sel-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.26rem 0.55rem;
+      border-radius: 6px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #1E293B;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sel-chip:hover:not(:disabled) {
+      background: #F1F5F9;
+    }
+    .sel-chip:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .sel-chip-danger {
+      background: #FEF2F2;
+      color: #DC2626;
+      border-color: rgba(220, 38, 38, 0.3);
+    }
+    .sel-chip-danger:hover:not(:disabled) {
+      background: #FEE2E2;
+    }
+    .message-selection-bar {
+      padding: 0.5rem 1.25rem;
+      background: #F0FDFA;
+      border-bottom: 1px solid rgba(28, 184, 205, 0.35);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .thread-item.thread-selected {
+      background: rgba(28, 184, 205, 0.14);
+    }
+    .thread-checkbox,
+    .msg-checkbox {
+      width: 16px;
+      height: 16px;
+      accent-color: #0E7F8F;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .copy-contact-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.14rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #475569;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-contact-pill:hover {
+      background: #E2E8F0;
+      color: #0F172A;
+    }
+    .bubble-text {
+      white-space: pre-wrap;
+    }
+    .translated-bubble-line {
+      margin-top: 0.35rem;
+      padding-top: 0.35rem;
+      border-top: 1px dashed rgba(148, 163, 184, 0.45);
+      font-size: 0.85em;
+      opacity: 0.95;
+      white-space: pre-wrap;
+    }
+    .edited-tag {
+      font-size: 0.68rem;
+      opacity: 0.78;
+      font-style: italic;
+    }
+    .bubble-micro-btn {
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font-size: 0.74rem;
+      opacity: 0.72;
+      padding: 0 0.12rem;
+      line-height: 1;
+    }
+    .bubble-micro-btn:hover {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+    .composer-context-bar {
+      padding: 0.45rem 1.25rem;
+      border-top: 1px solid var(--color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-shrink: 0;
+      font-size: 0.8rem;
+    }
+    .reply-bar {
+      background: #F0F9FF;
+      border-left: 4px solid #0284C7;
+    }
+    .edit-bar {
+      background: #FFFBEB;
+      border-left: 4px solid #D97706;
+    }
+    .context-info {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-width: 0;
+      flex: 1;
+    }
+    .context-label {
+      font-weight: 700;
+      color: #0F172A;
+      flex-shrink: 0;
+    }
+    .context-snippet {
+      color: #475569;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-close-sm {
+      background: none;
+      border: none;
+      color: #64748B;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .delete-modal-actions {
+      flex-wrap: wrap;
+    }
+    .btn-outline-danger {
+      background: #FFFFFF;
+      color: #DC2626;
+      border: 1px solid #FCA5A5;
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-outline-danger:hover:not(:disabled) {
+      background: #FEF2F2;
     }
     .thread-list {
       flex: 1 1 0;
@@ -727,10 +1235,15 @@ import { RealtimeService } from '../../services/realtime.service';
     }
     .message-bubble-wrapper {
       display: flex;
+      align-items: flex-end;
+      gap: 0.5rem;
       justify-content: flex-start;
     }
     .message-bubble-wrapper.outgoing {
       justify-content: flex-end;
+    }
+    .message-bubble-wrapper.selectable {
+      cursor: pointer;
     }
     .message-bubble {
       max-width: 65%;
@@ -739,6 +1252,11 @@ import { RealtimeService } from '../../services/realtime.service';
       background: var(--color-surface-subtle);
       border: 1px solid var(--color-border);
       color: var(--color-charcoal);
+    }
+    .message-bubble.bubble-selected {
+      outline: 2px solid #0E7F8F;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(28, 184, 205, 0.2);
     }
     .bubble-out {
       background: var(--color-cyan);
@@ -752,8 +1270,10 @@ import { RealtimeService } from '../../services/realtime.service';
     }
     .bubble-meta {
       display: flex;
+      align-items: center;
+      flex-wrap: wrap;
       justify-content: flex-end;
-      gap: 0.35rem;
+      gap: 0.4rem;
       font-size: 0.75rem;
       margin-top: 0.35rem;
       opacity: 0.85;
@@ -1030,6 +1550,7 @@ import { RealtimeService } from '../../services/realtime.service';
 export class MessagesComponent implements OnInit, OnDestroy {
   @ViewChild('scrollContainer') private scrollContainer?: ElementRef;
   @ViewChild('messagesEnd') private messagesEnd?: ElementRef;
+  @ViewChild('messageInput') private messageInput?: ElementRef<HTMLInputElement>;
 
   threads: any[] = [];
   selectedThread: any = null;
@@ -1041,7 +1562,24 @@ export class MessagesComponent implements OnInit, OnDestroy {
   targetThreadId: string | null = null;
   private routeSub?: Subscription;
   private realtimeChatSub?: Subscription;
+  private realtimeMessageUpdatedSub?: Subscription;
+  private realtimeMessagesDeletedSub?: Subscription;
   private realtimeCallSub?: Subscription;
+
+  // Selection, search, reply & edit state
+  threadSearchQuery = '';
+  threadSelectionMode = false;
+  selectedThreadIds = new Set<string>();
+  messageSelectionMode = false;
+  selectedMessageIds = new Set<string>();
+  replyingToMessage: any = null;
+  editingMessage: any = null;
+  deletingAction = false;
+  deleteConfirmState: {
+    kind: 'messages' | 'threads' | 'clear-thread';
+    messageIds?: string[];
+    threadIds?: string[];
+  } | null = null;
 
   // New Chat Modal state
   showNewChatModal = false;
@@ -1088,7 +1626,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
     this.loadThreads();
 
     // Real-time WebSocket message & call signal subscriptions
-    this.realtimeChatSub = this.realtimeService.chatMessage$.subscribe(msg => {
+    this.realtimeChatSub = this.realtimeService.chatMessage$?.subscribe(msg => {
       if (this.selectedThread && msg.threadId === this.selectedThread.id) {
         const alreadyExists = this.messages.some(m => m.id === msg.id);
         if (!alreadyExists) {
@@ -1103,7 +1641,35 @@ export class MessagesComponent implements OnInit, OnDestroy {
       }
     });
 
-    this.realtimeCallSub = this.realtimeService.callSignal$.subscribe(sig => {
+    this.realtimeMessageUpdatedSub = this.realtimeService.chatMessageUpdated$?.subscribe(upd => {
+      const target = this.messages.find(m => m.id === upd.id);
+      if (target) {
+        target.content = upd.content;
+        target.editedAt = upd.editedAt;
+        delete this.translatedMessages[target.id];
+      }
+      const thread = this.threads.find(t => t.id === upd.threadId);
+      if (thread && this.selectedThread?.id === upd.threadId && this.messages[this.messages.length - 1]?.id === upd.id) {
+        thread.lastMessageContent = upd.content;
+      }
+    });
+
+    this.realtimeMessagesDeletedSub = this.realtimeService.chatMessagesDeleted$?.subscribe(evt => {
+      const deletedSet = new Set(evt.messageIds || []);
+      if (deletedSet.size > 0) {
+        this.messages = this.messages.filter(m => !deletedSet.has(m.id));
+        deletedSet.forEach(id => this.selectedMessageIds.delete(id));
+        if (this.editingMessage && deletedSet.has(this.editingMessage.id)) {
+          this.cancelEditing();
+        }
+        if (this.replyingToMessage && deletedSet.has(this.replyingToMessage.id)) {
+          this.replyingToMessage = null;
+        }
+        this.refreshThreadsQuietly();
+      }
+    });
+
+    this.realtimeCallSub = this.realtimeService.callSignal$?.subscribe(sig => {
       if (sig.signalType === 'CALL_ACCEPTED' && this.selectedThread?.id === sig.threadId) {
         this.toastService.success(`${sig.callerName} joined the video interview!`, 'Call Connected');
       } else if (sig.signalType === 'CALL_DECLINED' && this.selectedThread?.id === sig.threadId) {
@@ -1124,6 +1690,8 @@ export class MessagesComponent implements OnInit, OnDestroy {
     if (this.pollInterval) clearInterval(this.pollInterval);
     if (this.routeSub) this.routeSub.unsubscribe();
     this.realtimeChatSub?.unsubscribe();
+    this.realtimeMessageUpdatedSub?.unsubscribe();
+    this.realtimeMessagesDeletedSub?.unsubscribe();
     this.realtimeCallSub?.unsubscribe();
   }
 
@@ -1175,6 +1743,11 @@ export class MessagesComponent implements OnInit, OnDestroy {
     this.targetThreadId = thread.id;
     this.selectedThread = thread;
     this.messages = [];
+    this.clearMessageSelection();
+    this.replyingToMessage = null;
+    if (this.editingMessage) {
+      this.cancelEditing();
+    }
     this.loadMessages(thread.id, true, true);
     if (syncUrl && thread.id && this.route?.snapshot && this.route.snapshot.queryParams?.['threadId'] !== thread.id) {
       this.router.navigate([], {
@@ -1203,17 +1776,30 @@ export class MessagesComponent implements OnInit, OnDestroy {
     });
   }
 
+  submitComposer(): void {
+    if (this.editingMessage) {
+      this.saveEditedMessage();
+      return;
+    }
+    this.sendCurrentMessage();
+  }
+
   sendCurrentMessage(): void {
     if (!this.selectedThread || !this.newMessageText.trim() || this.sending) return;
 
     this.sending = true;
-    const content = this.newMessageText.trim();
+    const rawText = this.newMessageText.trim();
+    const content = this.replyingToMessage
+      ? `> ${this.formatReplyPrefix(this.replyingToMessage)}\n${rawText}`
+      : rawText;
+
     this.apiService.sendMessage(this.selectedThread.id, content).subscribe({
       next: (sent) => {
         if (!this.messages.some(existing => existing.id === sent.id)) {
           this.messages.push(sent);
         }
         this.newMessageText = '';
+        this.replyingToMessage = null;
         this.sending = false;
         if (this.selectedThread) {
           this.selectedThread.lastMessageContent = content;
@@ -1225,6 +1811,517 @@ export class MessagesComponent implements OnInit, OnDestroy {
         this.sending = false;
       }
     });
+  }
+
+  // =========================================================================
+  // CONVERSATION / USER SELECTION, FILTERING, COPY, READ/UNREAD, & DELETE
+  // =========================================================================
+
+  get filteredThreads(): any[] {
+    const q = this.threadSearchQuery.trim().toLowerCase();
+    if (!q) return this.threads;
+    return this.threads.filter(t =>
+      (t.otherUserName || '').toLowerCase().includes(q)
+      || (t.otherUserEmail || '').toLowerCase().includes(q)
+      || (t.subject || '').toLowerCase().includes(q)
+      || (t.lastMessageContent || '').toLowerCase().includes(q)
+    );
+  }
+
+  get areAllFilteredThreadsSelected(): boolean {
+    const list = this.filteredThreads;
+    return list.length > 0 && list.every(t => this.selectedThreadIds.has(t.id));
+  }
+
+  toggleThreadSelectionMode(): void {
+    this.threadSelectionMode = !this.threadSelectionMode;
+    if (!this.threadSelectionMode) {
+      this.selectedThreadIds.clear();
+    }
+  }
+
+  isThreadSelected(threadId: string): boolean {
+    return this.selectedThreadIds.has(threadId);
+  }
+
+  onThreadRowClick(thread: any): void {
+    if (this.threadSelectionMode) {
+      this.toggleThreadSelection(thread.id);
+    } else {
+      this.selectThread(thread);
+    }
+  }
+
+  toggleThreadSelection(threadId: string): void {
+    if (!threadId) return;
+    if (this.selectedThreadIds.has(threadId)) {
+      this.selectedThreadIds.delete(threadId);
+    } else {
+      this.selectedThreadIds.add(threadId);
+    }
+  }
+
+  toggleSelectAllThreads(): void {
+    const list = this.filteredThreads;
+    if (this.areAllFilteredThreadsSelected) {
+      list.forEach(t => this.selectedThreadIds.delete(t.id));
+    } else {
+      list.forEach(t => this.selectedThreadIds.add(t.id));
+    }
+  }
+
+  formatThreadPreview(content?: string): string {
+    if (!content) return '';
+    return content.replace(/\[CONTRACT_OFFER:\{.*?\}\]\s*/g, '').trim();
+  }
+
+  copyUserContact(thread: any): void {
+    if (!thread) return;
+    const parts = [thread.otherUserName, thread.otherUserEmail ? `<${thread.otherUserEmail}>` : '']
+      .filter(Boolean)
+      .join(' ');
+    const text = thread.subject ? `${parts} — ${thread.subject}` : parts;
+    this.copyTextToClipboard(
+      text,
+      this.i18n.translate('User contact copied to clipboard.', 'የተጠቃሚው መረጃ ተቀድቷል።')
+    );
+  }
+
+  copySelectedThreadsInfo(): void {
+    const selected = this.threads.filter(t => this.selectedThreadIds.has(t.id));
+    if (selected.length === 0) return;
+    const summary = selected.map(t => {
+      const identity = [t.otherUserName, t.otherUserEmail ? `<${t.otherUserEmail}>` : '']
+        .filter(Boolean)
+        .join(' ');
+      return t.subject ? `${identity} — ${t.subject}` : identity;
+    }).join('\n');
+    this.copyTextToClipboard(
+      summary,
+      this.i18n.translate(`Copied ${selected.length} conversation(s).`, `${selected.length} ውይይቶች ተቀድተዋል።`)
+    );
+  }
+
+  markSelectedThreadsRead(read: boolean): void {
+    const ids = Array.from(this.selectedThreadIds);
+    if (ids.length === 0) return;
+
+    ids.forEach(id => {
+      const obs = read ? this.apiService.markThreadRead(id) : this.apiService.markThreadUnread(id);
+      obs.subscribe({
+        next: () => {
+          const target = this.threads.find(t => t.id === id);
+          if (target) {
+            target.unreadCount = read ? 0 : Math.max(target.unreadCount || 0, 1);
+          }
+          if (!read && this.selectedThread?.id === id) {
+            this.selectedThread = null;
+            this.targetThreadId = null;
+            this.messages = [];
+          }
+        }
+      });
+    });
+
+    this.toastService.success(
+      read
+        ? this.i18n.translate('Marked selected conversation(s) as read.', 'ውይይቶቹ እንደተነበቡ ተመልክተዋል።')
+        : this.i18n.translate('Marked selected conversation(s) as unread.', 'ውይይቶቹ እንዳልተነበቡ ተመልክተዋል።')
+    );
+    this.selectedThreadIds.clear();
+    this.threadSelectionMode = false;
+  }
+
+  promptDeleteSelectedThreads(): void {
+    const ids = Array.from(this.selectedThreadIds);
+    if (ids.length === 0) return;
+    this.deleteConfirmState = { kind: 'threads', threadIds: ids };
+  }
+
+  promptDeleteSingleThread(thread: any): void {
+    if (!thread?.id) return;
+    this.deleteConfirmState = { kind: 'threads', threadIds: [thread.id] };
+  }
+
+  promptClearCurrentThread(): void {
+    if (!this.selectedThread?.id) return;
+    this.deleteConfirmState = { kind: 'clear-thread', threadIds: [this.selectedThread.id] };
+  }
+
+  confirmDeleteThreads(): void {
+    const ids = this.deleteConfirmState?.threadIds || [];
+    if (ids.length === 0 || this.deletingAction) return;
+    this.deletingAction = true;
+
+    const req = ids.length === 1
+      ? this.apiService.deleteThread(ids[0])
+      : this.apiService.batchDeleteThreads(ids);
+
+    req.subscribe({
+      next: () => {
+        const deletedSet = new Set(ids);
+        this.threads = this.threads.filter(t => !deletedSet.has(t.id));
+        ids.forEach(id => this.selectedThreadIds.delete(id));
+        this.threadSelectionMode = false;
+
+        if (this.selectedThread && deletedSet.has(this.selectedThread.id)) {
+          this.selectedThread = null;
+          this.targetThreadId = null;
+          this.messages = [];
+          this.clearMessageSelection();
+          if (this.threads.length > 0) {
+            this.selectThread(this.threads[0], true);
+          }
+        }
+
+        this.deletingAction = false;
+        this.deleteConfirmState = null;
+        this.toastService.success(
+          this.i18n.translate('Conversation(s) deleted.', 'ውይይቱ ተሰርዟል።')
+        );
+      },
+      error: () => {
+        this.deletingAction = false;
+        this.toastService.error(this.i18n.translate('Could not delete conversation(s).', 'ውይይቱን ማጥፋት አልተቻለም።'));
+      }
+    });
+  }
+
+  confirmClearCurrentThread(): void {
+    const threadId = this.deleteConfirmState?.threadIds?.[0];
+    if (!threadId || this.deletingAction) return;
+    this.deletingAction = true;
+
+    this.apiService.clearThreadMessages(threadId).subscribe({
+      next: () => {
+        if (this.selectedThread?.id === threadId) {
+          this.messages = [];
+          this.selectedThread.lastMessageContent = '';
+          this.selectedThread.unreadCount = 0;
+        }
+        this.clearMessageSelection();
+        this.deletingAction = false;
+        this.deleteConfirmState = null;
+        this.toastService.success(this.i18n.translate('Chat cleared.', 'ውይይቱ ጸድቷል።'));
+      },
+      error: () => {
+        this.deletingAction = false;
+        this.toastService.error(this.i18n.translate('Could not clear chat.', 'ውይይቱን ማጽዳት አልተቻለም።'));
+      }
+    });
+  }
+
+  // =========================================================================
+  // MESSAGE SELECTION, COPY, TRANSLATE, REPLY, EDIT, & DELETE
+  // =========================================================================
+
+  get selectedMessagesList(): any[] {
+    return this.messages.filter(m => this.selectedMessageIds.has(m.id));
+  }
+
+  get areAllMessagesSelected(): boolean {
+    return this.messages.length > 0 && this.messages.every(m => this.selectedMessageIds.has(m.id));
+  }
+
+  get selectedTranslatableMessages(): any[] {
+    return this.selectedMessagesList.filter(m => !this.isContractOffer(m) && !this.isVideoInvite(m) && !!m.content);
+  }
+
+  get selectedSingleEditableMessage(): any | null {
+    const sel = this.selectedMessagesList;
+    if (sel.length !== 1) return null;
+    return this.canEditMessage(sel[0]) ? sel[0] : null;
+  }
+
+  get canDeleteSelectedForEveryone(): boolean {
+    const ids = this.deleteConfirmState?.messageIds || [];
+    if (ids.length === 0) return false;
+    const selected = this.messages.filter(m => ids.includes(m.id));
+    return selected.length > 0 && selected.every(m => this.isMyMessage(m));
+  }
+
+  get deleteModalTitle(): string {
+    if (!this.deleteConfirmState) return '';
+    if (this.deleteConfirmState.kind === 'threads') {
+      const count = this.deleteConfirmState.threadIds?.length || 1;
+      return count > 1
+        ? this.i18n.translate(`Delete ${count} Conversations`, `${count} ውይይቶችን አጥፋ`)
+        : this.i18n.translate('Delete Conversation', 'ውይይት አጥፋ');
+    }
+    if (this.deleteConfirmState.kind === 'clear-thread') {
+      return this.i18n.translate('Clear Chat History', 'የውይይት ታሪክ አጽዳ');
+    }
+    const msgCount = this.deleteConfirmState.messageIds?.length || 1;
+    return msgCount > 1
+      ? this.i18n.translate(`Delete ${msgCount} Messages`, `${msgCount} መልዕክቶችን አጥፋ`)
+      : this.i18n.translate('Delete Message', 'መልዕክት አጥፋ');
+  }
+
+  get deleteModalDescription(): string {
+    if (!this.deleteConfirmState) return '';
+    if (this.deleteConfirmState.kind === 'threads') {
+      return this.i18n.translate(
+        'Selected conversation(s) will be removed from your inbox and messages cleared for your account. Other participants keep their own copy.',
+        'የተመረጡት ውይይቶች ከገቢ መልዕክት ሳጥንዎ ይወገዳሉ። ሌላው ተሳታፊ የራሱን ቅጂ ይይዛል።'
+      );
+    }
+    if (this.deleteConfirmState.kind === 'clear-thread') {
+      return this.i18n.translate(
+        'All messages in this conversation will be cleared for your account.',
+        'በዚህ ውይይት ውስጥ ያሉ ሁሉም መልዕክቶች ለእርስዎ ይጸዳሉ።'
+      );
+    }
+    if (this.canDeleteSelectedForEveryone) {
+      return this.i18n.translate(
+        'Choose whether to delete the selected message(s) only for yourself or permanently for everyone.',
+        'የተመረጡትን መልዕክቶች ለእርስዎ ብቻ ወይም ለሁሉም ለማጥፋት ይምረጡ።'
+      );
+    }
+    return this.i18n.translate(
+      'This will remove the selected message(s) from your view.',
+      'ይህ የተመረጡትን መልዕክቶች ከእርስዎ እይታ ያስወግዳል።'
+    );
+  }
+
+  toggleMessageSelectionMode(): void {
+    this.messageSelectionMode = !this.messageSelectionMode;
+    if (!this.messageSelectionMode) {
+      this.selectedMessageIds.clear();
+    }
+  }
+
+  enterSelectWith(messageId: string): void {
+    if (!messageId) return;
+    this.messageSelectionMode = true;
+    this.toggleMessageSelection(messageId);
+  }
+
+  clearMessageSelection(): void {
+    this.messageSelectionMode = false;
+    this.selectedMessageIds.clear();
+  }
+
+  isMessageSelected(messageId: string): boolean {
+    return this.selectedMessageIds.has(messageId);
+  }
+
+  toggleMessageSelection(messageId: string): void {
+    if (!messageId) return;
+    if (this.selectedMessageIds.has(messageId)) {
+      this.selectedMessageIds.delete(messageId);
+    } else {
+      this.selectedMessageIds.add(messageId);
+    }
+  }
+
+  toggleSelectAllMessages(): void {
+    if (this.areAllMessagesSelected) {
+      this.selectedMessageIds.clear();
+    } else {
+      this.messages.forEach(m => this.selectedMessageIds.add(m.id));
+    }
+  }
+
+  getMessagePlainText(msg: any): string {
+    if (!msg?.content) return '';
+    if (this.isContractOffer(msg)) {
+      const offer = this.getOfferData(msg);
+      const plain = this.getOfferPlainContent(msg);
+      return offer?.title ? `${offer.title} (${offer.amount} ETB) — ${plain}` : plain;
+    }
+    return String(msg.content);
+  }
+
+  private formatReplyPrefix(msg: any): string {
+    const sender = this.isMyMessage(msg)
+      ? (this.authService.currentUser?.fullName || 'You')
+      : (this.selectedThread?.otherUserName || 'Member');
+    const clean = this.getMessagePlainText(msg).replace(/\s+/g, ' ').trim();
+    const snippet = clean.length > 80 ? `${clean.substring(0, 77)}...` : clean;
+    return `[${sender}]: ${snippet}`;
+  }
+
+  copyMessage(msg: any): void {
+    const text = this.getMessagePlainText(msg);
+    if (!text) return;
+    this.copyTextToClipboard(
+      text,
+      this.i18n.translate('Message copied to clipboard.', 'መልዕክቱ ተቀድቷል።')
+    );
+  }
+
+  copySelectedMessages(): void {
+    const selected = this.selectedMessagesList;
+    if (selected.length === 0) return;
+    const text = selected.map(m => this.getMessagePlainText(m)).filter(Boolean).join('\n');
+    this.copyTextToClipboard(
+      text,
+      this.i18n.translate(`Copied ${selected.length} message(s).`, `${selected.length} መልዕክቶች ተቀድተዋል።`)
+    );
+  }
+
+  translateSelectedMessages(): void {
+    this.selectedTranslatableMessages.forEach(m => {
+      const targetLang = this.i18n.lang();
+      if (!(this.translatedMessages[m.id] && this.translatedMessageLangs[m.id] === targetLang)) {
+        this.translateBubble(m);
+      }
+    });
+  }
+
+  setReplyTo(msg: any): void {
+    if (!msg) return;
+    if (this.editingMessage) {
+      this.cancelEditing();
+    }
+    this.replyingToMessage = msg;
+    this.clearMessageSelection();
+    setTimeout(() => this.messageInput?.nativeElement?.focus(), 0);
+  }
+
+  replyToSelectedMessage(): void {
+    const sel = this.selectedMessagesList;
+    if (sel.length === 1) {
+      this.setReplyTo(sel[0]);
+    }
+  }
+
+  canEditMessage(msg: any): boolean {
+    return !!msg
+      && this.isMyMessage(msg)
+      && !this.isContractOffer(msg)
+      && !this.isVideoInvite(msg);
+  }
+
+  startEditingMessage(msg: any): void {
+    if (!this.canEditMessage(msg)) return;
+    this.replyingToMessage = null;
+    this.editingMessage = msg;
+    this.newMessageText = msg.content || '';
+    this.clearMessageSelection();
+    setTimeout(() => this.messageInput?.nativeElement?.focus(), 0);
+  }
+
+  cancelEditing(): void {
+    this.editingMessage = null;
+    this.newMessageText = '';
+  }
+
+  saveEditedMessage(): void {
+    if (!this.editingMessage || !this.newMessageText.trim() || this.sending) return;
+    const targetId = this.editingMessage.id;
+    const updatedText = this.newMessageText.trim();
+    this.sending = true;
+
+    this.apiService.editMessage(targetId, updatedText).subscribe({
+      next: (saved) => {
+        const msg = this.messages.find(m => m.id === targetId);
+        if (msg) {
+          msg.content = saved?.content || updatedText;
+          msg.editedAt = saved?.editedAt || new Date().toISOString();
+          delete this.translatedMessages[msg.id];
+        }
+        if (this.selectedThread && this.messages[this.messages.length - 1]?.id === targetId) {
+          this.selectedThread.lastMessageContent = updatedText;
+        }
+        this.editingMessage = null;
+        this.newMessageText = '';
+        this.sending = false;
+        this.toastService.success(this.i18n.translate('Message updated.', 'መልዕክቱ ተስተካክሏል።'));
+      },
+      error: () => {
+        this.sending = false;
+        this.toastService.error(this.i18n.translate('Could not edit message.', 'መልዕክቱን ማርትዕ አልተቻለም።'));
+      }
+    });
+  }
+
+  promptDeleteSingleMessage(msg: any): void {
+    if (!msg?.id) return;
+    this.deleteConfirmState = { kind: 'messages', messageIds: [msg.id] };
+  }
+
+  promptDeleteSelectedMessages(): void {
+    const ids = Array.from(this.selectedMessageIds);
+    if (ids.length === 0) return;
+    this.deleteConfirmState = { kind: 'messages', messageIds: ids };
+  }
+
+  closeDeleteConfirm(): void {
+    if (this.deletingAction) return;
+    this.deleteConfirmState = null;
+  }
+
+  confirmDeleteMessages(forEveryone: boolean): void {
+    const ids = this.deleteConfirmState?.messageIds || [];
+    if (ids.length === 0 || this.deletingAction) return;
+    this.deletingAction = true;
+
+    const req = ids.length === 1
+      ? this.apiService.deleteMessage(ids[0], forEveryone)
+      : this.apiService.batchDeleteMessages(ids, forEveryone);
+
+    req.subscribe({
+      next: () => {
+        const deletedSet = new Set(ids);
+        this.messages = this.messages.filter(m => !deletedSet.has(m.id));
+        deletedSet.forEach(id => {
+          this.selectedMessageIds.delete(id);
+          delete this.translatedMessages[id];
+        });
+        if (this.editingMessage && deletedSet.has(this.editingMessage.id)) {
+          this.cancelEditing();
+        }
+        if (this.replyingToMessage && deletedSet.has(this.replyingToMessage.id)) {
+          this.replyingToMessage = null;
+        }
+        if (this.selectedMessageIds.size === 0) {
+          this.messageSelectionMode = false;
+        }
+        if (this.selectedThread) {
+          const lastRemaining = this.messages[this.messages.length - 1];
+          this.selectedThread.lastMessageContent = lastRemaining ? lastRemaining.content : '';
+        }
+        this.deletingAction = false;
+        this.deleteConfirmState = null;
+        this.toastService.success(
+          forEveryone
+            ? this.i18n.translate('Deleted for everyone.', 'ለሁሉም ተሰርዟል።')
+            : this.i18n.translate('Deleted for you.', 'ለእርስዎ ብቻ ተሰርዟል።')
+        );
+      },
+      error: () => {
+        this.deletingAction = false;
+        this.toastService.error(this.i18n.translate('Could not delete message(s).', 'መልዕክቱን ማጥፋት አልተቻለም።'));
+      }
+    });
+  }
+
+  private async copyTextToClipboard(text: string, successToast: string): Promise<void> {
+    if (!text) return;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        this.toastService.success(successToast);
+        return;
+      }
+    } catch {}
+
+    if (typeof document !== 'undefined') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        this.toastService.success(successToast);
+      } catch {
+        this.toastService.error(this.i18n.translate('Failed to copy to clipboard.', 'ወደ ቅንጥብ ሰሌዳ መቅዳት አልተቻለም።'));
+      }
+    }
   }
 
   scrollToBottom(): void {

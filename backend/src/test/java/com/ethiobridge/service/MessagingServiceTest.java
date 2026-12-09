@@ -141,4 +141,103 @@ public class MessagingServiceTest {
         assertTrue(offerMsg.getContent().contains("[CONTRACT_OFFER:"));
         assertTrue(offerMsg.getContent().contains("7500"));
     }
+
+    @Test
+    @DisplayName("editMessage updates content for sender and rejects non-sender edits")
+    void testEditMessage() {
+        UUID msgId = UUID.randomUUID();
+        Message existing = new Message(threadId, currentUserId, recipientUserId, "Original text");
+        existing.setId(msgId);
+
+        when(messageRepository.findById(msgId)).thenReturn(Optional.of(existing));
+        when(messageRepository.save(any(Message.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Message updated = messagingService.editMessage(msgId, currentUserId, "Edited text");
+        assertEquals("Edited text", updated.getContent());
+        assertNotNull(updated.getEditedAt());
+
+        assertThrows(ResponseStatusException.class, () ->
+                messagingService.editMessage(msgId, recipientUserId, "Hijack")
+        );
+    }
+
+    @Test
+    @DisplayName("deleteMessages supports delete for me and delete for everyone with sender check")
+    void testDeleteMessages() {
+        UUID m1Id = UUID.randomUUID();
+        UUID m2Id = UUID.randomUUID();
+        Message sentByMe = new Message(threadId, currentUserId, recipientUserId, "Mine");
+        sentByMe.setId(m1Id);
+        Message sentByOther = new Message(threadId, recipientUserId, currentUserId, "Theirs");
+        sentByOther.setId(m2Id);
+
+        when(messageRepository.findByIdIn(any())).thenReturn(List.of(sentByMe));
+        when(messageRepository.save(any(Message.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Delete for me: hidden from currentUserId, still visible to recipientUserId
+        Map<String, Object> forMeRes = messagingService.deleteMessages(List.of(m1Id), currentUserId, false);
+        assertEquals(1, forMeRes.get("deletedCount"));
+        assertFalse(sentByMe.isVisibleTo(currentUserId));
+        assertTrue(sentByMe.isVisibleTo(recipientUserId));
+
+        // Delete for everyone on sender's message: hidden from both
+        Map<String, Object> forAllRes = messagingService.deleteMessages(List.of(m1Id), currentUserId, true);
+        assertEquals(true, forAllRes.get("forEveryone"));
+        assertFalse(sentByMe.isVisibleTo(currentUserId));
+        assertFalse(sentByMe.isVisibleTo(recipientUserId));
+
+        // Non-sender cannot delete another user's message for everyone
+        when(messageRepository.findByIdIn(any())).thenReturn(List.of(sentByOther));
+        assertThrows(ResponseStatusException.class, () ->
+                messagingService.deleteMessages(List.of(m2Id), currentUserId, true)
+        );
+    }
+
+    @Test
+    @DisplayName("deleteThreads hides thread for caller, clears messages, and un-hides when new message arrives")
+    void testDeleteThreadsAndUnhideOnMessage() {
+        MessageThread thread = new MessageThread(null, null, currentUserId, recipientUserId, "Topic");
+        thread.setId(threadId);
+        Message m = new Message(threadId, currentUserId, recipientUserId, "Old msg");
+        m.setId(UUID.randomUUID());
+
+        when(threadRepository.findById(threadId)).thenReturn(Optional.of(thread));
+        when(threadRepository.save(any(MessageThread.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(messageRepository.findByThreadIdOrderByCreatedAtAsc(threadId)).thenReturn(List.of(m));
+        when(messageRepository.save(any(Message.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepository.findById(recipientUserId)).thenReturn(Optional.of(new AppUser(UUID.randomUUID(), "dawit@eb.et", "Dawit")));
+
+        Map<String, Object> delRes = messagingService.deleteThreads(List.of(threadId), currentUserId);
+        assertEquals(1, delRes.get("deletedThreads"));
+        assertTrue(thread.isHiddenFor(currentUserId));
+        assertFalse(thread.isHiddenFor(recipientUserId));
+        assertFalse(m.isVisibleTo(currentUserId));
+        assertTrue(m.isVisibleTo(recipientUserId));
+
+        // Sending a new message from recipient brings thread back
+        messagingService.sendMessage(threadId, recipientUserId, "Ping again");
+        assertFalse(thread.isHiddenFor(currentUserId));
+    }
+
+    @Test
+    @DisplayName("setThreadReadStatus marks messages read or latest incoming message unread")
+    void testSetThreadReadStatus() {
+        MessageThread thread = new MessageThread(null, null, currentUserId, recipientUserId, "Topic");
+        thread.setId(threadId);
+        Message incoming = new Message(threadId, recipientUserId, currentUserId, "Hi");
+        incoming.setId(UUID.randomUUID());
+        incoming.setRead(true);
+
+        when(threadRepository.findById(threadId)).thenReturn(Optional.of(thread));
+        when(messageRepository.findByThreadIdOrderByCreatedAtAsc(threadId)).thenReturn(List.of(incoming));
+        when(messageRepository.save(any(Message.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Map<String, Object> unreadRes = messagingService.setThreadReadStatus(threadId, currentUserId, false);
+        assertEquals(false, unreadRes.get("read"));
+        assertFalse(incoming.isRead());
+
+        Map<String, Object> readRes = messagingService.setThreadReadStatus(threadId, currentUserId, true);
+        assertEquals(true, readRes.get("read"));
+        assertTrue(incoming.isRead());
+    }
 }

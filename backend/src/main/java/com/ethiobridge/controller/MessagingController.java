@@ -118,4 +118,67 @@ public class MessagingController {
         }
         return ResponseEntity.ok(translationService.translate(text, targetLang));
     }
+
+    @PutMapping("/{messageId}")
+    public ResponseEntity<Message> editMessage(
+            @PathVariable UUID messageId,
+            @RequestBody Map<String, String> body,
+            Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        return ResponseEntity.ok(messagingService.editMessage(messageId, user.getId(), body.get("content")));
+    }
+
+    @DeleteMapping("/{messageId}")
+    public ResponseEntity<Map<String, Object>> deleteMessage(
+            @PathVariable UUID messageId,
+            @RequestParam(defaultValue = "false") boolean forEveryone,
+            Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        return ResponseEntity.ok(messagingService.deleteMessages(List.of(messageId), user.getId(), forEveryone));
+    }
+
+    @PostMapping("/batch-delete")
+    public ResponseEntity<Map<String, Object>> batchDeleteMessages(
+            @RequestBody Map<String, Object> body,
+            Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        List<?> rawIds = (List<?>) body.getOrDefault("messageIds", List.of());
+        List<UUID> ids = rawIds.stream().map(id -> UUID.fromString(String.valueOf(id))).toList();
+        boolean forEveryone = Boolean.TRUE.equals(body.get("forEveryone"));
+        return ResponseEntity.ok(messagingService.deleteMessages(ids, user.getId(), forEveryone));
+    }
+
+    @DeleteMapping("/threads/{id}")
+    public ResponseEntity<Map<String, Object>> deleteThread(@PathVariable UUID id, Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        return ResponseEntity.ok(messagingService.deleteThreads(List.of(id), user.getId()));
+    }
+
+    @PostMapping("/threads/batch-delete")
+    public ResponseEntity<Map<String, Object>> batchDeleteThreads(
+            @RequestBody Map<String, Object> body,
+            Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        List<?> rawIds = (List<?>) body.getOrDefault("threadIds", List.of());
+        List<UUID> ids = rawIds.stream().map(id -> UUID.fromString(String.valueOf(id))).toList();
+        return ResponseEntity.ok(messagingService.deleteThreads(ids, user.getId()));
+    }
+
+    @PostMapping("/threads/{id}/clear")
+    public ResponseEntity<Map<String, Object>> clearThread(@PathVariable UUID id, Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        return ResponseEntity.ok(messagingService.clearThreadMessages(id, user.getId()));
+    }
+
+    @PostMapping("/threads/{id}/mark-read")
+    public ResponseEntity<Map<String, Object>> markThreadRead(@PathVariable UUID id, Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        return ResponseEntity.ok(messagingService.setThreadReadStatus(id, user.getId(), true));
+    }
+
+    @PostMapping("/threads/{id}/mark-unread")
+    public ResponseEntity<Map<String, Object>> markThreadUnread(@PathVariable UUID id, Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        return ResponseEntity.ok(messagingService.setThreadReadStatus(id, user.getId(), false));
+    }
 }

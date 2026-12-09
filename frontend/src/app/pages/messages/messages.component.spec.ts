@@ -30,7 +30,15 @@ describe('MessagesComponent', () => {
       'sendMessage',
       'sendOfferInThread',
       'createOrGetThread',
-      'translateChatMessage'
+      'translateChatMessage',
+      'editMessage',
+      'deleteMessage',
+      'batchDeleteMessages',
+      'deleteThread',
+      'batchDeleteThreads',
+      'clearThreadMessages',
+      'markThreadRead',
+      'markThreadUnread'
     ]);
     apiServiceSpy.getMyThreads.and.returnValue(of([mockThread as any]));
     apiServiceSpy.getThreadMessages.and.returnValue(of([]));
@@ -129,5 +137,93 @@ describe('MessagesComponent', () => {
 
     expect(component.selectedThread.id).toBe('thread-sara');
     expect(component.selectedThread.otherUserName).toBe('Sara Bekele');
+  });
+
+  it('should filter threads and copy selected user details', async () => {
+    const t2 = {
+      ...mockThread,
+      id: 'thread-2',
+      otherUserName: 'Meron Alemu',
+      otherUserEmail: 'meron@ethiobridge.et',
+      subject: 'UI Design'
+    };
+    component.threads = [mockThread as any, t2 as any];
+    component.threadSearchQuery = 'meron';
+
+    expect(component.filteredThreads.length).toBe(1);
+    expect(component.filteredThreads[0].id).toBe('thread-2');
+
+    const writeTextSpy = jasmine.createSpy('writeText').and.resolveTo();
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextSpy }
+    });
+
+    component.toggleThreadSelection('thread-2');
+    component.copySelectedThreadsInfo();
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    expect(writeTextSpy).toHaveBeenCalledWith('Meron Alemu <meron@ethiobridge.et> — UI Design');
+  });
+
+  it('should copy, edit, reply, and delete selected messages cleanly', async () => {
+    const myMsg = { id: 'm1', threadId: 'thread-1', senderUserId: 'user-1', content: 'Hello Dawit', createdAt: new Date().toISOString() };
+    const theirMsg = { id: 'm2', threadId: 'thread-1', senderUserId: 'user-2', content: 'Hi Sara', createdAt: new Date().toISOString() };
+    component.selectedThread = mockThread as any;
+    component.messages = [myMsg, theirMsg];
+
+    const writeTextSpy = jasmine.createSpy('writeText').and.resolveTo();
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextSpy }
+    });
+
+    // Multi-select & copy
+    component.toggleMessageSelection('m1');
+    component.toggleMessageSelection('m2');
+    expect(component.selectedMessageIds.size).toBe(2);
+    component.copySelectedMessages();
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(writeTextSpy).toHaveBeenCalledWith('Hello Dawit\nHi Sara');
+
+    // Ownership check on delete-for-everyone
+    component.promptDeleteSelectedMessages();
+    expect(component.canDeleteSelectedForEveryone).toBeFalse();
+
+    // Delete only own message allows delete-for-everyone
+    component.clearMessageSelection();
+    component.promptDeleteSingleMessage(myMsg);
+    expect(component.canDeleteSelectedForEveryone).toBeTrue();
+    apiServiceSpy.deleteMessage.and.returnValue(of({ deletedCount: 1 }));
+    component.confirmDeleteMessages(true);
+    expect(apiServiceSpy.deleteMessage).toHaveBeenCalledWith('m1', true);
+    expect(component.messages.some(m => m.id === 'm1')).toBeFalse();
+
+    // Edit own message
+    const ownMsg2 = { id: 'm3', threadId: 'thread-1', senderUserId: 'user-1', content: 'Initial', createdAt: new Date().toISOString() };
+    component.messages = [ownMsg2];
+    component.startEditingMessage(ownMsg2);
+    expect(component.newMessageText).toBe('Initial');
+    component.newMessageText = 'Updated content';
+    apiServiceSpy.editMessage.and.returnValue(of({ ...ownMsg2, content: 'Updated content', editedAt: '2026-12-09T12:00:00Z' } as any));
+    component.submitComposer();
+    expect(apiServiceSpy.editMessage).toHaveBeenCalledWith('m3', 'Updated content');
+    expect(component.messages[0].content).toBe('Updated content');
+  });
+
+  it('should delete selected conversation threads via API', () => {
+    const t2 = { ...mockThread, id: 'thread-2', otherUserName: 'Meron Alemu' };
+    component.threads = [mockThread as any, t2 as any];
+    component.selectedThread = mockThread as any;
+    component.toggleThreadSelection('thread-1');
+    component.promptDeleteSelectedThreads();
+    apiServiceSpy.deleteThread.and.returnValue(of({ deletedThreads: 1 }));
+
+    component.confirmDeleteThreads();
+
+    expect(apiServiceSpy.deleteThread).toHaveBeenCalledWith('thread-1');
+    expect(component.threads.length).toBe(1);
+    expect(component.threads[0].id).toBe('thread-2');
+    expect(component.selectedThread.id).toBe('thread-2');
   });
 });

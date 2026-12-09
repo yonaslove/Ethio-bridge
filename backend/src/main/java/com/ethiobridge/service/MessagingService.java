@@ -59,21 +59,39 @@ public class MessagingService {
         return recipient.getId();
     }
 
+    private MessageThread requireParticipantThread(UUID threadId, UUID userId) {
+        MessageThread thread = threadRepository.findById(threadId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Thread not found"));
+        if (!thread.isParticipant(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to thread");
+        }
+        return thread;
+    }
+
     public MessageThread getOrCreateThread(UUID currentUserId, UUID recipientUserId, UUID listingId, String subject) {
         if (currentUserId.equals(recipientUserId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot start a conversation with yourself");
         }
 
         List<MessageThread> existing = threadRepository.findBetweenUsers(currentUserId, recipientUserId);
+        MessageThread matched = null;
         if (listingId != null) {
             for (MessageThread t : existing) {
                 if (listingId.equals(t.getListingId())) {
-                    return t;
+                    matched = t;
+                    break;
                 }
             }
         }
-        if (!existing.isEmpty()) {
-            return existing.get(0);
+        if (matched == null && !existing.isEmpty()) {
+            matched = existing.get(0);
+        }
+        if (matched != null) {
+            if (matched.isHiddenFor(currentUserId)) {
+                matched.setHiddenFor(currentUserId, false);
+                return threadRepository.save(matched);
+            }
+            return matched;
         }
 
         MessageThread newThread = new MessageThread(listingId, null, currentUserId, recipientUserId,
@@ -87,6 +105,9 @@ public class MessagingService {
         List<Map<String, Object>> results = new ArrayList<>();
 
         for (MessageThread t : threads) {
+            if (t.isHiddenFor(userId)) {
+                continue;
+            }
             UUID otherUserId = t.getParticipant1UserId().equals(userId) ? t.getParticipant2UserId() : t.getParticipant1UserId();
             AppUser otherUser = userRepository.findById(otherUserId).orElse(null);
 
@@ -100,14 +121,16 @@ public class MessagingService {
             map.put("otherUserEmail", otherUser != null ? otherUser.getEmail() : "");
             map.put("otherUserVerified", otherUser != null && otherUser.isVerified());
 
-            List<Message> msgs = messageRepository.findByThreadIdOrderByCreatedAtAsc(t.getId());
-            if (!msgs.isEmpty()) {
-                Message last = msgs.get(msgs.size() - 1);
+            List<Message> visibleMsgs = messageRepository.findByThreadIdOrderByCreatedAtAsc(t.getId()).stream()
+                    .filter(m -> m.isVisibleTo(userId))
+                    .toList();
+            if (!visibleMsgs.isEmpty()) {
+                Message last = visibleMsgs.get(visibleMsgs.size() - 1);
                 map.put("lastMessageContent", last.getContent());
                 map.put("lastMessageSenderId", last.getSenderUserId());
             }
 
-            long unreadInThread = msgs.stream()
+            long unreadInThread = visibleMsgs.stream()
                     .filter(m -> m.getRecipientUserId().equals(userId) && !m.isRead())
                     .count();
             map.put("unreadCount", unreadInThread);
@@ -119,33 +142,25 @@ public class MessagingService {
     }
 
     public List<Message> getThreadMessages(UUID threadId, UUID userId) {
-        MessageThread thread = threadRepository.findById(threadId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Thread not found"));
+        requireParticipantThread(threadId, userId);
 
-        if (!thread.getParticipant1UserId().equals(userId) && !thread.getParticipant2UserId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to thread");
-        }
+        List<Message> visibleMessages = messageRepository.findByThreadIdOrderByCreatedAtAsc(threadId).stream()
+                .filter(m -> m.isVisibleTo(userId))
+                .toList();
 
-        List<Message> messages = messageRepository.findByThreadIdOrderByCreatedAtAsc(threadId);
-
-        // Mark incoming messages as read
-        for (Message m : messages) {
+        // Mark incoming visible messages as read
+        for (Message m : visibleMessages) {
             if (m.getRecipientUserId().equals(userId) && !m.isRead()) {
                 m.setRead(true);
                 messageRepository.save(m);
             }
         }
 
-        return messages;
+        return visibleMessages;
     }
 
     public Message sendMessage(UUID threadId, UUID senderUserId, String content) {
-        MessageThread thread = threadRepository.findById(threadId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Thread not found"));
-
-        if (!thread.getParticipant1UserId().equals(senderUserId) && !thread.getParticipant2UserId().equals(senderUserId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to thread");
-        }
+        MessageThread thread = requireParticipantThread(threadId, senderUserId);
 
         UUID recipientUserId = thread.getParticipant1UserId().equals(senderUserId) ? thread.getParticipant2UserId() : thread.getParticipant1UserId();
 
@@ -153,6 +168,8 @@ public class MessagingService {
         message = messageRepository.save(message);
 
         thread.setLastMessageAt(OffsetDateTime.now());
+        thread.setHiddenForP1(false);
+        thread.setHiddenForP2(false);
         threadRepository.save(thread);
 
         // Automated AI Content & Scam Scan
@@ -258,5 +275,149 @@ public class MessagingService {
         resp.put("contract", contract);
         resp.put("message", offerMsg);
         return resp;
+    }
+
+    public Message editMessage(UUID messageId, UUID userId, String newContent) {
+        if (newContent == null || newContent.trim().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Edited message content cannot be empty");
+        }
+        Message message = messageRepository.findById(messageId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found"));
+        if (!message.getSenderUserId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the sender can edit this message");
+        }
+        if (message.isDeletedForEveryone() || message.isDeletedForSender()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot edit a deleted message");
+        }
+        String existing = message.getContent() != null ? message.getContent() : "";
+        if (existing.contains("[CONTRACT_OFFER:") || existing.contains("[Video Interview Room]")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "System offer or interview cards cannot be edited");
+        }
+
+        message.setContent(newContent.trim());
+        message.setEditedAt(OffsetDateTime.now());
+        Message saved = messageRepository.save(message);
+
+        if (realtimeWebSocketHandler != null) {
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("id", saved.getId());
+            payload.put("threadId", saved.getThreadId());
+            payload.put("content", saved.getContent());
+            payload.put("editedAt", saved.getEditedAt());
+            realtimeWebSocketHandler.sendToUser(saved.getRecipientUserId(), "CHAT_MESSAGE_UPDATED", payload);
+            realtimeWebSocketHandler.sendToUser(saved.getSenderUserId(), "CHAT_MESSAGE_UPDATED", payload);
+        }
+        return saved;
+    }
+
+    public Map<String, Object> deleteMessages(Collection<UUID> messageIds, UUID userId, boolean forEveryone) {
+        if (messageIds == null || messageIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one message ID is required");
+        }
+        List<Message> found = messageRepository.findByIdIn(messageIds);
+        if (found.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No matching messages found");
+        }
+
+        int deletedCount = 0;
+        List<UUID> deletedIds = new ArrayList<>();
+        Set<UUID> affectedRecipients = new HashSet<>();
+
+        for (Message msg : found) {
+            boolean isSender = msg.getSenderUserId().equals(userId);
+            boolean isRecipient = msg.getRecipientUserId().equals(userId);
+            if (!isSender && !isRecipient) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to delete message");
+            }
+
+            if (forEveryone) {
+                if (!isSender) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the sender can delete a message for everyone");
+                }
+                msg.setDeletedForEveryone(true);
+                msg.setDeletedForSender(true);
+                msg.setDeletedForRecipient(true);
+                affectedRecipients.add(msg.getRecipientUserId());
+            } else {
+                if (isSender) {
+                    msg.setDeletedForSender(true);
+                } else {
+                    msg.setDeletedForRecipient(true);
+                }
+            }
+            messageRepository.save(msg);
+            deletedIds.add(msg.getId());
+            deletedCount++;
+        }
+
+        if (forEveryone && realtimeWebSocketHandler != null && !deletedIds.isEmpty()) {
+            Map<String, Object> payload = Map.of("messageIds", deletedIds, "forEveryone", true);
+            realtimeWebSocketHandler.sendToUser(userId, "CHAT_MESSAGES_DELETED", payload);
+            for (UUID r : affectedRecipients) {
+                realtimeWebSocketHandler.sendToUser(r, "CHAT_MESSAGES_DELETED", payload);
+            }
+        }
+
+        return Map.of("deletedCount", deletedCount, "deletedIds", deletedIds, "forEveryone", forEveryone);
+    }
+
+    public Map<String, Object> clearThreadMessages(UUID threadId, UUID userId) {
+        requireParticipantThread(threadId, userId);
+        List<Message> msgs = messageRepository.findByThreadIdOrderByCreatedAtAsc(threadId);
+        int clearedCount = 0;
+        for (Message m : msgs) {
+            if (!m.isVisibleTo(userId)) continue;
+            if (m.getSenderUserId().equals(userId)) {
+                m.setDeletedForSender(true);
+            } else if (m.getRecipientUserId().equals(userId)) {
+                m.setDeletedForRecipient(true);
+            }
+            messageRepository.save(m);
+            clearedCount++;
+        }
+        return Map.of("threadId", threadId, "clearedCount", clearedCount);
+    }
+
+    public Map<String, Object> deleteThreads(Collection<UUID> threadIds, UUID userId) {
+        if (threadIds == null || threadIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one thread ID is required");
+        }
+        int deletedThreads = 0;
+        for (UUID tid : threadIds) {
+            MessageThread thread = requireParticipantThread(tid, userId);
+            thread.setHiddenFor(userId, true);
+            threadRepository.save(thread);
+            clearThreadMessages(tid, userId);
+            deletedThreads++;
+        }
+        return Map.of("deletedThreads", deletedThreads);
+    }
+
+    public Map<String, Object> setThreadReadStatus(UUID threadId, UUID userId, boolean read) {
+        requireParticipantThread(threadId, userId);
+        List<Message> visible = messageRepository.findByThreadIdOrderByCreatedAtAsc(threadId).stream()
+                .filter(m -> m.isVisibleTo(userId))
+                .toList();
+        int updated = 0;
+        if (read) {
+            for (Message m : visible) {
+                if (m.getRecipientUserId().equals(userId) && !m.isRead()) {
+                    m.setRead(true);
+                    messageRepository.save(m);
+                    updated++;
+                }
+            }
+        } else {
+            for (int i = visible.size() - 1; i >= 0; i--) {
+                Message m = visible.get(i);
+                if (m.getRecipientUserId().equals(userId)) {
+                    m.setRead(false);
+                    messageRepository.save(m);
+                    updated++;
+                    break;
+                }
+            }
+        }
+        return Map.of("threadId", threadId, "read", read, "updatedMessages", updated);
     }
 }

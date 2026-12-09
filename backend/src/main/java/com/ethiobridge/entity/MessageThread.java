@@ -30,6 +30,12 @@ public class MessageThread {
     @Column(name = "last_message_at", nullable = false)
     private OffsetDateTime lastMessageAt = OffsetDateTime.now();
 
+    @Column(name = "hidden_for_p1", nullable = false)
+    private boolean hiddenForP1 = false;
+
+    @Column(name = "hidden_for_p2", nullable = false)
+    private boolean hiddenForP2 = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
@@ -43,6 +49,26 @@ public class MessageThread {
         this.subject = subject;
         this.lastMessageAt = OffsetDateTime.now();
         this.createdAt = OffsetDateTime.now();
+    }
+
+    public boolean isParticipant(UUID userId) {
+        return userId != null && (userId.equals(participant1UserId) || userId.equals(participant2UserId));
+    }
+
+    public boolean isHiddenFor(UUID userId) {
+        if (userId == null) return false;
+        if (userId.equals(participant1UserId)) return hiddenForP1;
+        if (userId.equals(participant2UserId)) return hiddenForP2;
+        return false;
+    }
+
+    public void setHiddenFor(UUID userId, boolean hidden) {
+        if (userId == null) return;
+        if (userId.equals(participant1UserId)) {
+            this.hiddenForP1 = hidden;
+        } else if (userId.equals(participant2UserId)) {
+            this.hiddenForP2 = hidden;
+        }
     }
 
     public UUID getId() { return id; }
@@ -65,6 +91,12 @@ public class MessageThread {
 
     public OffsetDateTime getLastMessageAt() { return lastMessageAt; }
     public void setLastMessageAt(OffsetDateTime lastMessageAt) { this.lastMessageAt = lastMessageAt; }
+
+    public boolean isHiddenForP1() { return hiddenForP1; }
+    public void setHiddenForP1(boolean hiddenForP1) { this.hiddenForP1 = hiddenForP1; }
+
+    public boolean isHiddenForP2() { return hiddenForP2; }
+    public void setHiddenForP2(boolean hiddenForP2) { this.hiddenForP2 = hiddenForP2; }
 
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }

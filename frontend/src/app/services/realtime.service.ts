@@ -22,6 +22,19 @@ export interface RealtimeChatMessageEvent {
   content: string;
   isRead: boolean;
   createdAt: string;
+  editedAt?: string;
+}
+
+export interface RealtimeChatMessageUpdatedEvent {
+  id: string;
+  threadId: string;
+  content: string;
+  editedAt: string;
+}
+
+export interface RealtimeChatMessagesDeletedEvent {
+  messageIds: string[];
+  forEveryone: boolean;
 }
 
 export interface RealtimeCallSignalEvent {
@@ -47,6 +60,12 @@ export class RealtimeService implements OnDestroy {
 
   private chatMessageSubject = new Subject<RealtimeChatMessageEvent>();
   public chatMessage$ = this.chatMessageSubject.asObservable();
+
+  private chatMessageUpdatedSubject = new Subject<RealtimeChatMessageUpdatedEvent>();
+  public chatMessageUpdated$ = this.chatMessageUpdatedSubject.asObservable();
+
+  private chatMessagesDeletedSubject = new Subject<RealtimeChatMessagesDeletedEvent>();
+  public chatMessagesDeleted$ = this.chatMessagesDeletedSubject.asObservable();
 
   private callSignalSubject = new Subject<RealtimeCallSignalEvent>();
   public callSignal$ = this.callSignalSubject.asObservable();
@@ -105,6 +124,10 @@ export class RealtimeService implements OnDestroy {
             this.notificationSubject.next(data.payload as RealtimeNotificationEvent);
           } else if (data.type === 'CHAT_MESSAGE' && data.payload) {
             this.chatMessageSubject.next(data.payload as RealtimeChatMessageEvent);
+          } else if (data.type === 'CHAT_MESSAGE_UPDATED' && data.payload) {
+            this.chatMessageUpdatedSubject.next(data.payload as RealtimeChatMessageUpdatedEvent);
+          } else if (data.type === 'CHAT_MESSAGES_DELETED' && data.payload) {
+            this.chatMessagesDeletedSubject.next(data.payload as RealtimeChatMessagesDeletedEvent);
           } else if (data.type === 'CALL_SIGNAL' && data.payload) {
             this.callSignalSubject.next(data.payload as RealtimeCallSignalEvent);
           } else if (

@@ -13,8 +13,10 @@ import java.util.UUID;
 public interface MessageRepository extends JpaRepository<Message, UUID> {
     List<Message> findByThreadIdOrderByCreatedAtAsc(UUID threadId);
 
-    @Query("SELECT COUNT(m) FROM Message m WHERE m.recipientUserId = :userId AND m.isRead = false")
+    @Query("SELECT COUNT(m) FROM Message m WHERE m.recipientUserId = :userId AND m.isRead = false AND m.deletedForRecipient = false AND m.deletedForEveryone = false")
     long countUnreadByRecipient(@Param("userId") UUID userId);
+
+    List<Message> findByIdIn(java.util.Collection<UUID> ids);
 
     List<Message> findByRecipientUserIdAndIsReadFalse(UUID recipientUserId);
 }
