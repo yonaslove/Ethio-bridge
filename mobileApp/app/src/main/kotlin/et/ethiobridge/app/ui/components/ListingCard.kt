@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import et.ethiobridge.app.data.model.Listing
@@ -38,16 +39,17 @@ fun ListingCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .border(1.dp, WarmTaupe.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
             .clickable { onClick() },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             // Pillar indicator stripe
             Box(
                 modifier = Modifier
-                    .width(6.dp)
+                    .width(5.dp)
                     .fillMaxHeight()
                     .background(pillarColor)
             )
@@ -97,7 +99,9 @@ fun ListingCard(
                     text = listing.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = DeepCharcoal,
-                    maxLines = 1
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -106,7 +110,8 @@ fun ListingCard(
                     text = listing.description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = SlateSteelBlue,
-                    maxLines = 2
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
