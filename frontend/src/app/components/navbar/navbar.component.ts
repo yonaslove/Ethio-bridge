@@ -6,6 +6,7 @@ import { AuthService } from '../../services/auth.service';
 import { ApiService } from '../../services/api.service';
 import { I18nService, Language } from '../../services/i18n.service';
 import { SidebarService } from '../../services/sidebar.service';
+import { ThemeService } from '../../services/theme.service';
 import { RealtimeService, RealtimeCallSignalEvent } from '../../services/realtime.service';
 import { ToastService } from '../../services/toast.service';
 import { User, NotificationItem } from '../../models/models';
@@ -54,8 +55,23 @@ import { Subscription, interval } from 'rxjs';
           </a>
         </div>
 
-        <!-- Right: Lang Toggle + Notifications + User Profile Dropdown -->
+        <!-- Right: Theme Toggle + Lang Toggle + Notifications + User Profile Dropdown -->
         <div class="auth-box">
+          <!-- Light / Dark Theme Toggle -->
+          <button
+            type="button"
+            class="theme-toggle-btn"
+            (click)="themeService.toggleTheme()"
+            [title]="themeService.isDark()
+              ? i18n.translate('Switch to Light Mode', 'ወደ ብርሃን ሁኔታ ቀይር', 'ናብ ብርሃን ቅይር', 'Gara Ifaatti Jijjiiri')
+              : i18n.translate('Switch to Dark Mode', 'ወደ ጨለማ ሁኔታ ቀይር', 'ናብ ጸልማት ቅይር', 'Gara Dukkanaatti Jijjiiri')"
+            aria-label="Toggle Light/Dark Theme">
+            <span class="theme-icon" aria-hidden="true">{{ themeService.isDark() ? '☀️' : '🌙' }}</span>
+            <span class="theme-label">{{ themeService.isDark()
+              ? i18n.translate('Light', 'ብርሃን', 'ብርሃን', 'Ifa')
+              : i18n.translate('Dark', 'ጨለማ', 'ጸልማት', 'Dukkana') }}</span>
+          </button>
+
           <!-- Language Switcher -->
           <div class="lang-select-wrap" [title]="i18n.translate('Select Language', 'ቋንቋ ይምረጡ', 'ቋንቋ ምረጹ', 'Afaan Filadhu')">
             <span class="lang-globe" aria-hidden="true">🌐</span>
@@ -227,7 +243,7 @@ import { Subscription, interval } from 'rxjs';
   styles: [`
     /* Static fixed navbar that NEVER hides when scrolling */
     .navbar {
-      background-color: #FFFFFF;
+      background-color: var(--color-surface);
       border-bottom: 1px solid var(--color-border);
       position: fixed;
       top: 0;
@@ -340,7 +356,32 @@ import { Subscription, interval } from 'rxjs';
     .auth-box {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.65rem;
+    }
+    .theme-toggle-btn {
+      background: var(--color-surface-subtle);
+      border: 1px solid var(--color-border);
+      border-radius: 20px;
+      padding: 0.28rem 0.7rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--color-charcoal);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .theme-toggle-btn:hover {
+      border-color: var(--color-cyan);
+      background: var(--color-cyan-subtle);
+    }
+    .theme-icon {
+      font-size: 0.9rem;
+      line-height: 1;
+    }
+    @media (max-width: 640px) {
+      .theme-label { display: none; }
     }
     .lang-select-wrap {
       background: var(--color-surface-subtle);
@@ -426,7 +467,7 @@ import { Subscription, interval } from 'rxjs';
       right: 0;
       top: 48px;
       width: 340px;
-      background: #FFFFFF;
+      background: var(--color-surface);
       border: 1px solid var(--color-border);
       border-radius: 10px;
       box-shadow: 0 10px 25px rgba(0,0,0,0.12);
@@ -537,7 +578,7 @@ import { Subscription, interval } from 'rxjs';
     }
     .user-profile-pill:hover, .user-profile-pill.active {
       border-color: var(--color-cyan);
-      background: #FFFFFF;
+      background: var(--color-surface);
       box-shadow: 0 2px 6px rgba(28, 184, 205, 0.12);
     }
     .user-avatar {
@@ -601,7 +642,7 @@ import { Subscription, interval } from 'rxjs';
       right: 0;
       top: 48px;
       width: 290px;
-      background: #FFFFFF;
+      background: var(--color-surface);
       border: 1px solid var(--color-border);
       border-radius: 12px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
@@ -803,6 +844,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
     public authService: AuthService,
     private apiService: ApiService,
     public i18n: I18nService,
+    public themeService: ThemeService,
     private router: Router,
     private realtimeService: RealtimeService,
     private toastService: ToastService

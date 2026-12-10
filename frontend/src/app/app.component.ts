@@ -1,4 +1,4 @@
-import { Component, signal, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, signal, inject, effect, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
@@ -8,6 +8,9 @@ import { SidebarComponent } from './components/sidebar/sidebar.component';
 import { FooterComponent } from './components/footer/footer.component';
 import { ToastContainerComponent } from './components/toast-container/toast-container.component';
 import { SidebarService } from './services/sidebar.service';
+import { ThemeService } from './services/theme.service';
+import { I18nService } from './services/i18n.service';
+import { DomTranslationService } from './services/dom-translation.service';
 import { environment } from '../environments/environment';
 
 @Component({
@@ -71,10 +74,21 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly isLandingPage = signal<boolean>(true);
   private keepAliveInterval: any;
 
-  constructor(public sidebarService: SidebarService) {
+  constructor(
+    public sidebarService: SidebarService,
+    public themeService: ThemeService,
+    private i18n: I18nService,
+    private domTranslation: DomTranslationService
+  ) {
     const initialUrl = this.getEffectiveUrl();
     this.updateRouteState(initialUrl);
     this.sidebarService.updateRouteState(initialUrl);
+
+    effect(() => {
+      // Track active language signal so DOM auto-translator re-runs on every language change
+      this.i18n.lang();
+      this.domTranslation.scheduleScan(50);
+    });
 
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd)
@@ -82,10 +96,12 @@ export class AppComponent implements OnInit, OnDestroy {
       const url = e.urlAfterRedirects || e.url;
       this.updateRouteState(url);
       this.sidebarService.updateRouteState(url);
+      this.domTranslation.scheduleScan(120);
     });
   }
 
   ngOnInit(): void {
+    this.domTranslation.start();
     // Ping backend every 10 minutes to prevent Render free-tier cold start (sleeps after 15min idle)
     const backendRoot = environment.apiUrl.replace('/api/v1', '');
     const ping = () => this.http.get(`${backendRoot}/actuator/health`, { responseType: 'json' })

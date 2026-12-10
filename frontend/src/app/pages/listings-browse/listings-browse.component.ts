@@ -87,11 +87,11 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
           <!-- Action buttons -->
           <div class="filter-item filter-actions">
             <button (click)="applyFilters()" class="btn btn-primary" style="margin-top: auto;">{{ i18n.translate('Filter', 'አጣራ') }}</button>
-            <button *ngIf="activeTab === 'listings'" (click)="saveCurrentSearchAsAlert()" class="btn btn-outline" style="margin-top: auto;" title="Create a Job Alert for these filters">
+            <button (click)="saveCurrentSearchAsAlert()" *ngIf="activeTab === 'listings'" class="btn btn-outline" style="margin-top: auto;" [title]="i18n.translate('Create a Job Alert for these filters', 'ለዚህ ፍለጋ የስራ ማንቂያ ይፍጠሩ')">
               🔔 {{ i18n.translate('Save Alert', 'ማንቂያ ፍጠር') }}
             </button>
             <button (click)="toggleMapView()" class="btn btn-outline" style="margin-top: auto;">
-              {{ showMap ? '📋 List View' : '🗺️ Map View' }}
+              {{ showMap ? ('📋 ' + i18n.translate('List View', 'የዝርዝር እይታ', 'ዝርዝር ምርኢት', "Mul'ata Tarree")) : ('🗺️ ' + i18n.translate('Map View', 'የካርታ እይታ', 'ምርኢት ካርታ', "Mul'ata Kaartaa")) }}
             </button>
             <button (click)="resetFilters()" class="btn btn-secondary" style="margin-top: auto;">{{ i18n.translate('Reset', 'አጽዳ') }}</button>
           </div>
@@ -101,7 +101,7 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
       <!-- Interactive Geographic Map View -->
       <app-ethio-map
         *ngIf="showMap"
-        [title]="activeTab === 'listings' ? 'Opportunities by Ethiopian City / Zone' : 'Verified Talent Providers Map'"
+        [title]="activeTab === 'listings' ? i18n.translate('Opportunities by Ethiopian City / Zone', 'ስራዎች በኢትዮጵያ ከተሞች / ዞኖች') : i18n.translate('Verified Talent Providers Map', 'የተረጋገጡ ባለሙያዎች ካርታ')"
         [markers]="mapMarkers"
         height="380px">
       </app-ethio-map>
@@ -133,7 +133,7 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
                   {{ l.listingType === 'JOB' ? i18n.translate('Employment', 'መደበኛ ቅጥር') : l.listingType === 'FREELANCE_PROJECT' ? i18n.translate('Freelance', 'ፍሪላንስ') : i18n.translate('Local Service', 'የአካባቢ አገልግሎት') }}
                 </span>
               </div>
-              <span class="badge badge-status-open">{{ l.status }}</span>
+              <span class="badge badge-status-open">{{ i18n.translateStatus(l.status) }}</span>
             </div>
 
             <h3 class="listing-title">
@@ -151,13 +151,13 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
             </div>
 
             <div class="listing-meta-row">
-              <span class="meta-item">📍 {{ l.locationName ? l.locationName : (l.isRemote ? 'Remote' : 'Addis Ababa') }}</span>
-              <span class="meta-item">🕒 {{ l.availabilityRequired }}</span>
+              <span class="meta-item">📍 {{ l.locationName ? l.locationName : (l.isRemote ? i18n.translate('Remote', 'በርቀት') : i18n.translate('Addis Ababa', 'አዲስ አበባ')) }}</span>
+              <span class="meta-item">🕒 {{ i18n.translateAvailability(l.availabilityRequired) }}</span>
             </div>
 
             <div class="listing-card-bottom">
               <div class="listing-budget">
-                <span *ngIf="l.budgetMax">{{ l.budgetMin ? l.budgetMin + ' - ' : '' }}{{ l.budgetMax }} {{ l.currency }}</span>
+                <span *ngIf="l.budgetMax">{{ l.budgetMin ? l.budgetMin + ' - ' : '' }}{{ l.budgetMax }} {{ i18n.translateCurrency(l.currency) }}</span>
                 <span *ngIf="!l.budgetMax">{{ i18n.translate('Negotiable', 'ተደራዳሪ') }}</span>
               </div>
               <div style="display: flex; gap: 0.4rem; align-items: center;">
@@ -208,16 +208,16 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
                   <span *ngIf="!p.isVerified" class="unverified-pill">{{ i18n.translate('ID Pending / Unverified', 'መታወቂያ ያልተረጋገጠ') }}</span>
                 </div>
               </div>
-              <span class="badge badge-freelance" *ngIf="p.hourlyRate">{{ p.hourlyRate }} ETB/hr</span>
+              <span class="badge badge-freelance" *ngIf="p.hourlyRate">{{ p.hourlyRate }} {{ i18n.translate('ETB/hr', 'ብር/ሰዓት') }}</span>
             </div>
 
             <p class="provider-headline"><strong>{{ p.headline }}</strong></p>
             <p class="listing-desc">{{ p.bio ? (p.bio | slice:0:130) + '...' : '' }}</p>
 
             <div class="listing-meta-row">
-              <span class="meta-item">📍 {{ p.locationName || 'Addis Ababa' }}</span>
-              <span class="meta-item" *ngIf="p.yearsExperience">💼 {{ p.yearsExperience }} yrs exp</span>
-              <span class="meta-item" *ngIf="p.availability">🕒 {{ p.availability }}</span>
+              <span class="meta-item">📍 {{ p.locationName || i18n.translate('Addis Ababa', 'አዲስ አበባ') }}</span>
+              <span class="meta-item" *ngIf="p.yearsExperience">💼 {{ p.yearsExperience }} {{ i18n.translate('yrs exp', 'ዓመት ልምድ') }}</span>
+              <span class="meta-item" *ngIf="p.availability">🕒 {{ i18n.translateAvailability(p.availability) }}</span>
             </div>
 
             <div class="listing-card-bottom">

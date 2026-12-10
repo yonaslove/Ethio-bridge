@@ -56,7 +56,7 @@ import { Listing, ProviderProfile } from '../../models/models';
               <div class="skills-grid">
                 <div *ngFor="let s of listing.skills" class="skill-item-card" [ngClass]="{'skill-req-card': s.requirement === 'REQUIRED'}">
                   <div class="skill-item-title">{{ s.skillName }}</div>
-                  <div class="skill-item-type">{{ s.requirement }} (weight: {{ s.weight }})</div>
+                  <div class="skill-item-type">{{ i18n.translateRequirement(s.requirement) }} ({{ i18n.translate('weight:', 'ክብደት:') }} {{ s.weight }})</div>
                 </div>
               </div>
             </div>
@@ -71,16 +71,16 @@ import { Listing, ProviderProfile } from '../../models/models';
             <div class="overview-item">
               <span class="label">{{ i18n.translate('Budget / Rate', 'በጀት / ክፍያ') }}</span>
               <span class="val highlight">
-                {{ listing.budgetMin ? listing.budgetMin + ' - ' : '' }}{{ listing.budgetMax || i18n.translate('Negotiable', 'ተደራዳሪ') }} {{ listing.currency }}
+                {{ listing.budgetMin ? listing.budgetMin + ' - ' : '' }}{{ listing.budgetMax || i18n.translate('Negotiable', 'ተደራዳሪ') }} {{ i18n.translateCurrency(listing.currency) }}
               </span>
             </div>
             <div class="overview-item">
               <span class="label">{{ i18n.translate('Availability', 'የስራ ዝግጁነት') }}</span>
-              <span class="val">{{ listing.availabilityRequired }}</span>
+              <span class="val">{{ i18n.translateAvailability(listing.availabilityRequired) }}</span>
             </div>
             <div class="overview-item">
               <span class="label">{{ i18n.translate('Seniority', 'የስራ ደረጃ') }}</span>
-              <span class="val">{{ listing.seniority }}</span>
+              <span class="val">{{ i18n.translateSeniority(listing.seniority) }}</span>
             </div>
             <div class="overview-item">
               <span class="label">{{ i18n.translate('Remote Status', 'የርቀት ስራ') }}</span>

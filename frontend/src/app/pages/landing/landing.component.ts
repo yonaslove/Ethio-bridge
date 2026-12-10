@@ -401,7 +401,7 @@ import { Listing, User } from '../../models/models';
                     {{ l.listingType === 'JOB' ? i18n.translate('Job', 'መደበኛ ስራ') : l.listingType === 'FREELANCE_PROJECT' ? i18n.translate('Freelance', 'ፍሪላንስ') : i18n.translate('Local Service', 'የአካባቢ አገልግሎት') }}
                   </span>
                 </div>
-                <span class="badge badge-status-open">{{ l.status }}</span>
+                <span class="badge badge-status-open">{{ i18n.translateStatus(l.status) }}</span>
               </div>
               <h3 class="listing-card-title">
                 <a [routerLink]="['/listings', l.id]">{{ l.title }}</a>
@@ -417,7 +417,7 @@ import { Listing, User } from '../../models/models';
 
               <div class="listing-card-footer">
                 <div class="listing-rate">
-                  <span *ngIf="l.budgetMax">{{ l.budgetMin ? l.budgetMin + ' - ' : '' }}{{ l.budgetMax }} {{ l.currency }}</span>
+                  <span *ngIf="l.budgetMax">{{ l.budgetMin ? l.budgetMin + ' - ' : '' }}{{ l.budgetMax }} {{ i18n.translateCurrency(l.currency) }}</span>
                   <span *ngIf="!l.budgetMax">{{ i18n.t('recent.negotiable') }}</span>
                 </div>
                 <div class="listing-btns">

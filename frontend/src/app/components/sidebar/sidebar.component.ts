@@ -322,7 +322,7 @@ import { Subscription, interval } from 'rxjs';
       left: 0;
       bottom: 0;
       width: 260px;
-      background: #FFFFFF;
+      background: var(--color-surface);
       border-right: 1px solid var(--color-border);
       z-index: 900;
       display: flex;
@@ -338,7 +338,7 @@ import { Subscription, interval } from 'rxjs';
       flex-direction: column;
       height: 100%;
       overflow: hidden;
-      background: #FAF9F6;
+      background: var(--color-surface-subtle);
     }
     .sidebar-backdrop {
       display: none;

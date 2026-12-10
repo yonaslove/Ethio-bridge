@@ -20,6 +20,12 @@ export class I18nService {
   ];
 
   private currentLang = signal<Language>('en');
+  private knownByLang: Record<Language, Set<string>> = {
+    en: new Set<string>(),
+    am: new Set<string>(),
+    ti: new Set<string>(),
+    om: new Set<string>()
+  };
 
   readonly lang = this.currentLang.asReadonly();
 
@@ -2163,12 +2169,100 @@ export class I18nService {
   };
 
   constructor() {
+    this.seedKnownTranslations();
     if (typeof window !== 'undefined' && window.localStorage) {
       const saved = localStorage.getItem('eb_lang') as Language;
       if (saved === 'en' || saved === 'am' || saved === 'ti' || saved === 'om') {
         this.currentLang.set(saved);
       }
     }
+  }
+
+  private seedKnownTranslations(): void {
+    (['am', 'ti', 'om'] as Language[]).forEach(l => {
+      const tMap = this.translations[l];
+      if (tMap) {
+        Object.values(tMap).forEach(v => {
+          if (v) this.knownByLang[l].add(v.trim());
+        });
+      }
+    });
+    (['ti', 'om'] as const).forEach(l => {
+      const pMap = this.phraseTranslations[l];
+      if (pMap) {
+        Object.values(pMap).forEach(v => {
+          if (v) this.knownByLang[l].add(v.trim());
+        });
+      }
+    });
+  }
+
+  isKnownTranslation(text: string, lang: Language): boolean {
+    if (!text) return false;
+    return this.knownByLang[lang]?.has(text.trim()) || false;
+  }
+
+  translateStatus(status?: string | null): string {
+    const raw = (status || '').trim().toUpperCase();
+    switch (raw) {
+      case 'OPEN': return this.translate('OPEN', 'ክፍት', 'ክፉት', 'Banaa');
+      case 'CLOSED': return this.translate('CLOSED', 'ዝግ', 'ዕጹው', 'Cufaa');
+      case 'DRAFT': return this.translate('DRAFT', 'ረቂቅ', 'ድራፍት', 'Wixinee');
+      case 'FILLED': return this.translate('FILLED', 'ተይዟል', 'ተተኪኡ', 'Guutameera');
+      case 'ACTIVE': return this.translate('ACTIVE', 'ንቁ', 'ንጡፍ', 'Hojii irra');
+      case 'PENDING': return this.translate('PENDING', 'በመጠባበቅ ላይ', 'ኣብ ምጽባይ', 'Eegamaa jira');
+      case 'FUNDED': return this.translate('FUNDED', 'ተከፍሏል', 'ተኸፊሉ', 'Kaffalameera');
+      case 'COMPLETED': return this.translate('COMPLETED', 'ተጠናቋል', 'ተዛዚሙ', 'Xumurameera');
+      case 'APPROVED': return this.translate('APPROVED', 'ጸድቋል', 'ጸዲቑ', 'Mirkaneeffameera');
+      case 'REJECTED': return this.translate('REJECTED', 'ውድቅ ተደርጓል', 'ተነጺጉ', 'Kufameera');
+      case 'SUBMITTED': return this.translate('SUBMITTED', 'ቀርቧል', 'ቀሪቡ', 'Dhiyaateera');
+      case 'SHORTLISTED': return this.translate('SHORTLISTED', 'ተመርጧል', 'ተሓሪዩ', 'Filatameera');
+      case 'OFFERED': return this.translate('OFFERED', 'ውል ቀርቧል', 'ውዕል ቀሪቡ', 'Waliigalteen dhiyaate');
+      case 'ACCEPTED': return this.translate('ACCEPTED', 'ተቀባይነት አግኝቷል', 'ተቐባልነት ረኺቡ', 'Fudhatameera');
+      case 'WITHDRAWN': return this.translate('WITHDRAWN', 'ተሰርዟል', 'ተሰሪዙ', 'Haqameera');
+      case 'RELEASED': return this.translate('RELEASED', 'ተለቋል', 'ተለቒቑ', 'Gad-lakkifame');
+      case 'DISPUTED': return this.translate('DISPUTED', 'አከራካሪ', 'ክትዕ', 'Wal-diddaa');
+      default: return status || '';
+    }
+  }
+
+  translateAvailability(availability?: string | null): string {
+    const raw = (availability || '').trim().toUpperCase().replace(/\s+/g, '_');
+    switch (raw) {
+      case 'FULL_TIME': return this.translate('Full-Time', 'ሙሉ ጊዜ', 'ምሉእ ግዜ', 'Yeroo Guutuu');
+      case 'PART_TIME': return this.translate('Part-Time', 'የትርፍ ጊዜ', 'ክፋል ግዜ', 'Yeroo Gartokkee');
+      case 'HOURLY': return this.translate('Hourly', 'በሰዓት', 'ብሰዓት', 'Sa\'aatiin');
+      case 'ONE_OFF': return this.translate('One-off Gig', 'አንድ ጊዜ ስራ', 'ሓደ ግዜ', 'Hojii Yeroo Tokkoo');
+      case 'ON_SITE': return this.translate('On-Site', 'በቦታው', 'ኣብ ቦታ', 'Bakka Hojiitti');
+      case 'HYBRID': return this.translate('Hybrid', 'ድብልቅ', 'ድብልቕ', 'Makaa');
+      case 'REMOTE': return this.translate('Remote', 'በርቀት', 'ርሑቕ', 'Fageenyaan');
+      default: return availability || '';
+    }
+  }
+
+  translateSeniority(seniority?: string | null): string {
+    const raw = (seniority || '').trim().toUpperCase();
+    switch (raw) {
+      case 'JUNIOR': return this.translate('Junior', 'ጀማሪ', 'ጀማሪ', 'Jalqabaa');
+      case 'MID': return this.translate('Mid-Level', 'መካከለኛ', 'ማእከላይ', 'Giddu-galeessaa');
+      case 'SENIOR': return this.translate('Senior', 'ሲኒየር / ከፍተኛ', 'ላዕለዋይ', 'Olaanaa');
+      case 'ANY': return this.translate('Any Level', 'ማንኛውም ደረጃ', 'ዝኾነ ደረጃ', 'Sadarkaa Kamuu');
+      default: return seniority || '';
+    }
+  }
+
+  translateRequirement(req?: string | null): string {
+    const raw = (req || '').trim().toUpperCase();
+    if (raw === 'REQUIRED') return this.translate('REQUIRED', 'አስፈላጊ', 'ኣድላዪ', 'Dirqama');
+    if (raw === 'PREFERRED') return this.translate('PREFERRED', 'ተመራጭ', 'ተመራጺ', 'Filatamaa');
+    return req || '';
+  }
+
+  translateCurrency(currency?: string | null): string {
+    if (!currency || currency.toUpperCase() === 'ETB') {
+      return this.translate('ETB', 'ብር', 'ብር', 'ETB');
+    }
+    return currency;
   }
 
   setLanguage(lang: Language): void {
@@ -2206,13 +2300,18 @@ export class I18nService {
       return en;
     }
     if (lang === 'am') {
+      if (am) this.knownByLang.am.add(am.trim());
       return am;
     }
     if (lang === 'ti') {
-      return ti ?? this.phraseTranslations.ti[en] ?? this.translateDynamic('ti', en) ?? en;
+      const resolved = ti ?? this.phraseTranslations.ti[en] ?? this.translateDynamic('ti', en) ?? en;
+      if (ti) this.knownByLang.ti.add(ti.trim());
+      return resolved;
     }
     if (lang === 'om') {
-      return om ?? this.phraseTranslations.om[en] ?? this.translateDynamic('om', en) ?? en;
+      const resolved = om ?? this.phraseTranslations.om[en] ?? this.translateDynamic('om', en) ?? en;
+      if (om) this.knownByLang.om.add(om.trim());
+      return resolved;
     }
     return en;
   }
