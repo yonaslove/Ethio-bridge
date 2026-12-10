@@ -826,10 +826,41 @@ html.dark-theme .footer-col a:hover {
   color: #22D3EE !important;
 }
 
-html.dark-theme :is(.pillar-card, .listing-item-card, .metric-card, .hero-visual-card, .stat-box, .feature-box) {
+html.dark-theme :is(.pillar-card, .listing-item-card, .metric-card, .hero-visual-card, .stat-box, .feature-box, .factor-card, .factor-item, .score-box, .score-card, .match-score-box, .candidate-card, .application-card, .info-card, .summary-card, .panel-card, .sidebar-header, .sidebar-footer) {
   background-color: var(--color-surface) !important;
+  background: var(--color-surface) !important;
   border-color: var(--color-border) !important;
-  color: var(--color-charcoal);
+  color: var(--color-charcoal) !important;
+}
+
+html.dark-theme .sidebar-item {
+  color: #CBD5E1 !important;
+}
+
+html.dark-theme .sidebar-item:hover {
+  background-color: rgba(34, 211, 238, 0.1) !important;
+  color: #22D3EE !important;
+}
+
+html.dark-theme .sidebar-item.active {
+  background-color: rgba(34, 211, 238, 0.16) !important;
+  color: #22D3EE !important;
+}
+
+html.dark-theme .nav-group-title {
+  color: #94A3B8 !important;
+}
+
+html.dark-theme :is(.tab-btn, .view-toggle-btn, .mode-btn, .toggle-btn, .btn-tab, .pill-btn):not(.active) {
+  background-color: #1E293B !important;
+  color: #CBD5E1 !important;
+  border-color: #334155 !important;
+}
+
+html.dark-theme :is(.tab-btn, .view-toggle-btn, .mode-btn, .toggle-btn, .btn-tab, .pill-btn).active {
+  background-color: #22D3EE !important;
+  color: #0B1120 !important;
+  border-color: #22D3EE !important;
 }
 
 html.dark-theme input:-webkit-autofill,
