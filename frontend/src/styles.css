@@ -826,11 +826,16 @@ html.dark-theme .footer-col a:hover {
   color: #22D3EE !important;
 }
 
-html.dark-theme :is(.pillar-card, .listing-item-card, .metric-card, .hero-visual-card, .stat-box, .feature-box, .factor-card, .factor-item, .score-box, .score-card, .match-score-box, .candidate-card, .application-card, .info-card, .summary-card, .panel-card, .sidebar-header, .sidebar-footer) {
+html.dark-theme :is(.pillar-card, .listing-item-card, .metric-card, .hero-visual-card, .stat-box, .feature-box, .factor-card, .factor-item, .score-box, .score-card, .match-score-box, .candidate-card, .application-card, .info-card, .summary-card, .panel-card, .sidebar-header, .sidebar-footer, .workplace-card, .workplace-card-body, .role-showcase-card, .role-card-body, .cta-card) {
   background-color: var(--color-surface) !important;
   background: var(--color-surface) !important;
   border-color: var(--color-border) !important;
   color: var(--color-charcoal) !important;
+}
+
+html.dark-theme :is(.hero-section, .workplace-showcase-section, .pillars-section, .recent-section, .stats-section, .cta-section) {
+  background: var(--color-bg) !important;
+  background-color: var(--color-bg) !important;
 }
 
 html.dark-theme .sidebar-item {
