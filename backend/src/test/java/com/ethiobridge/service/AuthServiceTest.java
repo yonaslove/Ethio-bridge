@@ -217,4 +217,65 @@ public class AuthServiceTest {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> authService.register(req));
         assertEquals(org.springframework.http.HttpStatus.CONFLICT, ex.getStatusCode());
     }
+
+    @Test
+    @DisplayName("registration phone OTP verification issues token and marks registered user phoneVerified")
+    void testRegistrationPhoneOtpVerificationFlow() {
+        String rawPhone = "0911223344";
+        String normalized = "+251911223344";
+        when(smsService.normalizeEthiopianPhone(rawPhone)).thenReturn(normalized);
+        when(smsService.isValidEthiopianPhone(normalized)).thenReturn(true);
+        when(smsService.isValidEthiopianPhone(rawPhone)).thenReturn(true);
+        when(smsService.sendOtp(normalized, "REGISTER"))
+                .thenReturn(new SmsService.OtpSendResult("482910", "+251911***44", false));
+        when(smsService.verifyOtp(normalized, "482910", "REGISTER")).thenReturn(true);
+
+        SmsService.OtpSendResult sendResult = authService.sendRegistrationPhoneOtp(rawPhone);
+        assertEquals("482910", sendResult.code());
+
+        String verificationToken = authService.verifyRegistrationPhoneOtp(rawPhone, "482910");
+        assertNotNull(verificationToken);
+        assertTrue(verificationToken.startsWith("eb-reg-phone-"));
+
+        String email = "verifiedphone@ethiobridge.et";
+        RegisterRequest req = new RegisterRequest();
+        req.setEmail(email);
+        req.setPassword("SecurePass123");
+        req.setFullName("Meron Alemu");
+        req.setRole("SEEKER");
+        req.setPhoneNumber(rawPhone);
+        req.setPhoneVerificationToken(verificationToken);
+
+        when(appUserRepository.findByEmail(email)).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("SecurePass123")).thenReturn("encoded_pass");
+        when(appUserRepository.saveAndFlush(any(AppUser.class))).thenAnswer(i -> {
+            AppUser u = i.getArgument(0);
+            u.setId(UUID.randomUUID());
+            return u;
+        });
+
+        AuthResponseDto resp = authService.register(req);
+        assertTrue(resp.getUser().isPhoneVerified());
+        assertEquals(normalized, resp.getUser().getPhoneNumber());
+    }
+
+    @Test
+    @DisplayName("register rejects invalid or tampered phone verification token")
+    void testRegisterRejectsInvalidPhoneVerificationToken() {
+        String email = "badtoken@ethiobridge.et";
+        RegisterRequest req = new RegisterRequest();
+        req.setEmail(email);
+        req.setPassword("SecurePass123");
+        req.setFullName("Tamper Test");
+        req.setRole("SEEKER");
+        req.setPhoneNumber("0911223344");
+        req.setPhoneVerificationToken("eb-reg-phone-fake-token");
+
+        when(appUserRepository.findByEmail(email)).thenReturn(Optional.empty());
+        when(smsService.isValidEthiopianPhone("0911223344")).thenReturn(true);
+        when(smsService.normalizeEthiopianPhone("0911223344")).thenReturn("+251911223344");
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> authService.register(req));
+        assertEquals(org.springframework.http.HttpStatus.BAD_REQUEST, ex.getStatusCode());
+    }
 }

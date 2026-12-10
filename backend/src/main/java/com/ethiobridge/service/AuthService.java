@@ -76,6 +76,14 @@ public class AuthService {
     private static final long RESET_TTL_MILLIS = 15 * 60 * 1000L; // 15 mins
     private static final Map<String, ResetDetails> PASSWORD_RESET_TOKENS = new ConcurrentHashMap<>();
 
+    public record RegistrationPhoneVerification(String normalizedPhone, long expiresAtMillis) {
+        public boolean isExpired() {
+            return System.currentTimeMillis() > expiresAtMillis;
+        }
+    }
+    private static final long REG_PHONE_TOKEN_TTL_MILLIS = 30 * 60 * 1000L; // 30 mins
+    private static final Map<String, RegistrationPhoneVerification> REGISTRATION_PHONE_VERIFICATIONS = new ConcurrentHashMap<>();
+
     private static final int MAX_FAILED_ATTEMPTS = 5;
     private static final long LOCK_TIME_MILLIS = 15 * 60 * 1000L; // 15 minutes
     private static final Map<String, FailedAttemptTracker> FAILED_ATTEMPTS = new ConcurrentHashMap<>();
@@ -326,11 +334,27 @@ public class AuthService {
         user.setRoles(assignedRoles);
 
         if (req.getPhoneNumber() != null && !req.getPhoneNumber().isBlank()) {
-            String phone = req.getPhoneNumber().trim();
-            if (smsService != null && smsService.isValidEthiopianPhone(phone)) {
-                user.setPhoneNumber(smsService.normalizeEthiopianPhone(phone));
-            } else {
-                user.setPhoneNumber(phone);
+            String rawPhone = req.getPhoneNumber().trim();
+            String normalizedPhone = (smsService != null && smsService.isValidEthiopianPhone(rawPhone))
+                    ? smsService.normalizeEthiopianPhone(rawPhone)
+                    : rawPhone;
+            user.setPhoneNumber(normalizedPhone);
+
+            if (req.getPhoneVerificationToken() != null && !req.getPhoneVerificationToken().isBlank()) {
+                String regToken = req.getPhoneVerificationToken().trim();
+                RegistrationPhoneVerification verification = REGISTRATION_PHONE_VERIFICATIONS.remove(regToken);
+                if (verification == null || verification.isExpired()
+                        || !verification.normalizedPhone().equals(normalizedPhone)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Phone verification token is invalid or expired. Please verify your phone number again.");
+                }
+                user.setPhoneVerified(true);
+            } else if (req.getPhoneOtpCode() != null && !req.getPhoneOtpCode().isBlank()) {
+                if (smsService == null || !smsService.isValidEthiopianPhone(normalizedPhone)
+                        || !smsService.verifyOtp(normalizedPhone, req.getPhoneOtpCode(), "REGISTER")) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired phone OTP code");
+                }
+                user.setPhoneVerified(true);
             }
         }
 
@@ -550,6 +574,36 @@ public class AuthService {
         }
     }
 
+    public SmsService.OtpSendResult sendRegistrationPhoneOtp(String phoneNumber) {
+        if (smsService == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "SMS service unavailable");
+        }
+        String normalized = smsService.normalizeEthiopianPhone(phoneNumber);
+        if (normalized == null || !smsService.isValidEthiopianPhone(normalized)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid Ethiopian phone number (09... or 07...)");
+        }
+        return smsService.sendOtp(normalized, "REGISTER");
+    }
+
+    public String verifyRegistrationPhoneOtp(String phoneNumber, String code) {
+        if (smsService == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "SMS service unavailable");
+        }
+        String normalized = smsService.normalizeEthiopianPhone(phoneNumber);
+        if (normalized == null || !smsService.isValidEthiopianPhone(normalized)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid Ethiopian phone number (09... or 07...)");
+        }
+        if (code == null || code.isBlank() || !smsService.verifyOtp(normalized, code, "REGISTER")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired OTP code");
+        }
+        String verificationToken = "eb-reg-phone-" + UUID.randomUUID();
+        REGISTRATION_PHONE_VERIFICATIONS.put(
+                verificationToken,
+                new RegistrationPhoneVerification(normalized, System.currentTimeMillis() + REG_PHONE_TOKEN_TTL_MILLIS)
+        );
+        return verificationToken;
+    }
+
     public SmsService.OtpSendResult sendPhoneVerification(UUID userId, String phoneNumber) {
         AppUser user = appUserRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
@@ -738,6 +792,9 @@ public class AuthService {
         }
         if (PASSWORD_RESET_TOKENS.size() > 1000) {
             PASSWORD_RESET_TOKENS.entrySet().removeIf(e -> e.getValue().isExpired());
+        }
+        if (REGISTRATION_PHONE_VERIFICATIONS.size() > 2000) {
+            REGISTRATION_PHONE_VERIFICATIONS.entrySet().removeIf(e -> e.getValue().isExpired());
         }
         if (FAILED_ATTEMPTS.size() > 2000) {
             long now = System.currentTimeMillis();

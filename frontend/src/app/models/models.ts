@@ -239,6 +239,8 @@ export interface RegisterPayload {
   initialSkillIds?: number[];
   customSkills?: string[];
   phoneNumber?: string;
+  phoneOtpCode?: string;
+  phoneVerificationToken?: string;
   avatarUrl?: string;
   portfolioUrl?: string;
   yearsExperience?: number;

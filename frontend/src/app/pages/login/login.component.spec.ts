@@ -14,7 +14,7 @@ describe('LoginComponent', () => {
   beforeEach(async () => {
     authServiceSpy = jasmine.createSpyObj(
       'AuthService',
-      ['login', 'pingWarmup', 'getDemoPersonas', 'quickLoginAs', 'sendLoginPhoneOtp', 'loginWithPhoneOtp'],
+      ['login', 'pingWarmup', 'getDemoPersonas', 'quickLoginAs'],
       { currentUser$: of(null) }
     );
     authServiceSpy.getDemoPersonas.and.returnValue(of([]));
@@ -38,14 +38,12 @@ describe('LoginComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should toggle password visibility and login modes', () => {
+  it('should toggle password visibility and render email/password login without phone OTP tab', () => {
     expect(component.showPassword).toBeFalse();
     component.showPassword = true;
     expect(component.showPassword).toBeTrue();
-
-    expect(component.loginMode).toBe('PASSWORD');
-    component.loginMode = 'PHONE_OTP';
-    expect(component.loginMode).toBe('PHONE_OTP');
+    const text = fixture.nativeElement.textContent || '';
+    expect(text).not.toContain('Phone SMS OTP');
   });
 
   it('should call quickLoginAs for quick persona sign-in', () => {

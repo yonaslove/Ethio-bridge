@@ -143,6 +143,20 @@ export class AuthService {
     return this.http.post<{ verified: boolean; message: string }>(`${this.apiBaseUrl}/auth/verify-phone-otp`, { code, phoneNumber }, { headers: this.getAuthHeaders() });
   }
 
+  public sendRegistrationPhoneOtp(phoneNumber: string): Observable<{ message: string; otpCode?: string; phone?: string; liveDispatched?: boolean }> {
+    return this.http.post<{ message: string; otpCode?: string; phone?: string; liveDispatched?: boolean }>(
+      `${this.apiBaseUrl}/auth/register/send-phone-otp`,
+      { phoneNumber }
+    );
+  }
+
+  public verifyRegistrationPhoneOtp(phoneNumber: string, code: string): Observable<{ verified: boolean; verificationToken: string; message: string }> {
+    return this.http.post<{ verified: boolean; verificationToken: string; message: string }>(
+      `${this.apiBaseUrl}/auth/register/verify-phone-otp`,
+      { phoneNumber, code }
+    );
+  }
+
   public refreshToken(): Observable<AuthResponse> {
     const rf = localStorage.getItem('ethiobridge_refresh_token');
     return this.http.post<AuthResponse>(`${this.apiBaseUrl}/auth/refresh`, { refreshToken: rf }).pipe(

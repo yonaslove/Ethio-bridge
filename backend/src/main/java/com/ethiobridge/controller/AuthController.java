@@ -41,6 +41,34 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(resp);
     }
 
+    @PostMapping("/register/send-phone-otp")
+    public ResponseEntity<Map<String, Object>> sendRegistrationPhoneOtp(@RequestBody Map<String, String> body) {
+        String phone = body.get("phoneNumber");
+        com.ethiobridge.service.SmsService.OtpSendResult result = authService.sendRegistrationPhoneOtp(phone);
+        Map<String, Object> resp = new java.util.HashMap<>();
+        resp.put("phone", result.maskedPhone());
+        resp.put("liveDispatched", result.liveGatewayDispatched());
+        if (result.liveGatewayDispatched()) {
+            resp.put("message", "Verification OTP sent via SMS to " + result.maskedPhone());
+        } else {
+            resp.put("message", "Verification OTP sent to " + result.maskedPhone() + " [Carrier Code: " + result.code() + "]");
+            resp.put("otpCode", result.code());
+        }
+        return ResponseEntity.ok(resp);
+    }
+
+    @PostMapping("/register/verify-phone-otp")
+    public ResponseEntity<Map<String, Object>> verifyRegistrationPhoneOtp(@RequestBody Map<String, String> body) {
+        String phone = body.get("phoneNumber");
+        String code = body.get("code");
+        String verificationToken = authService.verifyRegistrationPhoneOtp(phone, code);
+        return ResponseEntity.ok(Map.of(
+                "verified", true,
+                "verificationToken", verificationToken,
+                "message", "Phone number verified successfully"
+        ));
+    }
+
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponseDto> refreshToken(@RequestBody Map<String, String> body) {
         String refreshToken = body.get("refreshToken");

@@ -28,6 +28,8 @@ public class RegisterRequest {
     private List<Long> initialSkillIds;
     private List<String> customSkills;
     private String phoneNumber;
+    private String phoneOtpCode;
+    private String phoneVerificationToken;
     private String avatarUrl;
     private String portfolioUrl;
     private Integer yearsExperience;
@@ -67,6 +69,12 @@ public class RegisterRequest {
 
     public String getPhoneNumber() { return phoneNumber; }
     public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+
+    public String getPhoneOtpCode() { return phoneOtpCode; }
+    public void setPhoneOtpCode(String phoneOtpCode) { this.phoneOtpCode = phoneOtpCode; }
+
+    public String getPhoneVerificationToken() { return phoneVerificationToken; }
+    public void setPhoneVerificationToken(String phoneVerificationToken) { this.phoneVerificationToken = phoneVerificationToken; }
 
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }

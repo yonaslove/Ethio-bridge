@@ -160,6 +160,86 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
               </div>
             </div>
 
+            <!-- Phone Number & SMS OTP Verification (All Roles) -->
+            <div class="phone-verify-card">
+              <div class="phone-verify-header">
+                <label for="phoneNumber" class="form-label" style="margin: 0;">
+                  📱 {{ i18n.translate('Ethiopian Mobile Number (SMS OTP Verification)', 'የኢትዮጵያ ስልክ ቁጥር (በSMS OTP ማረጋገጫ)', 'ቁጽሪ ሞባይል ኢትዮጵያ (OTP መረጋገጺ)', 'Lakkoofsa Bilbilaa (Mirkaneessa SMS OTP)') }}
+                </label>
+                <span *ngIf="phoneVerified" class="phone-verified-pill">
+                  ✓ {{ i18n.translate('Phone Verified', 'ስልኩ ተረጋግጧል') }}
+                </span>
+              </div>
+
+              <div class="phone-otp-row">
+                <div class="input-with-prefix" style="flex: 1;">
+                  <span class="input-prefix">🇪🇹 +251</span>
+                  <input
+                    type="tel"
+                    id="phoneNumber"
+                    name="phoneNumber"
+                    [(ngModel)]="phoneNumber"
+                    (ngModelChange)="onPhoneNumberChanged()"
+                    placeholder="911 234567"
+                    class="form-input clean-input with-prefix"
+                    [disabled]="loading || phoneVerified"
+                  />
+                </div>
+
+                <button
+                  *ngIf="!phoneVerified"
+                  type="button"
+                  (click)="sendRegistrationOtp()"
+                  class="btn btn-secondary btn-otp-action"
+                  [disabled]="loading || otpSending || !phoneNumber.trim()">
+                  {{ otpSending
+                    ? i18n.translate('Sending...', 'በመላክ ላይ...')
+                    : (otpSent ? i18n.translate('Resend OTP', 'ኮድ ድጋሚ ላክ') : i18n.translate('Send OTP', 'OTP ኮድ ላክ', 'OTP ስደድ', 'OTP Ergi')) }}
+                </button>
+
+                <button
+                  *ngIf="phoneVerified"
+                  type="button"
+                  (click)="resetPhoneVerification()"
+                  class="btn btn-secondary btn-otp-action"
+                  [disabled]="loading">
+                  {{ i18n.translate('Change', 'ቀይር') }}
+                </button>
+              </div>
+
+              <div *ngIf="otpSent && !phoneVerified" class="otp-code-verify-row">
+                <input
+                  type="text"
+                  id="regOtpCode"
+                  name="regOtpCode"
+                  [(ngModel)]="otpCode"
+                  maxlength="6"
+                  [placeholder]="i18n.translate('Enter 6-digit SMS code', 'ባለ 6-አሃዝ SMS ኮድ ያስገቡ', '6-ኣሃዝ ኮድ ኣእቱ', 'Koodii Diijitii 6 Galchi')"
+                  class="form-input clean-input otp-code-input"
+                  [disabled]="loading || otpVerifying"
+                />
+                <button
+                  type="button"
+                  (click)="verifyRegistrationOtp()"
+                  class="btn btn-primary btn-otp-action"
+                  [disabled]="loading || otpVerifying || !otpCode.trim()">
+                  {{ otpVerifying
+                    ? i18n.translate('Verifying...', 'በማረጋገጥ ላይ...')
+                    : i18n.translate('Verify Phone', 'ስልክ አረጋግጥ', 'ስልኪ ኣረጋግጽ', 'Bilbila Mirkaneessi') }}
+                </button>
+              </div>
+
+              <div *ngIf="otpStatusMessage" class="otp-status-banner" [class.otp-status-success]="phoneVerified">
+                <span>{{ phoneVerified ? '✓' : '📩' }} {{ otpStatusMessage }}</span>
+              </div>
+              <div *ngIf="otpErrorMessage" class="otp-error-banner">
+                <span>⚠️ {{ otpErrorMessage }}</span>
+              </div>
+              <span class="field-hint">
+                {{ i18n.translate('Verify your Ethiopian phone number via 6-digit SMS OTP during registration for account security and instant payout alerts.', 'ለአካውንት ደህንነት እና ለክፍያ ማሳወቂያ የስልክ ቁጥርዎን በSMS OTP ኮድ ያረጋግጡ።') }}
+              </span>
+            </div>
+
             <div class="form-grid">
               <!-- Location with Other Option -->
               <div class="form-group">
@@ -305,40 +385,20 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
               </div>
             </div>
 
-            <!-- Contact & Online Presence -->
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="phoneNumber" class="form-label">
-                  📞 {{ i18n.translate('Phone Number / Telegram Contact *', 'ስልክ ቁጥር / የቴሌግራም አድራሻ *') }}
-                </label>
-                <div class="input-with-prefix">
-                  <span class="input-prefix">🇪🇹 +251</span>
-                  <input
-                    type="tel"
-                    id="phoneNumber"
-                    name="phoneNumber"
-                    [(ngModel)]="phoneNumber"
-                    placeholder="911 234567"
-                    class="form-input clean-input with-prefix"
-                  />
-                </div>
-                <span class="field-hint">{{ i18n.translate('Used for SMS booking alerts and Fayda ID verification.', 'ለ SMS ማሳወቂያዎች እና ለፋይዳ ማረጋገጫ ያገለግላል።') }}</span>
-              </div>
-
-              <div class="form-group">
-                <label for="portfolioUrl" class="form-label">
-                  🌐 {{ i18n.translate('Portfolio / GitHub / Work Link', 'የስራ ማሳያ / GitHub / የፖርትፎሊዮ ሊንክ') }}
-                </label>
-                <input
-                  type="url"
-                  id="portfolioUrl"
-                  name="portfolioUrl"
-                  [(ngModel)]="portfolioUrl"
-                  placeholder="https://github.com/myname or https://myportfolio.et"
-                  class="form-input clean-input"
-                />
-                <span class="field-hint">{{ i18n.translate('Showcase your past projects, GitHub code, or Behance samples.', 'ያከናወኗቸውን ፕሮጀክቶች፣ የጊትሀብ ኮድ ወይም ዲዛይኖችን ያጋሩ።') }}</span>
-              </div>
+            <!-- Online Presence -->
+            <div class="form-group">
+              <label for="portfolioUrl" class="form-label">
+                🌐 {{ i18n.translate('Portfolio / GitHub / Work Link', 'የስራ ማሳያ / GitHub / የፖርትፎሊዮ ሊንክ') }}
+              </label>
+              <input
+                type="url"
+                id="portfolioUrl"
+                name="portfolioUrl"
+                [(ngModel)]="portfolioUrl"
+                placeholder="https://github.com/myname or https://myportfolio.et"
+                class="form-input clean-input"
+              />
+              <span class="field-hint">{{ i18n.translate('Showcase your past projects, GitHub code, or Behance samples.', 'ያከናወኗቸውን ፕሮጀክቶች፣ የጊትሀብ ኮድ ወይም ዲዛይኖችን ያጋሩ።') }}</span>
             </div>
 
             <!-- Rates & Experience -->
@@ -882,6 +942,77 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
       border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
       flex: 1;
     }
+    .phone-verify-card {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      margin: 0.5rem 0 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .phone-verify-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .phone-verified-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.2rem 0.65rem;
+      border-radius: 9999px;
+      background: #DCFCE7;
+      color: #166534;
+      border: 1px solid #86EFAC;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .phone-otp-row,
+    .otp-code-verify-row {
+      display: flex;
+      gap: 0.6rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .otp-code-input {
+      flex: 1;
+      min-width: 180px;
+      letter-spacing: 0.15em;
+      font-weight: 700;
+    }
+    .btn-otp-action {
+      white-space: nowrap;
+      padding: 0.62rem 1rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .otp-status-banner {
+      background: rgba(28, 184, 205, 0.12);
+      border-left: 4px solid var(--color-cyan);
+      color: #0E7F8F;
+      padding: 0.55rem 0.85rem;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .otp-status-banner.otp-status-success {
+      background: #ECFDF5;
+      border-left-color: #10B981;
+      color: #065F46;
+    }
+    .otp-error-banner {
+      background: rgba(211, 47, 47, 0.1);
+      border-left: 4px solid var(--color-danger);
+      color: var(--color-danger);
+      padding: 0.55rem 0.85rem;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
     /* Languages */
     .language-chips-row {
       display: flex;
@@ -1136,8 +1267,18 @@ export class RegisterComponent implements OnInit {
   headline = '';
   bio = '';
 
-  // Provider Specific Information
+  // Phone & OTP Verification state
   phoneNumber = '';
+  otpCode = '';
+  otpSent = false;
+  otpSending = false;
+  otpVerifying = false;
+  phoneVerified = false;
+  phoneVerificationToken = '';
+  otpStatusMessage = '';
+  otpErrorMessage = '';
+
+  // Provider Specific Information
   avatarUrl = '';
   portfolioUrl = '';
   yearsExperience: number | null = 3;
@@ -1312,6 +1453,70 @@ export class RegisterComponent implements OnInit {
     }
   }
 
+  formatPhonePayload(): string | undefined {
+    const raw = this.phoneNumber.trim();
+    if (!raw) return undefined;
+    if (raw.startsWith('+251')) return raw;
+    if (raw.startsWith('251')) return `+${raw}`;
+    return `+251${raw.replace(/^0+/, '')}`;
+  }
+
+  onPhoneNumberChanged(): void {
+    this.otpSent = false;
+    this.otpCode = '';
+    this.phoneVerified = false;
+    this.phoneVerificationToken = '';
+    this.otpStatusMessage = '';
+    this.otpErrorMessage = '';
+  }
+
+  resetPhoneVerification(): void {
+    this.onPhoneNumberChanged();
+  }
+
+  sendRegistrationOtp(): void {
+    const formattedPhone = this.formatPhonePayload();
+    if (!formattedPhone || this.otpSending) return;
+
+    this.otpSending = true;
+    this.otpErrorMessage = '';
+    this.otpStatusMessage = '';
+
+    this.authService.sendRegistrationPhoneOtp(formattedPhone).subscribe({
+      next: (res) => {
+        this.otpSending = false;
+        this.otpSent = true;
+        this.otpStatusMessage = res?.message || this.i18n.translate('Verification OTP sent to your phone.', 'የማረጋገጫ OTP ኮድ ወደ ስልክዎ ተልኳል።');
+      },
+      error: (err) => {
+        this.otpSending = false;
+        this.otpErrorMessage = err?.error?.message || this.i18n.translate('Could not send OTP. Enter a valid Ethiopian phone number (09... or 07...).', 'OTP መላክ አልተቻለም። ትክክለኛ የኢትዮጵያ ስልክ ቁጥር (09... ወይም 07...) ያስገቡ።');
+      }
+    });
+  }
+
+  verifyRegistrationOtp(): void {
+    const formattedPhone = this.formatPhonePayload();
+    const code = this.otpCode.trim();
+    if (!formattedPhone || !code || this.otpVerifying) return;
+
+    this.otpVerifying = true;
+    this.otpErrorMessage = '';
+
+    this.authService.verifyRegistrationPhoneOtp(formattedPhone, code).subscribe({
+      next: (res) => {
+        this.otpVerifying = false;
+        this.phoneVerified = !!res?.verified;
+        this.phoneVerificationToken = res?.verificationToken || '';
+        this.otpStatusMessage = res?.message || this.i18n.translate('Phone number verified successfully.', 'ስልክ ቁጥርዎ በተሳካ ሁኔታ ተረጋግጧል።');
+      },
+      error: (err) => {
+        this.otpVerifying = false;
+        this.otpErrorMessage = err?.error?.message || this.i18n.translate('Invalid or expired OTP code.', 'ልክ ያልሆነ ወይም ጊዜው ያለፈበት OTP ኮድ።');
+      }
+    });
+  }
+
   onSubmit(): void {
     this.errorMessage = '';
 
@@ -1346,6 +1551,15 @@ export class RegisterComponent implements OnInit {
       return;
     }
 
+    const formattedPhone = this.formatPhonePayload();
+    if (formattedPhone && !this.phoneVerified && !this.otpCode.trim()) {
+      this.errorMessage = this.i18n.translate(
+        'Please click "Send OTP" and verify your phone number (or clear the phone field to skip).',
+        'እባክዎ "OTP ኮድ ላክ" የሚለውን ተጭነው ስልክ ቁጥርዎን ያረጋግጡ (ወይም ስልክ ቁጥሩን ባዶ ይተውት)።'
+      );
+      return;
+    }
+
     this.loading = true;
 
     const payload: RegisterPayload = {
@@ -1358,7 +1572,10 @@ export class RegisterComponent implements OnInit {
       initialSkillIds: this.selectedSkillIds.length > 0 ? this.selectedSkillIds : undefined,
       customSkills: this.customSkillsList.length > 0 ? this.customSkillsList : undefined,
       latitude: this.selectedLat,
-      longitude: this.selectedLng
+      longitude: this.selectedLng,
+      phoneNumber: formattedPhone,
+      phoneVerificationToken: this.phoneVerified && this.phoneVerificationToken ? this.phoneVerificationToken : undefined,
+      phoneOtpCode: !this.phoneVerified && this.otpCode.trim() ? this.otpCode.trim() : undefined
     };
 
     if (this.isCustomLocation && this.customLocation.trim()) {
@@ -1368,9 +1585,6 @@ export class RegisterComponent implements OnInit {
     }
 
     if (this.selectedRole === 'PROVIDER' || this.selectedRole === 'DUAL') {
-      if (this.phoneNumber.trim()) {
-        payload.phoneNumber = this.phoneNumber.startsWith('+251') ? this.phoneNumber.trim() : `+251${this.phoneNumber.trim().replace(/^0+/, '')}`;
-      }
       if (this.avatarUrl.trim()) payload.avatarUrl = this.avatarUrl.trim();
       if (this.portfolioUrl.trim()) payload.portfolioUrl = this.portfolioUrl.trim();
       if (this.yearsExperience !== null && this.yearsExperience !== undefined) payload.yearsExperience = Number(this.yearsExperience);
