@@ -587,7 +587,7 @@ html.dark-theme {
   --color-bg: #0B1120;
   --color-surface: #111827;
   --color-surface-subtle: #1E293B;
-  --color-mist: #334155;
+  --color-mist: #293548;
   --color-taupe: #475569;
   --color-slate: #94A3B8;
   --color-charcoal: #F1F5F9;
@@ -597,8 +597,8 @@ html.dark-theme {
   --color-success: #4ADE80;
   --color-warning: #FBBF24;
   --color-danger: #F87171;
-  --color-border: #2D3748;
-  --color-border-dark: #475569;
+  --color-border: #293548;
+  --color-border-dark: #334155;
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
   --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.55);
   --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.65);
@@ -858,9 +858,29 @@ html.dark-theme :is(.tab-btn, .view-toggle-btn, .mode-btn, .toggle-btn, .btn-tab
 }
 
 html.dark-theme :is(.tab-btn, .view-toggle-btn, .mode-btn, .toggle-btn, .btn-tab, .pill-btn).active {
-  background-color: #22D3EE !important;
-  color: #0B1120 !important;
-  border-color: #22D3EE !important;
+  background-color: var(--color-cyan) !important;
+  color: var(--color-bg) !important;
+  border-color: var(--color-cyan) !important;
+}
+
+html.dark-theme :is(.navbar, .sidebar, .notification-dropdown, .profile-dropdown) {
+  background-color: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-charcoal) !important;
+}
+
+html.dark-theme :is(.badge-job, .badge-freelance) {
+  background-color: var(--color-surface-subtle) !important;
+  color: var(--color-cyan) !important;
+  border-color: var(--color-border-dark) !important;
+}
+
+html.dark-theme .verified-pill {
+  color: var(--color-cyan) !important;
+}
+
+html.dark-theme .unverified-pill {
+  color: var(--color-slate) !important;
 }
 
 html.dark-theme input:-webkit-autofill,
