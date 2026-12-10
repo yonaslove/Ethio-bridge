@@ -883,6 +883,14 @@ html.dark-theme .unverified-pill {
   color: var(--color-slate) !important;
 }
 
+html.dark-theme :is(main, section, article, aside, form, .container) {
+  color: #E2E8F0;
+}
+
+html.dark-theme :is(span, small, label, li, td, th, dt, dd, a):not([class*="btn"]):not([class*="badge"]):not([class*="pill"]):not([class*="tag"]):not(.bubble-out):not(.action-report):not(.action-video):not(.action-offer):not(.verified-check):not(.unread-badge):not(.text-cyan) {
+  color: inherit;
+}
+
 html.dark-theme input:-webkit-autofill,
 html.dark-theme input:-webkit-autofill:hover,
 html.dark-theme input:-webkit-autofill:focus {
