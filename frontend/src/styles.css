@@ -888,6 +888,13 @@ html.dark-theme .unverified-pill {
   color: var(--color-slate) !important;
 }
 
+html.dark-theme :is([class*="card"], [class*="box"], [class*="panel"], [class*="modal"], [class*="dropdown"], [class*="banner"], [class*="section"]):not([class*="btn"]):not([class*="badge"]):not([class*="pill"]):not([class*="tag"]):not(.bubble-out):not(.contract-offer-card):not(.video-call-card):not(.action-video):not(.action-offer):not(.action-report) {
+  background-color: var(--color-surface) !important;
+  background: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-charcoal) !important;
+}
+
 html.dark-theme :is(main, section, article, aside, form, .container) {
   color: #E2E8F0;
 }
