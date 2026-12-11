@@ -88,6 +88,36 @@ class AuthViewModel : ViewModel() {
         }
     }
 
+    fun sendPhoneLoginOtp(phoneNumber: String) {
+        if (phoneNumber.trim().length < 9) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Validation Error: Enter a valid Ethiopian phone number.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, infoMessage = null)
+            AuthRepository.sendLoginOtp(phoneNumber).onSuccess { msg ->
+                _uiState.value = _uiState.value.copy(isLoading = false, infoMessage = msg)
+            }.onFailure { err ->
+                _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = err.message)
+            }
+        }
+    }
+
+    fun loginWithPhoneOtp(phoneNumber: String, code: String) {
+        if (code.trim().length < 4) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Validation Error: Enter the SMS OTP code.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, infoMessage = null)
+            AuthRepository.loginWithPhoneOtp(phoneNumber, code).onSuccess {
+                _uiState.value = _uiState.value.copy(isLoading = false, isSuccess = true)
+            }.onFailure { err ->
+                _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = err.message)
+            }
+        }
+    }
+
     fun login() {
         val email = _uiState.value.emailOrUsername.trim()
         if (email.isBlank()) {

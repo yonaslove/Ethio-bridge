@@ -6,12 +6,24 @@ import okhttp3.RequestBody
 import retrofit2.http.*
 
 interface ApiService {
+    @GET("health")
+    suspend fun getHealth(): HealthResponse
+
     // Identity & Auth
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequest): AuthResponse
 
     @POST("auth/register")
     suspend fun register(@Body request: RegisterRequest): AuthResponse
+
+    @POST("auth/send-login-otp")
+    suspend fun sendLoginOtp(@Body request: PhoneOtpSendRequest): Map<String, Any>
+
+    @POST("auth/login-phone-otp")
+    suspend fun loginWithPhoneOtp(@Body request: PhoneOtpLoginRequest): AuthResponse
+
+    @POST("auth/refresh")
+    suspend fun refreshToken(@Body request: RefreshTokenRequest): AuthResponse
 
     @POST("auth/forgot-password")
     suspend fun forgotPassword(@Body body: Map<String, String>): Map<String, String>
@@ -122,6 +134,16 @@ interface ApiService {
 
     @GET("messages/unread-count")
     suspend fun getUnreadMessageCount(): UnreadCountResponse
+
+    @POST("messages/translate")
+    suspend fun translateMessage(@Body request: TranslateRequest): TranslateResponse
+
+    // Wallet & Withdrawals
+    @GET("payments/wallet/summary")
+    suspend fun getWalletSummary(): WalletSummaryResponse
+
+    @POST("payments/withdraw")
+    suspend fun withdrawFunds(@Body request: WithdrawRequest): Map<String, Any>
 
     // Notifications
     @GET("notifications")

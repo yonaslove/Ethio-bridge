@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -48,6 +49,9 @@ fun LoginScreen(
     var socialName by remember { mutableStateOf("") }
     var showForgotDialog by remember { mutableStateOf(false) }
     var forgotEmail by remember { mutableStateOf("") }
+    var showPhoneOtpDialog by remember { mutableStateOf(false) }
+    var otpPhone by remember { mutableStateOf("+251 9") }
+    var otpCode by remember { mutableStateOf("") }
 
     val googleAccountLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -183,6 +187,40 @@ fun LoginScreen(
                             Text(
                                 text = stringResource(R.string.continue_facebook),
                                 color = DeepCharcoal,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Continue with Phone SMS OTP button
+                    Surface(
+                        color = SurfaceWhite,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, JewelCyan.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                            .clickable(enabled = !state.isLoading) {
+                                showPhoneOtpDialog = true
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Phone,
+                                contentDescription = null,
+                                tint = JewelCyan,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Continue with Phone SMS OTP",
+                                color = JewelCyan,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
@@ -420,6 +458,55 @@ fun LoginScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showForgotDialog = false }) {
+                    Text(stringResource(R.string.dismiss))
+                }
+            }
+        )
+    }
+
+    // Phone SMS OTP Login Dialog
+    if (showPhoneOtpDialog) {
+        AlertDialog(
+            onDismissRequest = { showPhoneOtpDialog = false },
+            title = { Text("Phone SMS OTP Sign In", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = otpPhone,
+                        onValueChange = { otpPhone = it },
+                        label = { Text(stringResource(R.string.phone_number)) },
+                        placeholder = { Text("0911223344 or +251 9...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedButton(
+                        onClick = { viewModel.sendPhoneLoginOtp(otpPhone) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Send SMS OTP", color = JewelCyan, fontWeight = FontWeight.SemiBold)
+                    }
+                    OutlinedTextField(
+                        value = otpCode,
+                        onValueChange = { otpCode = it },
+                        label = { Text("6-Digit OTP Code") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showPhoneOtpDialog = false
+                        viewModel.loginWithPhoneOtp(otpPhone, otpCode)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = JewelCyan)
+                ) {
+                    Text(stringResource(R.string.sign_in), color = SurfaceWhite)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPhoneOtpDialog = false }) {
                     Text(stringResource(R.string.dismiss))
                 }
             }

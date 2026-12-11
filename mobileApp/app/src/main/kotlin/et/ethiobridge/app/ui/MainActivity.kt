@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import et.ethiobridge.app.R
+import et.ethiobridge.app.data.api.RealtimeSocketManager
 import et.ethiobridge.app.data.api.RetrofitClient
 import et.ethiobridge.app.data.model.NotificationItem
 import et.ethiobridge.app.data.repository.AuthRepository
@@ -91,8 +92,20 @@ class MainActivity : ComponentActivity() {
 
                 var showSplash by remember { mutableStateOf(savedInstanceState == null) }
                 LaunchedEffect(Unit) {
+                    // Cold-start warmup ping for Render backend while splash is shown
+                    launch {
+                        try { RetrofitClient.apiService.getHealth() } catch (_: Exception) {}
+                    }
                     delay(1200)
                     showSplash = false
+                }
+
+                LaunchedEffect(Unit) {
+                    RealtimeSocketManager.events.collect { ev ->
+                        if (ev.type == "NOTIFICATION") {
+                            unreadNotifCount += 1
+                        }
+                    }
                 }
 
                 var showNotificationsDialog by remember { mutableStateOf(false) }

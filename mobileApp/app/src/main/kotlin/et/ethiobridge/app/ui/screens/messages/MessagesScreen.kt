@@ -20,8 +20,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import et.ethiobridge.app.data.api.RetrofitClient
 import et.ethiobridge.app.data.model.MessageThread
+import et.ethiobridge.app.data.model.TranslateRequest
 import et.ethiobridge.app.ui.theme.*
+import et.ethiobridge.app.util.LocaleManager
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,6 +35,9 @@ fun MessagesScreen(
     val vm: MessagesViewModel = viewModel()
     val state by vm.uiState.collectAsState()
     var chatInput by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val targetLang by LocaleManager.currentLanguage.collectAsState()
+    val translatedMap = remember { mutableStateMapOf<String, String>() }
 
     if (state.activeThread != null) {
         // Chat View
@@ -74,9 +81,9 @@ fun MessagesScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(state.messages) { msg ->
-                        Box(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = if (msg.isFromMe) Alignment.CenterEnd else Alignment.CenterStart
+                            horizontalAlignment = if (msg.isFromMe) Alignment.End else Alignment.Start
                         ) {
                             Box(
                                 modifier = Modifier
@@ -84,10 +91,45 @@ fun MessagesScreen(
                                     .background(if (msg.isFromMe) JewelCyan else SurfaceWhite)
                                     .padding(horizontal = 14.dp, vertical = 10.dp)
                             ) {
+                                Column {
+                                    Text(
+                                        text = msg.content,
+                                        color = if (msg.isFromMe) SurfaceWhite else DeepCharcoal,
+                                        fontSize = 13.sp
+                                    )
+                                    val translated = translatedMap[msg.id]
+                                    if (translated != null) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = "🌐 $translated",
+                                            color = if (msg.isFromMe) SurfaceWhite.copy(alpha = 0.9f) else JewelCyan,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                }
+                            }
+                            if (!msg.isFromMe && !translatedMap.containsKey(msg.id)) {
                                 Text(
-                                    text = msg.content,
-                                    color = if (msg.isFromMe) SurfaceWhite else DeepCharcoal,
-                                    fontSize = 13.sp
+                                    text = "🌐 Translate",
+                                    fontSize = 11.sp,
+                                    color = SlateSteelBlue,
+                                    modifier = Modifier
+                                        .padding(top = 2.dp, start = 4.dp)
+                                        .clickable {
+                                            scope.launch {
+                                                try {
+                                                    val res = RetrofitClient.apiService.translateMessage(
+                                                        TranslateRequest(msg.content, targetLang)
+                                                    )
+                                                    if (res.translatedText.isNotBlank()) {
+                                                        translatedMap[msg.id] = res.translatedText
+                                                    }
+                                                } catch (_: Exception) {
+                                                    translatedMap[msg.id] = "[Translation requires online server]"
+                                                }
+                                            }
+                                        }
                                 )
                             }
                         }

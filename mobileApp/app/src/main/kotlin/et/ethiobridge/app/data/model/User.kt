@@ -162,6 +162,46 @@ data class MonetizationStats(
     @SerializedName("proSubscriptions") val proSubscriptions: Double = 2093.0
 )
 
+data class HealthResponse(
+    @SerializedName("status") val status: String = "UP",
+    @SerializedName("database") val database: String = "UP"
+)
+
+data class RefreshTokenRequest(
+    @SerializedName("refreshToken") val refreshToken: String
+)
+
+data class PhoneOtpSendRequest(
+    @SerializedName("phoneNumber") val phoneNumber: String
+)
+
+data class PhoneOtpLoginRequest(
+    @SerializedName("phoneNumber") val phoneNumber: String,
+    @SerializedName("code") val code: String
+)
+
+data class TranslateRequest(
+    @SerializedName("text") val text: String,
+    @SerializedName("targetLang") val targetLang: String
+)
+
+data class TranslateResponse(
+    @SerializedName("translatedText") val translatedText: String = "",
+    @SerializedName("provider") val provider: String = ""
+)
+
+data class WalletSummaryResponse(
+    @SerializedName("totalNetEarnings") val totalNetEarnings: Double = 0.0,
+    @SerializedName("totalWithdrawn") val totalWithdrawn: Double = 0.0,
+    @SerializedName("availableBalance") val availableBalance: Double = 0.0,
+    @SerializedName("currency") val currency: String = "ETB",
+    @SerializedName("withdrawalsCount") val withdrawalsCount: Int = 0
+)
+
+data class WithdrawRequest(
+    @SerializedName("amount") val amount: Double
+)
+
 data class ProviderProfile(
     @SerializedName("userId") val userId: String = "",
     @SerializedName("headline") val headline: String = "",

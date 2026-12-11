@@ -6,6 +6,8 @@ import et.ethiobridge.app.data.api.RetrofitClient
 import et.ethiobridge.app.data.local.MySqlConfig
 import et.ethiobridge.app.data.model.Contract
 import et.ethiobridge.app.data.model.Milestone
+import et.ethiobridge.app.data.model.WalletSummaryResponse
+import et.ethiobridge.app.data.model.WithdrawRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,6 +15,7 @@ import kotlinx.coroutines.launch
 
 data class ContractsUiState(
     val contracts: List<Contract> = emptyList(),
+    val wallet: WalletSummaryResponse = WalletSummaryResponse(),
     val isLoading: Boolean = false,
     val isActionInProgress: Boolean = false,
     val actionMessage: String? = null,
@@ -44,6 +47,39 @@ class ContractsViewModel : ViewModel() {
 
     init {
         loadContracts()
+        loadWallet()
+    }
+
+    fun loadWallet() {
+        viewModelScope.launch {
+            try {
+                val w = api.getWalletSummary()
+                _uiState.value = _uiState.value.copy(wallet = w)
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun withdraw(amount: Double) {
+        if (amount < 10.0) {
+            _uiState.value = _uiState.value.copy(actionMessage = "Minimum withdrawal is 10.00 ETB.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isActionInProgress = true)
+            try {
+                api.withdrawFunds(WithdrawRequest(amount))
+                loadWallet()
+                _uiState.value = _uiState.value.copy(
+                    isActionInProgress = false,
+                    actionMessage = "Withdrawal of ETB %.2f submitted!".format(amount)
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isActionInProgress = false,
+                    actionMessage = e.message ?: "Withdrawal failed"
+                )
+            }
+        }
     }
 
     fun loadContracts() {
