@@ -100,6 +100,10 @@ class MainActivity : ComponentActivity() {
                     showSplash = false
                 }
 
+                var showNotificationsDialog by remember { mutableStateOf(false) }
+                var notifications by remember { mutableStateOf<List<NotificationItem>>(emptyList()) }
+                var unreadNotifCount by remember { mutableStateOf(0) }
+
                 LaunchedEffect(Unit) {
                     RealtimeSocketManager.events.collect { ev ->
                         if (ev.type == "NOTIFICATION") {
@@ -107,10 +111,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-
-                var showNotificationsDialog by remember { mutableStateOf(false) }
-                var notifications by remember { mutableStateOf<List<NotificationItem>>(emptyList()) }
-                var unreadNotifCount by remember { mutableStateOf(0) }
 
                 LaunchedEffect(currentUser?.userId) {
                     if (currentUser != null) {
