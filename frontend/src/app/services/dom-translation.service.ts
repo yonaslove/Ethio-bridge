@@ -71,7 +71,10 @@ export class DomTranslationService implements OnDestroy {
       'Dire Dawa': 'ድሬዳዋ',
       'Gondar': 'ጎንደር',
       'Jimma': 'ጅማ',
-      'Communication': 'ተግባቦት'
+      'Communication': 'ተግባቦት',
+      'Senior Backend Engineer': 'Senior Backend Engineer (ሲኒየር ባክኤንድ መሐንዲስ)',
+      'Full Stack Angular and Python Developer': 'Full-Stack Developer — Angular & Python',
+      'Full-Stack Angular & Python Developer': 'Full-Stack Developer — Angular & Python'
     },
     ti: {
       'OPEN': 'ክፉት',

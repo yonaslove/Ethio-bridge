@@ -87,11 +87,8 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
           <!-- Action buttons -->
           <div class="filter-item filter-actions">
             <button (click)="applyFilters()" class="btn btn-primary" style="margin-top: auto;">{{ i18n.translate('Filter', 'አጣራ') }}</button>
-            <button (click)="saveCurrentSearchAsAlert()" *ngIf="activeTab === 'listings'" class="btn btn-outline" style="margin-top: auto;" [title]="i18n.translate('Create a Job Alert for these filters', 'ለዚህ ፍለጋ የስራ ማንቂያ ይፍጠሩ')">
+            <button *ngIf="activeTab === 'listings'" (click)="saveCurrentSearchAsAlert()" class="btn btn-outline" style="margin-top: auto;" [title]="i18n.translate('Create a Job Alert for these filters', 'ለዚህ ፍለጋ የስራ ማንቂያ ይፍጠሩ')">
               🔔 {{ i18n.translate('Save Alert', 'ማንቂያ ፍጠር') }}
-            </button>
-            <button (click)="toggleMapView()" class="btn btn-outline" style="margin-top: auto;">
-              {{ showMap ? ('📋 ' + i18n.translate('List View', 'የዝርዝር እይታ', 'ዝርዝር ምርኢት', "Mul'ata Tarree")) : ('🗺️ ' + i18n.translate('Map View', 'የካርታ እይታ', 'ምርኢት ካርታ', "Mul'ata Kaartaa")) }}
             </button>
             <button (click)="resetFilters()" class="btn btn-secondary" style="margin-top: auto;">{{ i18n.translate('Reset', 'አጽዳ') }}</button>
           </div>
@@ -201,7 +198,7 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
                 <div class="avatar-sm">{{ (p.fullName || 'P').charAt(0).toUpperCase() }}</div>
                 <div>
                   <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
-                    <h4 class="provider-name">{{ p.fullName || 'Verified Provider' }}</h4>
+                    <h4 class="provider-name">{{ formatDisplayName(p.fullName) }}</h4>
                     <span *ngIf="p.isPro" class="badge-pro-pill" title="EthioBridge Verified Pro Talent">⭐ PRO</span>
                   </div>
                   <span *ngIf="p.isVerified" class="verified-pill">✓ {{ i18n.translate('Fayda ID Verified', 'በፋይዳ የተረጋገጠ') }}</span>
@@ -224,7 +221,11 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
               <a [routerLink]="['/providers', p.id]" class="btn btn-secondary btn-sm">
                 {{ i18n.translate('View Profile', 'መገለጫ ይመልከቱ') }}
               </a>
+              <a *ngIf="isOwnProviderCard(p)" routerLink="/profile/provider" class="btn btn-primary btn-sm">
+                ✏️ {{ i18n.translate('Edit Profile', 'መገለጫ አርትዕ') }}
+              </a>
               <button
+                *ngIf="!isOwnProviderCard(p)"
                 type="button"
                 (click)="messageProvider(p)"
                 class="btn btn-primary btn-sm btn-msg-provider">
@@ -769,5 +770,16 @@ export class ListingsBrowseComponent implements OnInit {
         this.toastService.error('Could not save job alert.');
       }
     });
+  }
+
+  formatDisplayName(name?: string | null): string {
+    const raw = (name || '').trim();
+    if (!raw) return 'Verified Provider';
+    return raw.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  }
+
+  isOwnProviderCard(p: ProviderProfile): boolean {
+    const current = this.authService.currentUser;
+    return !!(current?.userId && p?.userId && current.userId === p.userId);
   }
 }

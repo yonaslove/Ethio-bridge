@@ -737,13 +737,17 @@ html.dark-theme .context-label {
 
 html.dark-theme .context-snippet,
 html.dark-theme .listing-desc,
-html.dark-theme .meta-item,
 html.dark-theme .subtitle,
 html.dark-theme .field-hint,
 html.dark-theme .modal-intro,
 html.dark-theme .modal-sub,
 html.dark-theme .role-desc {
   color: #94A3B8 !important;
+}
+
+html.dark-theme .meta-item,
+html.dark-theme .listing-meta-row {
+  color: #CBD5E1 !important;
 }
 
 html.dark-theme table thead th {
