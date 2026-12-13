@@ -175,37 +175,57 @@ import { RealtimeService } from '../../services/realtime.service';
                   <span>📄</span>
                   <span>{{ i18n.translate('Send Job Offer / Contract', 'የስራ ውል ላክ') }}</span>
                 </button>
-                <button
-                  type="button"
-                  (click)="toggleMessageSelectionMode()"
-                  class="action-btn action-ghost"
-                  [class.action-selected]="messageSelectionMode">
-                  <span>☑️</span>
-                  <span>{{ messageSelectionMode ? i18n.translate('Done Selecting', 'መምረጥ ጨርስ') : i18n.translate('Select Messages', 'መልዕክቶችን ምረጥ') }}</span>
-                </button>
-                <button
-                  type="button"
-                  (click)="promptClearCurrentThread()"
-                  class="action-btn action-ghost"
-                  [disabled]="messages.length === 0">
-                  <span>🧹</span>
-                  <span>{{ i18n.translate('Clear Chat', 'ውይይት አጽዳ') }}</span>
-                </button>
-                <button
-                  type="button"
-                  (click)="promptDeleteSingleThread(selectedThread)"
-                  class="action-btn action-report">
-                  <span>🗑️</span>
-                  <span>{{ i18n.translate('Delete Chat', 'ውይይት አጥፋ') }}</span>
-                </button>
-                <a *ngIf="selectedThread.listingId" [routerLink]="['/listings', selectedThread.listingId]" class="action-btn action-ghost">
-                  <span>📋</span>
-                  <span>{{ i18n.translate('View Associated Listing', 'የተያያዘውን ስራ ይመልከቱ') }}</span>
-                </a>
-                <a [routerLink]="['/contracts']" class="action-btn action-ghost">
-                  <span>💳</span>
-                  <span>{{ i18n.translate('Escrow Contracts', 'የእስክሮው ውሎች') }}</span>
-                </a>
+
+                <div class="chat-more-menu-wrap">
+                  <div *ngIf="showChatMoreMenu" class="chat-menu-backdrop" (click)="showChatMoreMenu = false"></div>
+                  <button
+                    type="button"
+                    (click)="showChatMoreMenu = !showChatMoreMenu"
+                    class="action-btn action-ghost btn-kebab"
+                    [class.action-selected]="showChatMoreMenu || messageSelectionMode"
+                    [title]="i18n.translate('More chat actions', 'ተጨማሪ የውይይት አማራጮች')"
+                    aria-label="More chat actions">
+                    ⋮
+                  </button>
+
+                  <div *ngIf="showChatMoreMenu" class="chat-more-dropdown">
+                    <button
+                      type="button"
+                      class="chat-more-item"
+                      (click)="toggleMessageSelectionMode(); showChatMoreMenu = false">
+                      <span>☑️</span>
+                      <span>{{ messageSelectionMode ? i18n.translate('Done Selecting', 'መምረጥ ጨርስ') : i18n.translate('Select Messages', 'መልዕክቶችን ምረጥ') }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="chat-more-item"
+                      [disabled]="messages.length === 0"
+                      (click)="promptClearCurrentThread(); showChatMoreMenu = false">
+                      <span>🧹</span>
+                      <span>{{ i18n.translate('Clear Chat', 'ውይይት አጽዳ') }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="chat-more-item chat-more-danger"
+                      (click)="promptDeleteSingleThread(selectedThread); showChatMoreMenu = false">
+                      <span>🗑️</span>
+                      <span>{{ i18n.translate('Delete Chat', 'ውይይት አጥፋ') }}</span>
+                    </button>
+                    <a *ngIf="selectedThread.listingId"
+                       [routerLink]="['/listings', selectedThread.listingId]"
+                       (click)="showChatMoreMenu = false"
+                       class="chat-more-item">
+                      <span>📋</span>
+                      <span>{{ i18n.translate('View Associated Listing', 'የተያያዘውን ስራ ይመልከቱ') }}</span>
+                    </a>
+                    <a [routerLink]="['/contracts']"
+                       (click)="showChatMoreMenu = false"
+                       class="chat-more-item">
+                      <span>💳</span>
+                      <span>{{ i18n.translate('Escrow Contracts', 'የእስክሮው ውሎች') }}</span>
+                    </a>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1156,11 +1176,76 @@ import { RealtimeService } from '../../services/realtime.service';
       align-items: center;
       justify-content: flex-start;
       gap: 0.5rem;
-      flex-wrap: nowrap;
-      overflow-x: auto;
+      flex-wrap: wrap;
+      overflow: visible;
       padding-top: 0.55rem;
       border-top: 1px solid #F1F5F9;
-      scrollbar-width: none;
+      position: relative;
+    }
+    .chat-more-menu-wrap {
+      position: relative;
+      margin-left: auto;
+    }
+    .chat-menu-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: transparent;
+    }
+    .btn-kebab {
+      width: 34px;
+      padding: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      line-height: 1;
+      position: relative;
+      z-index: 41;
+    }
+    .chat-more-dropdown {
+      position: absolute;
+      right: 0;
+      top: 38px;
+      min-width: 220px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.14);
+      padding: 0.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      z-index: 42;
+    }
+    .chat-more-item {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--color-charcoal);
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      text-align: left;
+      cursor: pointer;
+    }
+    .chat-more-item:hover:not(:disabled) {
+      background: var(--color-cyan-subtle);
+      color: var(--color-cyan);
+    }
+    .chat-more-item:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .chat-more-danger {
+      color: #DC2626;
+    }
+    .chat-more-danger:hover:not(:disabled) {
+      background: rgba(220, 38, 38, 0.12);
+      color: #EF4444;
     }
     .chat-actions-horizontal::-webkit-scrollbar {
       display: none;
@@ -1570,6 +1655,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
   threadSearchQuery = '';
   threadSelectionMode = false;
   selectedThreadIds = new Set<string>();
+  showChatMoreMenu = false;
   messageSelectionMode = false;
   selectedMessageIds = new Set<string>();
   replyingToMessage: any = null;
@@ -1743,6 +1829,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
     this.targetThreadId = thread.id;
     this.selectedThread = thread;
     this.messages = [];
+    this.showChatMoreMenu = false;
     this.clearMessageSelection();
     this.replyingToMessage = null;
     if (this.editingMessage) {
