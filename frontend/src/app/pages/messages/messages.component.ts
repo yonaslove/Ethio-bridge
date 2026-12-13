@@ -175,6 +175,14 @@ import { RealtimeService } from '../../services/realtime.service';
                   <span>📄</span>
                   <span>{{ i18n.translate('Send Job Offer / Contract', 'የስራ ውል ላክ') }}</span>
                 </button>
+                <a *ngIf="selectedThread.listingId" [routerLink]="['/listings', selectedThread.listingId]" class="action-btn action-ghost">
+                  <span>📋</span>
+                  <span>{{ i18n.translate('View Associated Listing', 'የተያያዘውን ስራ ይመልከቱ') }}</span>
+                </a>
+                <a [routerLink]="['/contracts']" class="action-btn action-ghost">
+                  <span>💳</span>
+                  <span>{{ i18n.translate('Escrow Contracts', 'የእስክሮው ውሎች') }}</span>
+                </a>
 
                 <div class="chat-more-menu-wrap">
                   <div *ngIf="showChatMoreMenu" class="chat-menu-backdrop" (click)="showChatMoreMenu = false"></div>
@@ -211,19 +219,6 @@ import { RealtimeService } from '../../services/realtime.service';
                       <span>🗑️</span>
                       <span>{{ i18n.translate('Delete Chat', 'ውይይት አጥፋ') }}</span>
                     </button>
-                    <a *ngIf="selectedThread.listingId"
-                       [routerLink]="['/listings', selectedThread.listingId]"
-                       (click)="showChatMoreMenu = false"
-                       class="chat-more-item">
-                      <span>📋</span>
-                      <span>{{ i18n.translate('View Associated Listing', 'የተያያዘውን ስራ ይመልከቱ') }}</span>
-                    </a>
-                    <a [routerLink]="['/contracts']"
-                       (click)="showChatMoreMenu = false"
-                       class="chat-more-item">
-                      <span>💳</span>
-                      <span>{{ i18n.translate('Escrow Contracts', 'የእስክሮው ውሎች') }}</span>
-                    </a>
                   </div>
                 </div>
               </div>
