@@ -35,6 +35,24 @@ public class AuthController {
         return ResponseEntity.ok(resp);
     }
 
+    @GetMapping("/google/config")
+    public ResponseEntity<Map<String, Object>> getGoogleConfig() {
+        String clientId = authService.getGoogleClientId();
+        boolean enabled = clientId != null && !clientId.isBlank();
+        return ResponseEntity.ok(Map.of(
+                "enabled", enabled,
+                "clientId", enabled ? clientId : ""
+        ));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<AuthResponseDto> loginWithGoogle(@RequestBody Map<String, String> body) {
+        String idToken = body.get("idToken");
+        String accessToken = body.get("accessToken");
+        String role = body.get("role");
+        return ResponseEntity.ok(authService.loginWithGoogle(idToken, accessToken, role));
+    }
+
     @PostMapping("/register")
     public ResponseEntity<AuthResponseDto> register(@Valid @RequestBody RegisterRequest req) {
         AuthResponseDto resp = authService.register(req);

@@ -14,10 +14,11 @@ describe('LoginComponent', () => {
   beforeEach(async () => {
     authServiceSpy = jasmine.createSpyObj(
       'AuthService',
-      ['login', 'pingWarmup', 'getDemoPersonas', 'quickLoginAs'],
+      ['login', 'pingWarmup', 'getDemoPersonas', 'quickLoginAs', 'getGoogleAuthConfig', 'loginWithGoogle'],
       { currentUser$: of(null) }
     );
     authServiceSpy.getDemoPersonas.and.returnValue(of([]));
+    authServiceSpy.getGoogleAuthConfig.and.returnValue(of({ enabled: false, clientId: '' }));
 
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
@@ -50,5 +51,27 @@ describe('LoginComponent', () => {
     authServiceSpy.quickLoginAs.and.returnValue(of({ token: 't', roles: ['SEEKER'], user: {} } as any));
     component.loginAsPersona('seeker1');
     expect(authServiceSpy.quickLoginAs).toHaveBeenCalledWith('seeker1');
+  });
+
+  it('should render Continue with Google button and handle Google OAuth token callback', () => {
+    const text = fixture.nativeElement.textContent || '';
+    expect(text).toContain('Continue with Google');
+
+    component.googleClientId = 'test-google-client-id';
+    authServiceSpy.loginWithGoogle.and.returnValue(of({ token: 't', roles: ['SEEKER'], user: {} } as any));
+
+    (window as any).google = {
+      accounts: {
+        oauth2: {
+          initTokenClient: (cfg: any) => ({
+            requestAccessToken: () => cfg.callback({ access_token: 'google-access-token-123' })
+          })
+        }
+      }
+    };
+
+    component.continueWithGoogle();
+    expect(authServiceSpy.loginWithGoogle).toHaveBeenCalledWith({ accessToken: 'google-access-token-123' });
+    delete (window as any).google;
   });
 });

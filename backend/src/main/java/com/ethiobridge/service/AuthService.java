@@ -42,6 +42,9 @@ public class AuthService {
     private AuthSessionRepository authSessionRepository;
     private PasswordResetTokenRepository passwordResetTokenRepository;
 
+    @org.springframework.beans.factory.annotation.Value("${app.google.client-id:}")
+    private String googleClientId = "";
+
     @Autowired(required = false)
     public void setSessionRepositories(AuthSessionRepository authSessionRepository,
                                        PasswordResetTokenRepository passwordResetTokenRepository) {
@@ -200,6 +203,145 @@ public class AuthService {
         );
 
         return new AuthResponseDto(pair.accessToken(), pair.refreshToken(), SESSION_TTL_MILLIS / 1000L, userDto, roles);
+    }
+
+    public String getGoogleClientId() {
+        return googleClientId != null ? googleClientId.trim() : "";
+    }
+
+    public record GoogleUserInfo(String email, String fullName, String subject) {}
+
+    public AuthResponseDto loginWithGoogle(String idToken, String accessToken, String requestedRole) {
+        evictExpiredMemoryStores();
+        GoogleUserInfo info = verifyGoogleCredentials(idToken, accessToken);
+        if (info == null || info.email() == null || info.email().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Could not verify Google account email");
+        }
+
+        String email = info.email().trim().toLowerCase();
+        AppUser user = appUserRepository.findByEmail(email).orElse(null);
+
+        if (user == null) {
+            String role = (requestedRole != null && !requestedRole.isBlank()) ? requestedRole.trim().toUpperCase() : "SEEKER";
+            if (!role.equals("SEEKER") && !role.equals("PROVIDER") && !role.equals("DUAL")) {
+                role = "SEEKER";
+            }
+            user = new AppUser(UUID.randomUUID(), email,
+                    (info.fullName() != null && !info.fullName().isBlank()) ? info.fullName().trim() : email.split("@")[0]);
+            user.setStatus("ACTIVE");
+            user.setEmailVerified(true);
+
+            Set<String> assignedRoles = new HashSet<>();
+            if ("DUAL".equals(role)) {
+                assignedRoles.add("SEEKER");
+                assignedRoles.add("PROVIDER");
+            } else {
+                assignedRoles.add(role);
+            }
+            user.setRoles(assignedRoles);
+            user = appUserRepository.saveAndFlush(user);
+
+            Location defaultLoc = locationRepository.findById(1L).orElse(null);
+            if ("SEEKER".equals(role) || "DUAL".equals(role)) {
+                SeekerProfile sp = new SeekerProfile();
+                sp.setUserId(user.getId());
+                sp.setHeadline("Talent Seeker");
+                sp.setBio("Joined via Google Sign-In.");
+                sp.setLocation(defaultLoc);
+                seekerProfileRepository.save(sp);
+            }
+            if ("PROVIDER".equals(role) || "DUAL".equals(role)) {
+                ProviderProfile pp = new ProviderProfile();
+                pp.setUserId(user.getId());
+                pp.setHeadline("Professional Provider");
+                pp.setBio("Joined via Google Sign-In.");
+                pp.setLocation(defaultLoc);
+                pp.setAvailability("FULL_TIME");
+                pp.setHourlyRate(new BigDecimal("450.00"));
+                pp.setYearsExperience(1);
+                pp.setCategoryFocus("ANY");
+                providerProfileRepository.save(pp);
+            }
+        }
+
+        if ("SUSPENDED".equalsIgnoreCase(user.getStatus()) || "DEACTIVATED".equalsIgnoreCase(user.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account is not active");
+        }
+
+        List<String> roles = resolveRoles(user);
+        TokenPair pair = issueAndPersistSession(user, roles);
+
+        if (auditLogService != null) {
+            auditLogService.log(user.getId(), "USER_LOGIN_GOOGLE", "AppUser", user.getId().toString(), "Signed in with Google", null);
+        }
+
+        UserDto userDto = new UserDto(
+                user.getId(), user.getKeycloakSubject(), user.getEmail(), user.getFullName(),
+                roles, user.getStatus(), user.getPhoneNumber(), user.isVerified(), user.isPhoneVerified()
+        );
+        return new AuthResponseDto(pair.accessToken(), pair.refreshToken(), SESSION_TTL_MILLIS / 1000L, userDto, roles);
+    }
+
+    protected GoogleUserInfo verifyGoogleCredentials(String idToken, String accessToken) {
+        try {
+            java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder()
+                    .connectTimeout(java.time.Duration.ofSeconds(5))
+                    .build();
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+            if (idToken != null && !idToken.isBlank()) {
+                String url = "https://oauth2.googleapis.com/tokeninfo?id_token="
+                        + java.net.URLEncoder.encode(idToken.trim(), java.nio.charset.StandardCharsets.UTF_8);
+                java.net.http.HttpRequest req = java.net.http.HttpRequest.newBuilder()
+                        .uri(java.net.URI.create(url))
+                        .timeout(java.time.Duration.ofSeconds(10))
+                        .GET()
+                        .build();
+                java.net.http.HttpResponse<String> res = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+                if (res.statusCode() != 200) {
+                    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid Google ID token");
+                }
+                Map<?, ?> data = mapper.readValue(res.body(), Map.class);
+                String configuredClientId = getGoogleClientId();
+                if (!configuredClientId.isEmpty() && !configuredClientId.equals(String.valueOf(data.get("aud")))) {
+                    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Google token audience mismatch");
+                }
+                Object emailVerified = data.get("email_verified");
+                if (emailVerified != null && !"true".equalsIgnoreCase(String.valueOf(emailVerified))) {
+                    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Google email is not verified");
+                }
+                return new GoogleUserInfo(
+                        String.valueOf(data.get("email")),
+                        data.get("name") != null ? String.valueOf(data.get("name")) : null,
+                        data.get("sub") != null ? String.valueOf(data.get("sub")) : null
+                );
+            }
+
+            if (accessToken != null && !accessToken.isBlank()) {
+                java.net.http.HttpRequest req = java.net.http.HttpRequest.newBuilder()
+                        .uri(java.net.URI.create("https://www.googleapis.com/oauth2/v3/userinfo"))
+                        .header("Authorization", "Bearer " + accessToken.trim())
+                        .timeout(java.time.Duration.ofSeconds(10))
+                        .GET()
+                        .build();
+                java.net.http.HttpResponse<String> res = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+                if (res.statusCode() != 200) {
+                    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid Google access token");
+                }
+                Map<?, ?> data = mapper.readValue(res.body(), Map.class);
+                return new GoogleUserInfo(
+                        String.valueOf(data.get("email")),
+                        data.get("name") != null ? String.valueOf(data.get("name")) : null,
+                        data.get("sub") != null ? String.valueOf(data.get("sub")) : null
+                );
+            }
+
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Google idToken or accessToken is required");
+        } catch (ResponseStatusException rse) {
+            throw rse;
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Failed to verify Google credentials");
+        }
     }
 
     public AuthResponseDto refreshToken(String refreshToken) {

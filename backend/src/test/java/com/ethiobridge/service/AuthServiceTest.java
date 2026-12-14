@@ -278,4 +278,26 @@ public class AuthServiceTest {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> authService.register(req));
         assertEquals(org.springframework.http.HttpStatus.BAD_REQUEST, ex.getStatusCode());
     }
+
+    @Test
+    @DisplayName("loginWithGoogle provisions new user when email does not exist and issues session")
+    void testLoginWithGoogleAutoProvisionsUser() {
+        AuthService spyAuth = spy(authService);
+        doReturn(new AuthService.GoogleUserInfo("googleuser@gmail.com", "Selamawit Tesfaye", "google-sub-1"))
+                .when(spyAuth).verifyGoogleCredentials(null, "valid-access-token");
+
+        when(appUserRepository.findByEmail("googleuser@gmail.com")).thenReturn(Optional.empty());
+        when(appUserRepository.saveAndFlush(any(AppUser.class))).thenAnswer(i -> {
+            AppUser u = i.getArgument(0);
+            u.setId(UUID.randomUUID());
+            return u;
+        });
+
+        AuthResponseDto resp = spyAuth.loginWithGoogle(null, "valid-access-token", "SEEKER");
+        assertNotNull(resp);
+        assertTrue(resp.getToken().startsWith("eb-"));
+        assertEquals("Selamawit Tesfaye", resp.getUser().getFullName());
+        assertTrue(resp.getRoles().contains("SEEKER"));
+        verify(seekerProfileRepository, times(1)).save(any());
+    }
 }

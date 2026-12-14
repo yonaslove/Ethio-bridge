@@ -83,6 +83,26 @@ import { I18nService } from '../../services/i18n.service';
           </button>
         </form>
 
+        <div class="auth-divider" style="margin: 1.25rem 0;">
+          <span>{{ i18n.translate('OR', 'ወይም', 'ወይ', 'YKN') }}</span>
+        </div>
+
+        <button
+          type="button"
+          (click)="continueWithGoogle()"
+          [disabled]="loading || googleLoading"
+          class="btn btn-google btn-block">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.05 21.18 7.21 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.03 14.04c-.25-.74-.39-1.54-.39-2.36s.14-1.62.39-2.36V6.18H1.03C.37 7.5 0 8.98 0 10.68s.37 3.18 1.03 4.5l4-3.14z"/>
+            <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.82 1.03 6.86l4 3.14c.98-2.94 3.73-5.25 6.97-5.25z"/>
+          </svg>
+          <span>{{ googleLoading
+            ? i18n.translate('Connecting to Google...', 'ከGoogle ጋር በመገናኘት ላይ...')
+            : i18n.translate('Continue with Google', 'በGoogle ይቀጥሉ', 'ብGoogle ቀጽሉ', 'Google waliin itti fufi') }}</span>
+        </button>
+
         <!-- Forgot / Reset Password Modal -->
         <div *ngIf="showForgotModal" class="modal-overlay" (click)="toggleForgotModal(false)">
           <div class="modal-card" (click)="$event.stopPropagation()">
@@ -287,6 +307,25 @@ import { I18nService } from '../../services/i18n.service';
     .btn-block {
       width: 100%;
     }
+    .btn-google {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 0.72rem 1rem;
+      background: var(--color-surface);
+      color: var(--color-charcoal);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-google:hover:not(:disabled) {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-cyan);
+    }
     .text-btn {
       background: none;
       border: none;
@@ -484,6 +523,8 @@ export class LoginComponent implements OnInit {
   password = '';
   showPassword = false;
   loading = false;
+  googleLoading = false;
+  googleClientId = '';
   isColdStarting = false;
   private coldStartTimer: any = null;
   errorMessage = '';
@@ -558,6 +599,15 @@ export class LoginComponent implements OnInit {
     // Proactively ping the cloud container to ensure it is awake immediately while user types credentials
     this.authService.pingWarmup();
 
+    this.authService.getGoogleAuthConfig?.().subscribe({
+      next: (cfg) => {
+        if (cfg?.enabled && cfg.clientId) {
+          this.googleClientId = cfg.clientId;
+        }
+      },
+      error: () => {}
+    });
+
     // Dynamically load personas from backend database
     this.authService.getDemoPersonas().subscribe({
       next: (list) => {
@@ -630,6 +680,50 @@ export class LoginComponent implements OnInit {
         this.errorMessage = err?.error?.message || 'Authentication failed. Please verify your credentials.';
       }
     });
+  }
+
+  continueWithGoogle(): void {
+    this.errorMessage = '';
+    if (!this.googleClientId) {
+      this.errorMessage = this.i18n.translate(
+        'Google Sign-In is not configured on this server yet (missing GOOGLE_CLIENT_ID). Please sign in with email and password.',
+        'በዚህ ሰርቨር ላይ የGoogle መግቢያ ገና አልተዋቀረም (GOOGLE_CLIENT_ID ያስፈልጋል)። እባክዎ በኢሜይል እና የይለፍ ቃል ይግቡ።'
+      );
+      return;
+    }
+
+    const googleAccounts = (window as any)?.google?.accounts;
+    if (!googleAccounts?.oauth2?.initTokenClient) {
+      this.errorMessage = this.i18n.translate(
+        'Google Sign-In script is still loading or blocked by browser extensions. Please try again.',
+        'የGoogle መግቢያ ገና እየተጫነ ነው ወይም በብራውዘር ታግዷል። እባክዎ እንደገና ይሞክሩ።'
+      );
+      return;
+    }
+
+    this.googleLoading = true;
+    const tokenClient = googleAccounts.oauth2.initTokenClient({
+      client_id: this.googleClientId,
+      scope: 'openid email profile',
+      callback: (resp: any) => {
+        if (resp?.error || !resp?.access_token) {
+          this.googleLoading = false;
+          this.errorMessage = this.i18n.translate('Google Sign-In was cancelled or failed.', 'የGoogle መግቢያ ተሰርዟል ወይም አልተሳካም።');
+          return;
+        }
+        this.authService.loginWithGoogle({ accessToken: resp.access_token }).subscribe({
+          next: (authRes) => {
+            this.googleLoading = false;
+            this.navigateAfterLogin(authRes.roles);
+          },
+          error: (err) => {
+            this.googleLoading = false;
+            this.errorMessage = err?.error?.message || this.i18n.translate('Google authentication failed.', 'የGoogle ማረጋገጫ አልተሳካም።');
+          }
+        });
+      }
+    });
+    tokenClient.requestAccessToken({ prompt: 'select_account' });
   }
 
   loginAsPersona(personaId: string): void {

@@ -83,6 +83,17 @@ export class AuthService {
     );
   }
 
+  public getGoogleAuthConfig(): Observable<{ enabled: boolean; clientId: string }> {
+    return this.http.get<{ enabled: boolean; clientId: string }>(`${this.apiBaseUrl}/auth/google/config`);
+  }
+
+  public loginWithGoogle(payload: { idToken?: string; accessToken?: string; role?: string }): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiBaseUrl}/auth/google`, payload).pipe(
+      timeout(45000),
+      tap(res => this.persistSession(res))
+    );
+  }
+
   public register(payload: RegisterPayload): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiBaseUrl}/auth/register`, payload);
   }
