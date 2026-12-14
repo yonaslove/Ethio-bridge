@@ -61,9 +61,11 @@ class MainActivity : ComponentActivity() {
                     Screen.CreateListing.route, Screen.Admin.route
                 )
                 val isOnProtectedRoute = protectedRoutes.any { currentRoute?.startsWith(it.substringBefore("{")) == true }
-                if (currentUser == null && isOnProtectedRoute) {
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(0) { inclusive = true }
+                LaunchedEffect(currentUser, isOnProtectedRoute) {
+                    if (currentUser == null && isOnProtectedRoute) {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
                 }
 
