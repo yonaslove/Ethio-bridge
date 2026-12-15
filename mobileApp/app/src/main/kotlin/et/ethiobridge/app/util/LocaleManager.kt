@@ -32,10 +32,25 @@ object LocaleManager {
         return supportedLanguages.find { it.code == code } ?: supportedLanguages.first()
     }
 
-    fun applySavedLocale(context: Context) {
+    fun getSavedLanguage(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val lang = prefs.getString(KEY_LANG, "en") ?: "en"
         _currentLanguage.value = lang
+        return lang
+    }
+
+    fun wrapContext(context: Context): Context {
+        val lang = getSavedLanguage(context)
+        val locale = Locale(lang)
+        Locale.setDefault(locale)
+        val config = Configuration(context.resources.configuration)
+        config.setLocale(locale)
+        config.setLayoutDirection(locale)
+        return context.createConfigurationContext(config)
+    }
+
+    fun applySavedLocale(context: Context) {
+        val lang = getSavedLanguage(context)
         updateResources(context, lang)
     }
 

@@ -1,11 +1,13 @@
 package et.ethiobridge.app.ui.screens.profile
 
+import android.app.Activity
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -33,6 +35,7 @@ import et.ethiobridge.app.data.api.RetrofitClient
 import et.ethiobridge.app.data.model.ProviderProfile
 import et.ethiobridge.app.data.repository.AuthRepository
 import et.ethiobridge.app.ui.theme.*
+import et.ethiobridge.app.util.LocaleManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -341,6 +344,55 @@ fun ProfileScreen(
                         CircularProgressIndicator(color = SurfaceWhite, modifier = Modifier.size(18.dp))
                     } else {
                         Text(stringResource(R.string.save_profile), color = SurfaceWhite, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        // App Language Settings Card
+        val currentLangCode by LocaleManager.currentLanguage.collectAsState()
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Language Settings",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = DeepCharcoal,
+                    fontWeight = FontWeight.Bold
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    LocaleManager.supportedLanguages.forEach { lang ->
+                        val selected = lang.code == currentLangCode
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selected) JewelCyan else AlabasterBackground)
+                                .border(
+                                    1.dp,
+                                    if (selected) JewelCyan else WarmTaupe.copy(alpha = 0.4f),
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .clickable {
+                                    (context as? Activity)?.let { LocaleManager.setLanguage(it, lang.code) }
+                                }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = lang.nativeName,
+                                fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) SurfaceWhite else DeepCharcoal,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
