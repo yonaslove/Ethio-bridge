@@ -222,7 +222,10 @@ interface ApiService {
     suspend fun getMonetizationStats(): MonetizationStats
 
     @GET("admin/users")
-    suspend fun getAdminUsers(): List<User>
+    suspend fun getAdminUsers(
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 50
+    ): PagedResponse<User>
 
     @PATCH("admin/users/{id}/status")
     suspend fun updateAdminUserStatus(
@@ -236,7 +239,7 @@ interface ApiService {
     @PUT("admin/verifications/{id}")
     suspend fun updateAdminVerification(
         @Path("id") verificationId: String,
-        @Body body: Map<String, String>
+        @Body body: Map<String, @JvmSuppressWildcards Any>
     ): AdminVerificationItem
 
     @GET("admin/reports")

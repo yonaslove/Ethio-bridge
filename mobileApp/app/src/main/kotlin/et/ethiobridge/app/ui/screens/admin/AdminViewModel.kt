@@ -84,7 +84,7 @@ class AdminViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
             val stats = try { api.getMonetizationStats() } catch (_: Exception) { MonetizationStats() }
-            val users = try { api.getAdminUsers().ifEmpty { demoUsers } } catch (_: Exception) { demoUsers }
+            val users = try { api.getAdminUsers().data.ifEmpty { demoUsers } } catch (_: Exception) { demoUsers }
             val verifs = try { api.getAdminVerifications().ifEmpty { demoVerifications } } catch (_: Exception) { demoVerifications }
             val reports = try { api.getAdminReports().ifEmpty { demoReports } } catch (_: Exception) { demoReports }
             val disputes = try { api.getAdminDisputes().ifEmpty { demoDisputes } } catch (_: Exception) { demoDisputes }
@@ -116,8 +116,14 @@ class AdminViewModel : ViewModel() {
     }
 
     fun decideVerification(item: AdminVerificationItem, newStatus: String) {
+        val approve = newStatus.equals("APPROVED", ignoreCase = true)
         viewModelScope.launch {
-            try { api.updateAdminVerification(item.id, mapOf("status" to newStatus)) } catch (_: Exception) {}
+            try {
+                api.updateAdminVerification(
+                    item.id,
+                    mapOf("approve" to approve, "rejectionReason" to if (approve) "" else "Rejected by admin")
+                )
+            } catch (_: Exception) {}
             _uiState.value = _uiState.value.copy(
                 verifications = _uiState.value.verifications.map { if (it.id == item.id) it.copy(status = newStatus) else it },
                 actionMessage = "Verification ${item.idNumber}: $newStatus"
