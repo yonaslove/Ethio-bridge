@@ -7,9 +7,11 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -18,6 +20,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -144,178 +150,248 @@ class MainActivity : ComponentActivity() {
                         drawerContent = {
                             ModalDrawerSheet(
                                 drawerContainerColor = SurfaceWhite,
-                                modifier = Modifier.width(290.dp)
+                                modifier = Modifier.width(300.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .verticalScroll(rememberScrollState())
-                                        .padding(16.dp)
-                                ) {
-                                    // Brand Header
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        EthioBridgeLogo(size = 40.dp)
-                                        Column {
-                                            Text(
-                                                text = stringResource(R.string.app_name),
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 16.sp,
-                                                color = DeepCharcoal
+                                Column(modifier = Modifier.fillMaxHeight()) {
+                                    // Top Cyan-Blue Gradient Header matching mockup
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+                                            .background(
+                                                Brush.linearGradient(
+                                                    colors = listOf(Color(0xFF0284C7), JewelCyan)
+                                                )
                                             )
-                                            Surface(
-                                                color = if (isAdmin) PillarFreelanceColor.copy(alpha = 0.14f) else JewelCyan.copy(alpha = 0.14f),
-                                                shape = RoundedCornerShape(6.dp)
+                                            .clickable { navigateFromDrawer(Screen.Profile.route) }
+                                            .padding(horizontal = 20.dp, vertical = 24.dp)
+                                    ) {
+                                        Column {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(64.dp)
+                                                    .clip(CircleShape)
+                                                    .background(SurfaceWhite.copy(alpha = 0.22f))
+                                                    .border(2.dp, SurfaceWhite, CircleShape),
+                                                contentAlignment = Alignment.Center
                                             ) {
                                                 Text(
-                                                    text = workspaceLabel,
-                                                    color = if (isAdmin) PillarFreelanceColor else JewelCyan,
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    text = currentUser?.fullName?.take(1)?.uppercase() ?: "E",
+                                                    color = SurfaceWhite,
+                                                    fontSize = 26.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.height(14.dp))
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = currentUser?.fullName ?: "EthioBridge User",
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 17.sp,
+                                                        color = SurfaceWhite,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    Text(
+                                                        text = workspaceLabel,
+                                                        fontSize = 13.sp,
+                                                        color = SurfaceWhite.copy(alpha = 0.9f)
+                                                    )
+                                                }
+                                                Icon(
+                                                    imageVector = Icons.Default.ChevronRight,
+                                                    contentDescription = null,
+                                                    tint = SurfaceWhite
                                                 )
                                             }
                                         }
                                     }
 
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    HorizontalDivider(color = AlabasterBackground)
-                                    Spacer(modifier = Modifier.height(12.dp))
+                                    // Scrollable Menu Items with Icons
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .verticalScroll(rememberScrollState())
+                                            .padding(horizontal = 12.dp, vertical = 12.dp)
+                                    ) {
+                                        if (isAdmin) {
+                                            DrawerSectionLabel(stringResource(R.string.drawer_sys_admin))
+                                            DrawerNavItem(
+                                                icon = Icons.Default.AdminPanelSettings,
+                                                label = stringResource(R.string.drawer_moderation_users),
+                                                selected = currentRoute == Screen.Admin.route,
+                                                onClick = { navigateFromDrawer(Screen.Admin.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Badge,
+                                                label = stringResource(R.string.drawer_id_queue),
+                                                selected = false,
+                                                onClick = { navigateFromDrawer(Screen.Admin.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Gavel,
+                                                label = stringResource(R.string.drawer_escrow_disputes),
+                                                selected = false,
+                                                onClick = { navigateFromDrawer(Screen.Admin.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Chat,
+                                                label = stringResource(R.string.drawer_sys_comms),
+                                                selected = currentRoute == Screen.Messages.route,
+                                                onClick = { navigateFromDrawer(Screen.Messages.route) }
+                                            )
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                        }
 
-                                    if (isAdmin) {
-                                        DrawerSectionLabel(stringResource(R.string.drawer_sys_admin))
-                                        DrawerNavItem(
-                                            label = stringResource(R.string.drawer_moderation_users),
-                                            selected = currentRoute == Screen.Admin.route,
-                                            onClick = { navigateFromDrawer(Screen.Admin.route) }
-                                        )
-                                        DrawerNavItem(
-                                            label = stringResource(R.string.drawer_id_queue),
-                                            selected = false,
-                                            onClick = { navigateFromDrawer(Screen.Admin.route) }
-                                        )
-                                        DrawerNavItem(
-                                            label = stringResource(R.string.drawer_escrow_disputes),
-                                            selected = false,
-                                            onClick = { navigateFromDrawer(Screen.Admin.route) }
-                                        )
-                                        DrawerNavItem(
-                                            label = stringResource(R.string.drawer_sys_comms),
-                                            selected = currentRoute == Screen.Messages.route,
-                                            onClick = { navigateFromDrawer(Screen.Messages.route) }
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                    }
+                                        if (isSeeker && !isAdmin) {
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Home,
+                                                label = stringResource(R.string.nav_home),
+                                                selected = currentRoute == Screen.Home.route,
+                                                onClick = { navigateFromDrawer(Screen.Home.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Work,
+                                                label = "My Listings",
+                                                selected = currentRoute == Screen.CreateListing.route,
+                                                onClick = { navigateFromDrawer(Screen.CreateListing.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.VerifiedUser,
+                                                label = stringResource(R.string.drawer_contracts_escrow),
+                                                selected = currentRoute == Screen.Contracts.route,
+                                                onClick = { navigateFromDrawer(Screen.Contracts.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Chat,
+                                                label = "Candidate Messaging",
+                                                selected = currentRoute == Screen.Messages.route,
+                                                onClick = { navigateFromDrawer(Screen.Messages.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Person,
+                                                label = "Employer Profile",
+                                                selected = currentRoute == Screen.Profile.route,
+                                                onClick = { navigateFromDrawer(Screen.Profile.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Shield,
+                                                label = "Employer Verification",
+                                                selected = currentRoute == Screen.FaydaVerification.route,
+                                                onClick = { navigateFromDrawer(Screen.FaydaVerification.route) }
+                                            )
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                        }
 
-                                    if (isSeeker && !isAdmin) {
-                                        DrawerSectionLabel("EMPLOYER RESPONSIBILITIES")
-                                        DrawerNavItem(
-                                            label = "Post Opportunity",
-                                            selected = currentRoute == Screen.CreateListing.route,
-                                            onClick = { navigateFromDrawer(Screen.CreateListing.route) }
-                                        )
-                                        DrawerNavItem(
-                                            label = "My Listings",
-                                            selected = currentRoute == Screen.Home.route,
-                                            onClick = { navigateFromDrawer(Screen.Home.route) }
-                                        )
-                                        DrawerNavItem(
-                                            label = stringResource(R.string.drawer_contracts_escrow),
-                                            selected = currentRoute == Screen.Contracts.route,
-                                            onClick = { navigateFromDrawer(Screen.Contracts.route) }
-                                        )
-                                        DrawerNavItem(
-                                            label = "Candidate Messaging",
-                                            selected = currentRoute == Screen.Messages.route,
-                                            onClick = { navigateFromDrawer(Screen.Messages.route) }
-                                        )
-                                        DrawerNavItem(
-                                            label = "Employer Profile",
-                                            selected = currentRoute == Screen.Profile.route,
-                                            onClick = { navigateFromDrawer(Screen.Profile.route) }
-                                        )
-                                        DrawerNavItem(
-                                            label = "Employer Verification",
-                                            selected = currentRoute == Screen.FaydaVerification.route,
-                                            onClick = { navigateFromDrawer(Screen.FaydaVerification.route) }
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                    }
+                                        if (isProvider && !isAdmin) {
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Home,
+                                                label = stringResource(R.string.nav_home),
+                                                selected = currentRoute == Screen.Home.route,
+                                                onClick = { navigateFromDrawer(Screen.Home.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Search,
+                                                label = "Find Opportunities",
+                                                selected = currentRoute == Screen.Browse.route,
+                                                onClick = { navigateFromDrawer(Screen.Browse.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Assignment,
+                                                label = stringResource(R.string.drawer_applications),
+                                                selected = currentRoute == Screen.Applications.route,
+                                                onClick = { navigateFromDrawer(Screen.Applications.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.VerifiedUser,
+                                                label = stringResource(R.string.drawer_contracts_escrow),
+                                                selected = currentRoute == Screen.Contracts.route,
+                                                onClick = { navigateFromDrawer(Screen.Contracts.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Chat,
+                                                label = "Client Messaging",
+                                                selected = currentRoute == Screen.Messages.route,
+                                                onClick = { navigateFromDrawer(Screen.Messages.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Build,
+                                                label = "Skills & Bio",
+                                                selected = currentRoute == Screen.SkillsManagement.route,
+                                                onClick = { navigateFromDrawer(Screen.SkillsManagement.route) }
+                                            )
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                        }
 
-                                    if (isProvider && !isAdmin) {
-                                        DrawerSectionLabel("PROVIDER RESPONSIBILITIES")
+                                        HorizontalDivider(color = AlabasterBackground)
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        DrawerSectionLabel(stringResource(R.string.drawer_marketplace))
                                         DrawerNavItem(
-                                            label = "Find Opportunities",
+                                            icon = Icons.Default.Search,
+                                            label = stringResource(R.string.drawer_browse_market),
                                             selected = currentRoute == Screen.Browse.route,
                                             onClick = { navigateFromDrawer(Screen.Browse.route) }
                                         )
                                         DrawerNavItem(
+                                            icon = Icons.Default.GridView,
                                             label = stringResource(R.string.drawer_applications),
                                             selected = currentRoute == Screen.Applications.route,
                                             onClick = { navigateFromDrawer(Screen.Applications.route) }
                                         )
+
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        HorizontalDivider(color = AlabasterBackground)
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        DrawerSectionLabel(stringResource(R.string.drawer_account_trust))
                                         DrawerNavItem(
-                                            label = stringResource(R.string.drawer_contracts_escrow),
-                                            selected = currentRoute == Screen.Contracts.route,
-                                            onClick = { navigateFromDrawer(Screen.Contracts.route) }
+                                            icon = Icons.Default.Settings,
+                                            label = stringResource(R.string.drawer_profile_settings),
+                                            selected = currentRoute == Screen.Profile.route,
+                                            onClick = { navigateFromDrawer(Screen.Profile.route) }
                                         )
                                         DrawerNavItem(
-                                            label = "Client Messaging",
-                                            selected = currentRoute == Screen.Messages.route,
-                                            onClick = { navigateFromDrawer(Screen.Messages.route) }
+                                            icon = Icons.Default.SupportAgent,
+                                            label = stringResource(R.string.drawer_fayda_verification),
+                                            selected = currentRoute == Screen.FaydaVerification.route,
+                                            onClick = { navigateFromDrawer(Screen.FaydaVerification.route) }
                                         )
-                                        DrawerNavItem(
-                                            label = "Skills & Bio",
-                                            selected = currentRoute == Screen.SkillsManagement.route,
-                                            onClick = { navigateFromDrawer(Screen.SkillsManagement.route) }
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
                                     }
 
-                                    DrawerSectionLabel(stringResource(R.string.drawer_marketplace))
-                                    DrawerNavItem(
-                                        label = stringResource(R.string.nav_home),
-                                        selected = currentRoute == Screen.Home.route,
-                                        onClick = { navigateFromDrawer(Screen.Home.route) }
-                                    )
-                                    DrawerNavItem(
-                                        label = stringResource(R.string.drawer_browse_market),
-                                        selected = currentRoute == Screen.Browse.route,
-                                        onClick = { navigateFromDrawer(Screen.Browse.route) }
-                                    )
-                                    DrawerNavItem(
-                                        label = stringResource(R.string.drawer_contracts_escrow),
-                                        selected = currentRoute == Screen.Contracts.route,
-                                        onClick = { navigateFromDrawer(Screen.Contracts.route) }
-                                    )
-                                    DrawerNavItem(
-                                        label = stringResource(R.string.drawer_applications),
-                                        selected = currentRoute == Screen.Applications.route,
-                                        onClick = { navigateFromDrawer(Screen.Applications.route) }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    DrawerSectionLabel(stringResource(R.string.drawer_account_trust))
-                                    DrawerNavItem(
-                                        label = stringResource(R.string.drawer_profile_settings),
-                                        selected = currentRoute == Screen.Profile.route,
-                                        onClick = { navigateFromDrawer(Screen.Profile.route) }
-                                    )
-                                    DrawerNavItem(
-                                        label = stringResource(R.string.drawer_fayda_verification),
-                                        selected = currentRoute == Screen.FaydaVerification.route,
-                                        onClick = { navigateFromDrawer(Screen.FaydaVerification.route) }
-                                    )
-                                    DrawerNavItem(
-                                        label = stringResource(R.string.sign_out),
-                                        selected = false,
-                                        onClick = {
-                                            scope.launch { drawerState.close() }
-                                            AuthRepository.logout()
+                                    // Bottom Outlined Sign Out Button
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch { drawerState.close() }
+                                                AuthRepository.logout()
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(12.dp),
+                                            border = androidx.compose.foundation.BorderStroke(1.dp, WarmTaupe.copy(alpha = 0.5f))
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Logout,
+                                                contentDescription = null,
+                                                tint = DangerRed,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = stringResource(R.string.sign_out),
+                                                color = DeepCharcoal,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 14.sp
+                                            )
                                         }
-                                    )
+                                    }
                                 }
                             }
                         }
@@ -557,24 +633,36 @@ private fun DrawerSectionLabel(text: String) {
 
 @Composable
 private fun DrawerNavItem(
+    icon: ImageVector,
     label: String,
     selected: Boolean,
     onClick: () -> Unit
 ) {
     Surface(
         color = if (selected) JewelCyan.copy(alpha = 0.14f) else SurfaceWhite,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(10.dp),
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
             .clickable(onClick = onClick)
     ) {
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) JewelCyan else DeepCharcoal,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) Color(0xFF0284C7) else DeepCharcoal,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = label,
+                fontSize = 14.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) Color(0xFF0284C7) else DeepCharcoal
+            )
+        }
     }
 }
