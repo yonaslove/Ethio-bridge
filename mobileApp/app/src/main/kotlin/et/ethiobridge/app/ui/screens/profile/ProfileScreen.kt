@@ -54,24 +54,36 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     val currentUser by AuthRepository.currentUser.collectAsState()
 
+    val userKey = currentUser?.userId ?: "guest"
+    val profilePrefs = remember(userKey) {
+        context.getSharedPreferences("ethiobridge_profile_$userKey", android.content.Context.MODE_PRIVATE)
+    }
+
     var avatarBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
     var uploadedAvatarUrl by remember { mutableStateOf<String?>(null) }
-    var headline by remember { mutableStateOf("") }
-    var bio by remember { mutableStateOf("") }
-    var portfolioUrl by remember { mutableStateOf("") }
+    var headline by remember { mutableStateOf(profilePrefs.getString("headline", "") ?: "") }
+    var bio by remember { mutableStateOf(profilePrefs.getString("bio", "") ?: "") }
+    var portfolioUrl by remember { mutableStateOf(profilePrefs.getString("portfolioUrl", "") ?: "") }
     var isUploading by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     val savedMsg = stringResource(R.string.profile_saved_msg)
 
-    LaunchedEffect(currentUser?.userId) {
+    LaunchedEffect(userKey) {
+        // Load locally saved avatar if available
+        val avatarFile = java.io.File(context.filesDir, "avatar_$userKey.jpg")
+        if (avatarFile.exists()) {
+            withContext(Dispatchers.IO) {
+                BitmapFactory.decodeFile(avatarFile.absolutePath)
+            }?.let { avatarBitmap = it.asImageBitmap() }
+        }
         try {
             val profile = RetrofitClient.apiService.getProviderProfile()
-            headline = profile.headline
-            bio = profile.bio
-            portfolioUrl = profile.portfolioUrl ?: ""
+            if (profile.headline.isNotBlank()) headline = profile.headline
+            if (profile.bio.isNotBlank()) bio = profile.bio
+            if (!profile.portfolioUrl.isNullOrBlank()) portfolioUrl = profile.portfolioUrl
             uploadedAvatarUrl = profile.avatarUrl
         } catch (_: Exception) {
-            // Offline demo fallback
+            // Offline or seeker-only fallback: keep locally saved prefs
         }
     }
 
@@ -89,6 +101,9 @@ fun ProfileScreen(
                 if (bytes != null) {
                     val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                     if (bmp != null) avatarBitmap = bmp.asImageBitmap()
+                    withContext(Dispatchers.IO) {
+                        java.io.File(context.filesDir, "avatar_$userKey.jpg").writeBytes(bytes)
+                    }
 
                     val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
                     val ext = if (mime.contains("png")) "png" else if (mime.contains("webp")) "webp" else "jpg"
@@ -318,6 +333,11 @@ fun ProfileScreen(
                         scope.launch {
                             isUploading = true
                             statusMessage = null
+                            profilePrefs.edit()
+                                .putString("headline", headline.trim())
+                                .putString("bio", bio.trim())
+                                .putString("portfolioUrl", portfolioUrl.trim())
+                                .apply()
                             try {
                                 RetrofitClient.apiService.updateProviderProfile(
                                     ProviderProfile(
@@ -329,7 +349,7 @@ fun ProfileScreen(
                                     )
                                 )
                             } catch (_: Exception) {
-                                // Offline fallback
+                                // Offline fallback already persisted in profilePrefs
                             }
                             isUploading = false
                             statusMessage = savedMsg
@@ -363,35 +383,39 @@ fun ProfileScreen(
                     color = DeepCharcoal,
                     fontWeight = FontWeight.Bold
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    LocaleManager.supportedLanguages.forEach { lang ->
-                        val selected = lang.code == currentLangCode
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (selected) JewelCyan else AlabasterBackground)
-                                .border(
-                                    1.dp,
-                                    if (selected) JewelCyan else WarmTaupe.copy(alpha = 0.4f),
-                                    RoundedCornerShape(8.dp)
-                                )
-                                .clickable {
-                                    (context as? Activity)?.let { LocaleManager.setLanguage(it, lang.code) }
-                                }
-                                .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LocaleManager.supportedLanguages.chunked(2).forEach { rowLangs ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = lang.nativeName,
-                                fontSize = 11.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) SurfaceWhite else DeepCharcoal,
-                                maxLines = 1
-                            )
+                            rowLangs.forEach { lang ->
+                                val selected = lang.code == currentLangCode
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (selected) JewelCyan else AlabasterBackground)
+                                        .border(
+                                            1.dp,
+                                            if (selected) JewelCyan else WarmTaupe.copy(alpha = 0.4f),
+                                            RoundedCornerShape(8.dp)
+                                        )
+                                        .clickable {
+                                            (context as? Activity)?.let { LocaleManager.setLanguage(it, lang.code) }
+                                        }
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = lang.nativeName,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) SurfaceWhite else DeepCharcoal,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                     }
                 }
