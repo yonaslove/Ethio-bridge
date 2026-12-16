@@ -60,6 +60,17 @@ public class EmailService {
         dispatchEmail(toEmail, subject, body);
     }
 
+    public void sendPasswordResetCodeEmail(String toEmail, String fullName, String code) {
+        String subject = "EthioBridge Password Recovery Code: " + code;
+        String greeting = (fullName != null && !fullName.isBlank()) ? ("Hello " + fullName + ",") : "Hello,";
+        String body = greeting
+                + "\n\nYour EthioBridge password recovery code is:\n\n"
+                + code
+                + "\n\nThis code expires in 15 minutes. Enter it on the Password Recovery screen to set a new password."
+                + "\nIf you did not request a password reset, please ignore this email.";
+        dispatchEmail(toEmail, subject, body);
+    }
+
     private void dispatchEmail(String toEmail, String subject, String body) {
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             boolean hasRealMailHost = mailHost != null && !mailHost.isBlank() && !mailHost.equalsIgnoreCase("localhost");

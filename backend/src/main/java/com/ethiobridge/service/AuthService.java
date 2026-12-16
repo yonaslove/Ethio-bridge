@@ -651,7 +651,7 @@ public class AuthService {
             return;
         }
 
-        String resetToken = "eb-reset-" + UUID.randomUUID().toString();
+        String resetToken = String.format("%06d", new java.security.SecureRandom().nextInt(1_000_000));
         PASSWORD_RESET_TOKENS.put(resetToken, new ResetDetails(user.getId(), user.getEmail(), System.currentTimeMillis() + RESET_TTL_MILLIS));
         if (passwordResetTokenRepository != null) {
             passwordResetTokenRepository.save(new PasswordResetToken(
@@ -660,8 +660,7 @@ public class AuthService {
         }
 
         if (user.getEmail() != null && emailService != null) {
-            String link = "http://localhost:4200/login?reset_token=" + resetToken;
-            emailService.sendPasswordResetEmail(user.getEmail(), link);
+            emailService.sendPasswordResetCodeEmail(user.getEmail(), user.getFullName(), resetToken);
         }
 
         if (user.getPhoneNumber() != null && smsService != null) {

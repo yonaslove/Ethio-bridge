@@ -146,7 +146,7 @@ import { I18nService } from '../../services/i18n.service';
               </p>
               <div class="form-group">
                 <label class="form-label">{{ i18n.translate('Recovery Code', 'የማረጋገጫ ኮድ') }}</label>
-                <input type="text" [(ngModel)]="resetToken" placeholder="RESET-..." class="form-input" />
+                <input type="text" [(ngModel)]="resetToken" maxlength="12" placeholder="123456" class="form-input" />
               </div>
               <div class="form-group">
                 <label class="form-label">{{ i18n.translate('New Password', 'አዲስ የይለፍ ቃል') }}</label>
