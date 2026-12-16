@@ -24,6 +24,16 @@ public class EmailService {
     @Value("${spring.mail.username:noreply@ethiobridge.et}")
     private String fromEmail;
 
+    @Value("${app.email.resend-api-key:}")
+    private String resendApiKey;
+
+    @Value("${app.email.brevo-api-key:}")
+    private String brevoApiKey;
+
+    private final java.net.http.HttpClient httpClient = java.net.http.HttpClient.newBuilder()
+            .connectTimeout(java.time.Duration.ofSeconds(10))
+            .build();
+
     public void sendWelcomeEmail(String toEmail, String fullName) {
         String subject = "Welcome to EthioBridge";
         String body = "Hello " + fullName + ",\n\nWelcome to EthioBridge - Ethiopia's trusted marketplace connecting talent and businesses.";
@@ -73,6 +83,17 @@ public class EmailService {
 
     private void dispatchEmail(String toEmail, String subject, String body) {
         java.util.concurrent.CompletableFuture.runAsync(() -> {
+            if (resendApiKey != null && !resendApiKey.isBlank()) {
+                if (sendViaResend(toEmail, subject, body)) {
+                    return;
+                }
+            }
+            if (brevoApiKey != null && !brevoApiKey.isBlank()) {
+                if (sendViaBrevo(toEmail, subject, body)) {
+                    return;
+                }
+            }
+
             boolean hasRealMailHost = mailHost != null && !mailHost.isBlank() && !mailHost.equalsIgnoreCase("localhost");
             if (mailSender != null && hasRealMailHost) {
                 try {
@@ -92,5 +113,67 @@ public class EmailService {
             // Transactional log fallback (when mail host is not configured)
             log.info("[EMAIL DISPATCHED] To: {} | Subject: {} | Body: {}", toEmail, subject, body.replace("\n", " "));
         });
+    }
+
+    private boolean sendViaResend(String toEmail, String subject, String body) {
+        try {
+            String sender = (fromEmail != null && !fromEmail.isBlank() && !fromEmail.endsWith(".et"))
+                    ? "EthioBridge <onboarding@resend.dev>"
+                    : "EthioBridge <onboarding@resend.dev>";
+            String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
+                    java.util.Map.of(
+                            "from", sender,
+                            "to", java.util.List.of(toEmail),
+                            "subject", subject,
+                            "text", body
+                    )
+            );
+            java.net.http.HttpRequest req = java.net.http.HttpRequest.newBuilder()
+                    .uri(java.net.URI.create("https://api.resend.com/emails"))
+                    .header("Authorization", "Bearer " + resendApiKey.trim())
+                    .header("Content-Type", "application/json")
+                    .timeout(java.time.Duration.ofSeconds(15))
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+            java.net.http.HttpResponse<String> resp = httpClient.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                log.info("[RESEND MAIL SENT] To: {} | Subject: {}", toEmail, subject);
+                return true;
+            }
+            log.warn("Resend delivery failed (HTTP {}): {}", resp.statusCode(), resp.body());
+        } catch (Exception ex) {
+            log.warn("Resend delivery error: {}", ex.getMessage());
+        }
+        return false;
+    }
+
+    private boolean sendViaBrevo(String toEmail, String subject, String body) {
+        try {
+            String senderEmail = (fromEmail != null && fromEmail.contains("@")) ? fromEmail : "noreply@ethiobridge.et";
+            String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
+                    java.util.Map.of(
+                            "sender", java.util.Map.of("name", "EthioBridge", "email", senderEmail),
+                            "to", java.util.List.of(java.util.Map.of("email", toEmail)),
+                            "subject", subject,
+                            "textContent", body
+                    )
+            );
+            java.net.http.HttpRequest req = java.net.http.HttpRequest.newBuilder()
+                    .uri(java.net.URI.create("https://api.brevo.com/v3/smtp/email"))
+                    .header("api-key", brevoApiKey.trim())
+                    .header("Content-Type", "application/json")
+                    .timeout(java.time.Duration.ofSeconds(15))
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+            java.net.http.HttpResponse<String> resp = httpClient.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                log.info("[BREVO MAIL SENT] To: {} | Subject: {}", toEmail, subject);
+                return true;
+            }
+            log.warn("Brevo delivery failed (HTTP {}): {}", resp.statusCode(), resp.body());
+        } catch (Exception ex) {
+            log.warn("Brevo delivery error: {}", ex.getMessage());
+        }
+        return false;
     }
 }

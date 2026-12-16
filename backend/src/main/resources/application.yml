@@ -49,6 +49,9 @@ spring:
           issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost:8180/realms/ethiobridge}
 
 app:
+  email:
+    resend-api-key: ${RESEND_API_KEY:}
+    brevo-api-key: ${BREVO_API_KEY:}
   mail:
     host: ${MAIL_HOST:}
     port: ${MAIL_PORT:587}
@@ -78,6 +81,11 @@ app:
       enabled: ${APP_PAYMENT_SIMULATION_ENABLED:true} # Default true during active development/testing; disabled in prod profile
   rate-limit:
     enabled: ${APP_RATE_LIMIT_ENABLED:true}
+
+management:
+  health:
+    mail:
+      enabled: false
   fcm:
     project-id: ${APP_FCM_PROJECT_ID:}
     service-account-json: ${APP_FCM_SERVICE_ACCOUNT_JSON:}
