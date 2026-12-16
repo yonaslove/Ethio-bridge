@@ -682,7 +682,7 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  continueWithGoogle(): void {
+  async continueWithGoogle(): Promise<void> {
     this.errorMessage = '';
     if (!this.googleClientId) {
       this.errorMessage = this.i18n.translate(
@@ -692,16 +692,18 @@ export class LoginComponent implements OnInit {
       return;
     }
 
+    this.googleLoading = true;
+    const loaded = await this.ensureGoogleScriptLoaded();
     const googleAccounts = (window as any)?.google?.accounts;
-    if (!googleAccounts?.oauth2?.initTokenClient) {
+    if (!loaded || !googleAccounts?.oauth2?.initTokenClient) {
+      this.googleLoading = false;
       this.errorMessage = this.i18n.translate(
-        'Google Sign-In script is still loading or blocked by browser extensions. Please try again.',
-        'የGoogle መግቢያ ገና እየተጫነ ነው ወይም በብራውዘር ታግዷል። እባክዎ እንደገና ይሞክሩ።'
+        'Google Sign-In script could not be loaded (check ad-blocker/privacy extensions or network). Please try again.',
+        'የGoogle መግቢያ ሊጫን አልቻለም (ad-blocker ወይም ኔትወርክዎን ያረጋግጡ)። እባክዎ እንደገና ይሞክሩ።'
       );
       return;
     }
 
-    this.googleLoading = true;
     const tokenClient = googleAccounts.oauth2.initTokenClient({
       client_id: this.googleClientId,
       scope: 'openid email profile',
@@ -724,6 +726,31 @@ export class LoginComponent implements OnInit {
       }
     });
     tokenClient.requestAccessToken({ prompt: 'select_account' });
+  }
+
+  private ensureGoogleScriptLoaded(): Promise<boolean> {
+    if ((window as any)?.google?.accounts?.oauth2?.initTokenClient) {
+      return Promise.resolve(true);
+    }
+    if (typeof document === 'undefined') {
+      return Promise.resolve(false);
+    }
+    return new Promise<boolean>((resolve) => {
+      const existing = document.querySelector('script[src*="accounts.google.com/gsi/client"]') as HTMLScriptElement | null;
+      const done = (ok: boolean) => resolve(ok && !!(window as any)?.google?.accounts?.oauth2?.initTokenClient);
+      const timer = setTimeout(() => done(false), 6000);
+
+      const script = existing || document.createElement('script');
+      script.addEventListener('load', () => { clearTimeout(timer); done(true); }, { once: true });
+      script.addEventListener('error', () => { clearTimeout(timer); done(false); }, { once: true });
+
+      if (!existing) {
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
+      }
+    });
   }
 
   loginAsPersona(personaId: string): void {
