@@ -599,6 +599,26 @@ export class LoginComponent implements OnInit {
     // Proactively ping the cloud container to ensure it is awake immediately while user types credentials
     this.authService.pingWarmup();
 
+    // Handle Google OAuth2 redirect callback (#access_token=...) if GIS script was bypassed
+    if (typeof window !== 'undefined' && window.location.hash.includes('access_token=')) {
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const accessToken = hashParams.get('access_token');
+      if (accessToken) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        this.googleLoading = true;
+        this.authService.loginWithGoogle({ accessToken }).subscribe({
+          next: (authRes) => {
+            this.googleLoading = false;
+            this.navigateAfterLogin(authRes.roles);
+          },
+          error: (err) => {
+            this.googleLoading = false;
+            this.errorMessage = err?.error?.message || this.i18n.translate('Google authentication failed.', 'የGoogle ማረጋገጫ አልተሳካም።');
+          }
+        });
+      }
+    }
+
     this.authService.getGoogleAuthConfig?.().subscribe({
       next: (cfg) => {
         if (cfg?.enabled && cfg.clientId) {
@@ -696,11 +716,15 @@ export class LoginComponent implements OnInit {
     const loaded = await this.ensureGoogleScriptLoaded();
     const googleAccounts = (window as any)?.google?.accounts;
     if (!loaded || !googleAccounts?.oauth2?.initTokenClient) {
-      this.googleLoading = false;
-      this.errorMessage = this.i18n.translate(
-        'Google Sign-In script could not be loaded (check ad-blocker/privacy extensions or network). Please try again.',
-        'የGoogle መግቢያ ሊጫን አልቻለም (ad-blocker ወይም ኔትወርክዎን ያረጋግጡ)። እባክዎ እንደገና ይሞክሩ።'
-      );
+      // Fallback to direct Google OAuth2 redirect flow (works even if gsi/client JS is blocked)
+      const redirectUri = `${window.location.origin}/login`;
+      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth`
+        + `?client_id=${encodeURIComponent(this.googleClientId)}`
+        + `&redirect_uri=${encodeURIComponent(redirectUri)}`
+        + `&response_type=token`
+        + `&scope=${encodeURIComponent('openid email profile')}`
+        + `&prompt=select_account`;
+      window.location.href = authUrl;
       return;
     }
 
