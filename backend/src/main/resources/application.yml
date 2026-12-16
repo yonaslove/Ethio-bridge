@@ -81,11 +81,6 @@ app:
       enabled: ${APP_PAYMENT_SIMULATION_ENABLED:true} # Default true during active development/testing; disabled in prod profile
   rate-limit:
     enabled: ${APP_RATE_LIMIT_ENABLED:true}
-
-management:
-  health:
-    mail:
-      enabled: false
   fcm:
     project-id: ${APP_FCM_PROJECT_ID:}
     service-account-json: ${APP_FCM_SERVICE_ACCOUNT_JSON:}
@@ -122,6 +117,9 @@ eureka:
     prefer-ip-address: true
 
 management:
+  health:
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:
