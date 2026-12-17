@@ -35,6 +35,7 @@ public class EmailService {
 
     private final java.net.http.HttpClient httpClient = java.net.http.HttpClient.newBuilder()
             .connectTimeout(java.time.Duration.ofSeconds(10))
+            .followRedirects(java.net.http.HttpClient.Redirect.NORMAL)
             .build();
 
     public void sendWelcomeEmail(String toEmail, String fullName) {
