@@ -52,6 +52,7 @@ app:
   email:
     resend-api-key: ${RESEND_API_KEY:}
     brevo-api-key: ${BREVO_API_KEY:}
+    webhook-url: ${EMAIL_WEBHOOK_URL:}
   mail:
     host: ${MAIL_HOST:}
     port: ${MAIL_PORT:587}

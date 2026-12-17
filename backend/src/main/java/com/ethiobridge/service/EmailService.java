@@ -30,6 +30,9 @@ public class EmailService {
     @Value("${app.email.brevo-api-key:}")
     private String brevoApiKey;
 
+    @Value("${app.email.webhook-url:}")
+    private String emailWebhookUrl;
+
     private final java.net.http.HttpClient httpClient = java.net.http.HttpClient.newBuilder()
             .connectTimeout(java.time.Duration.ofSeconds(10))
             .build();
@@ -83,6 +86,11 @@ public class EmailService {
 
     private void dispatchEmail(String toEmail, String subject, String body) {
         java.util.concurrent.CompletableFuture.runAsync(() -> {
+            if (emailWebhookUrl != null && !emailWebhookUrl.isBlank()) {
+                if (sendViaWebhook(toEmail, subject, body)) {
+                    return;
+                }
+            }
             if (resendApiKey != null && !resendApiKey.isBlank()) {
                 if (sendViaResend(toEmail, subject, body)) {
                     return;
@@ -113,6 +121,29 @@ public class EmailService {
             // Transactional log fallback (when mail host is not configured)
             log.info("[EMAIL DISPATCHED] To: {} | Subject: {} | Body: {}", toEmail, subject, body.replace("\n", " "));
         });
+    }
+
+    private boolean sendViaWebhook(String toEmail, String subject, String body) {
+        try {
+            String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
+                    java.util.Map.of("to", toEmail, "subject", subject, "body", body)
+            );
+            java.net.http.HttpRequest req = java.net.http.HttpRequest.newBuilder()
+                    .uri(java.net.URI.create(emailWebhookUrl.trim()))
+                    .header("Content-Type", "application/json")
+                    .timeout(java.time.Duration.ofSeconds(15))
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+            java.net.http.HttpResponse<String> resp = httpClient.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 400) {
+                log.info("[WEBHOOK MAIL SENT] To: {} | Subject: {}", toEmail, subject);
+                return true;
+            }
+            log.warn("Webhook mail delivery failed (HTTP {}): {}", resp.statusCode(), resp.body());
+        } catch (Exception ex) {
+            log.warn("Webhook mail delivery error: {}", ex.getMessage());
+        }
+        return false;
     }
 
     private boolean sendViaResend(String toEmail, String subject, String body) {
