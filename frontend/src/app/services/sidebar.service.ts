@@ -52,7 +52,7 @@ export class SidebarService {
     const raw = (url || this.getEffectiveUrl() || '').split('?')[0].split('#')[0].toLowerCase().trim();
     const cleanUrl = raw.length > 1 && raw.endsWith('/') ? raw.slice(0, -1) : raw;
 
-    // 1. Strict blacklist: NEVER render on landing, login, register, browse, terms, privacy, or public provider pages
+    // 1. Strict blacklist: NEVER render on landing, login, register, terms, privacy, or public provider pages
     if (
       cleanUrl === '' ||
       cleanUrl === '/' ||
@@ -61,8 +61,6 @@ export class SidebarService {
       cleanUrl.startsWith('/login') ||
       cleanUrl === '/register' ||
       cleanUrl.startsWith('/register') ||
-      cleanUrl === '/browse' ||
-      cleanUrl.startsWith('/browse') ||
       cleanUrl === '/terms' ||
       cleanUrl === '/privacy' ||
       cleanUrl.startsWith('/providers/') ||
