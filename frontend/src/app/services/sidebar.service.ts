@@ -52,7 +52,7 @@ export class SidebarService {
     const raw = (url || this.getEffectiveUrl() || '').split('?')[0].split('#')[0].toLowerCase().trim();
     const cleanUrl = raw.length > 1 && raw.endsWith('/') ? raw.slice(0, -1) : raw;
 
-    // 1. Strict blacklist: NEVER render on landing, login, register, terms, privacy, or public provider pages
+    // 1. Strict blacklist: NEVER render on landing, login, register, terms, or privacy
     if (
       cleanUrl === '' ||
       cleanUrl === '/' ||
@@ -62,9 +62,7 @@ export class SidebarService {
       cleanUrl === '/register' ||
       cleanUrl.startsWith('/register') ||
       cleanUrl === '/terms' ||
-      cleanUrl === '/privacy' ||
-      cleanUrl.startsWith('/providers/') ||
-      this.isListingDetailRoute(cleanUrl)
+      cleanUrl === '/privacy'
     ) {
       this.isAllowedOnCurrentRoute.set(false);
       return;
@@ -76,24 +74,8 @@ export class SidebarService {
       return;
     }
 
-    // 3. Whitelist: Only active on authenticated employer, provider, or admin portal pages
-    const isWorkspaceRoute =
-      cleanUrl === '/contracts' || cleanUrl.startsWith('/contracts') ||
-      cleanUrl === '/messages' || cleanUrl.startsWith('/messages') ||
-      cleanUrl === '/listings/new' ||
-      cleanUrl === '/listings/my' ||
-      cleanUrl.includes('/candidates') ||
-      cleanUrl.includes('/applications') ||
-      cleanUrl.includes('/edit') ||
-      cleanUrl === '/profile/provider' ||
-      cleanUrl === '/profile/seeker' ||
-      cleanUrl === '/recommended' ||
-      cleanUrl === '/my-applications' ||
-      cleanUrl === '/admin' || cleanUrl.startsWith('/admin') ||
-      cleanUrl === '/evaluation' ||
-      cleanUrl === '/verification';
-
-    this.isAllowedOnCurrentRoute.set(isWorkspaceRoute);
+    // 3. Authenticated users get the sidebar on browse, detail, and all portal/workspace pages
+    this.isAllowedOnCurrentRoute.set(true);
   }
 
   private isListingDetailRoute(url: string): boolean {
