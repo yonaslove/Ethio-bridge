@@ -745,6 +745,39 @@ public class AuthService {
         return verificationToken;
     }
 
+    private static final java.util.concurrent.ConcurrentHashMap<String, EmailOtpRecord> REGISTRATION_EMAIL_OTPS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private record EmailOtpRecord(String code, long expiresAtMillis) {}
+
+    public void sendRegistrationEmailOtp(String email) {
+        if (email == null || email.isBlank() || !email.contains("@")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid email address");
+        }
+        String normalized = email.trim().toLowerCase(java.util.Locale.ROOT);
+        if (appUserRepository.findByEmail(normalized).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists");
+        }
+        String code = String.format("%06d", new java.security.SecureRandom().nextInt(1_000_000));
+        REGISTRATION_EMAIL_OTPS.put(normalized, new EmailOtpRecord(code, System.currentTimeMillis() + 15 * 60_000L));
+        if (emailService != null) {
+            emailService.sendRegistrationVerificationEmail(normalized, code);
+        }
+    }
+
+    public String verifyRegistrationEmailOtp(String email, String code) {
+        if (email == null || email.isBlank() || code == null || code.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email and verification code are required");
+        }
+        String normalized = email.trim().toLowerCase(java.util.Locale.ROOT);
+        EmailOtpRecord record = REGISTRATION_EMAIL_OTPS.get(normalized);
+        if (record == null || System.currentTimeMillis() > record.expiresAtMillis() || !record.code().equals(code.trim())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired email verification code");
+        }
+        REGISTRATION_EMAIL_OTPS.remove(normalized);
+        return "eb-reg-email-" + UUID.randomUUID();
+    }
+
     public SmsService.OtpSendResult sendPhoneVerification(UUID userId, String phoneNumber) {
         AppUser user = appUserRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));

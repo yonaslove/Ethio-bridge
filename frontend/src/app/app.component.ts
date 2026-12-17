@@ -19,6 +19,10 @@ import { environment } from '../environments/environment';
   imports: [CommonModule, RouterOutlet, NavbarComponent, SidebarComponent, FooterComponent, ToastContainerComponent],
   template: `
     <div class="app-shell">
+      <div *ngIf="isOffline()" style="background:#b91c1c;color:#fff;padding:8px 16px;text-align:center;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:12px;z-index:9999;">
+        <span>You are currently offline. Some features may be unavailable.</span>
+        <button type="button" (click)="retryConnection()" style="background:#fff;color:#b91c1c;border:none;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;">Retry</button>
+      </div>
       <app-toast-container></app-toast-container>
       <app-navbar></app-navbar>
       <div class="app-body">
@@ -73,6 +77,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
   readonly isLandingPage = signal<boolean>(true);
   private keepAliveInterval: any;
+  readonly isOffline = signal<boolean>(typeof navigator !== 'undefined' ? !navigator.onLine : false);
 
   constructor(
     public sidebarService: SidebarService,
@@ -101,6 +106,10 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('offline', () => this.isOffline.set(true));
+      window.addEventListener('online', () => this.isOffline.set(false));
+    }
     this.domTranslation.start();
     // Ping backend every 10 minutes to prevent Render free-tier cold start (sleeps after 15min idle)
     const backendRoot = environment.apiUrl.replace('/api/v1', '');
@@ -112,6 +121,15 @@ export class AppComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.keepAliveInterval) clearInterval(this.keepAliveInterval);
+  }
+
+  retryConnection(): void {
+    if (typeof window !== 'undefined') {
+      this.isOffline.set(!navigator.onLine);
+      if (navigator.onLine) {
+        window.location.reload();
+      }
+    }
   }
 
   private getEffectiveUrl(): string {

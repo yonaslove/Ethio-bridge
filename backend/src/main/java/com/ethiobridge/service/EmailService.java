@@ -85,6 +85,25 @@ public class EmailService {
         dispatchEmail(toEmail, subject, body);
     }
 
+    public void sendRegistrationVerificationEmail(String toEmail, String code) {
+        String subject = "Verify Your EthioBridge Email";
+        String body = "Hello,\n\nYour EthioBridge email verification code is:\n\n"
+                + code
+                + "\n\nThis code expires in 15 minutes. Enter it on the registration screen to verify your email address.";
+        dispatchEmail(toEmail, subject, body);
+    }
+
+    public void sendSavedSearchAlertEmail(String toEmail, String fullName, String alertName, String listingTitle, String listingUrl) {
+        String subject = "New Opportunity Matching '" + alertName + "'";
+        String greeting = (fullName != null && !fullName.isBlank()) ? ("Hello " + fullName + ",") : "Hello,";
+        String body = greeting
+                + "\n\nA new opportunity matching your saved alert '" + alertName + "' was just posted on EthioBridge:\n\n"
+                + listingTitle + "\n"
+                + listingUrl
+                + "\n\nLog in to EthioBridge to view details and apply.";
+        dispatchEmail(toEmail, subject, body);
+    }
+
     private void dispatchEmail(String toEmail, String subject, String body) {
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             if (emailWebhookUrl != null && !emailWebhookUrl.isBlank()) {

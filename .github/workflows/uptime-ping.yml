@@ -1,0 +1,14 @@
+name: Render Uptime Keep-Alive
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping EthioBridge Backend Health
+        run: |
+          curl -fsS --max-time 30 https://ethiobridge-backend-rack.onrender.com/actuator/health || true

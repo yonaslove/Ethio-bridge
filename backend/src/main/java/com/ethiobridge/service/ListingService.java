@@ -156,6 +156,9 @@ public class ListingService {
         }
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SavedSearchService savedSearchService;
+
     public ListingDto publishListing(UUID userId, UUID listingId) {
         Listing listing = listingRepository.findById(listingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing not found"));
@@ -167,6 +170,12 @@ public class ListingService {
         listing.setStatus(ListingStatus.OPEN);
         listing.setPublishedAt(OffsetDateTime.now());
         Listing updated = listingRepository.save(listing);
+        if (savedSearchService != null) {
+            try {
+                savedSearchService.notifyMatchingUsers(updated);
+            } catch (Exception ignored) {
+            }
+        }
         return toListingDto(updated);
     }
 

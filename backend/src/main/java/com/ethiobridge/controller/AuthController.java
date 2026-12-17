@@ -87,6 +87,28 @@ public class AuthController {
         ));
     }
 
+    @PostMapping("/register/send-email-otp")
+    public ResponseEntity<Map<String, Object>> sendRegistrationEmailOtp(@RequestBody Map<String, String> body) {
+        String email = body.get("email");
+        authService.sendRegistrationEmailOtp(email);
+        return ResponseEntity.ok(Map.of(
+                "sent", true,
+                "message", "Verification code sent to " + (email != null ? email.trim() : "")
+        ));
+    }
+
+    @PostMapping("/register/verify-email-otp")
+    public ResponseEntity<Map<String, Object>> verifyRegistrationEmailOtp(@RequestBody Map<String, String> body) {
+        String email = body.get("email");
+        String code = body.get("code");
+        String verificationToken = authService.verifyRegistrationEmailOtp(email, code);
+        return ResponseEntity.ok(Map.of(
+                "verified", true,
+                "verificationToken", verificationToken,
+                "message", "Email verified successfully"
+        ));
+    }
+
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponseDto> refreshToken(@RequestBody Map<String, String> body) {
         String refreshToken = body.get("refreshToken");
