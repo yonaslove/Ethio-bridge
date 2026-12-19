@@ -439,6 +439,16 @@ public class ContractService {
                 "/contracts"
         );
 
+        appUserRepository.findAll().stream()
+                .filter(u -> u.getRole() == com.ethiobridge.entity.enums.Role.ADMIN)
+                .forEach(admin -> notificationService.sendNotification(
+                        admin.getId(),
+                        "New Escrow Dispute Requires Review",
+                        "Dispute raised on \"" + contract.getTitle() + "\" (" + reason + ").",
+                        "DISPUTE",
+                        "/admin"
+                ));
+
         return dispute;
     }
 
