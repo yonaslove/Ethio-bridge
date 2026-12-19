@@ -412,6 +412,9 @@ public class ContractService {
         return raiseDispute(actorUserId, contractId, reason, details, null);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.ethiobridge.repository.AppUserRepository appUserRepository;
+
     public Dispute raiseDispute(UUID actorUserId, UUID contractId, String reason, String details, String evidenceFileUrls) {
         Contract contract = contractRepository.findById(contractId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Contract not found"));
