@@ -913,3 +913,30 @@ html.dark-theme input:-webkit-autofill:focus {
   -webkit-box-shadow: 0 0 0 1000px #0F172A inset !important;
   -webkit-text-fill-color: #F1F5F9 !important;
 }
+
+/* Global dark-mode overrides for remaining light-surface cards and inline boxes */
+html.dark-theme .deliv-assets-summary,
+html[data-theme="dark"] .deliv-assets-summary,
+html.dark-theme .deliv-download-card,
+html[data-theme="dark"] .deliv-download-card,
+html.dark-theme .fee-breakdown-bar,
+html[data-theme="dark"] .fee-breakdown-bar,
+html.dark-theme .contract-terms,
+html[data-theme="dark"] .contract-terms,
+html.dark-theme .milestone-card,
+html[data-theme="dark"] .milestone-card,
+html.dark-theme .contract-card,
+html[data-theme="dark"] .contract-card {
+  background: var(--color-surface-elevated, #1E293B) !important;
+  color: var(--color-text, #F8FAFC) !important;
+  border-color: var(--color-border, #334155) !important;
+}
+
+html.dark-theme .deliv-assets-summary *,
+html[data-theme="dark"] .deliv-assets-summary *,
+html.dark-theme .fee-breakdown-bar *,
+html[data-theme="dark"] .fee-breakdown-bar *,
+html.dark-theme .contract-terms *,
+html[data-theme="dark"] .contract-terms * {
+  color: inherit;
+}
