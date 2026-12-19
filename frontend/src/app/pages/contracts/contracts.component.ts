@@ -1061,7 +1061,7 @@ import { environment } from '../../../environments/environment';
       color: var(--color-charcoal);
     }
     .contract-terms {
-      background: #fbfbfb;
+      background: var(--color-surface-elevated, var(--color-surface));
       border-left: 3px solid var(--color-cyan);
       padding: 0.75rem 1rem;
       font-size: 0.875rem;
