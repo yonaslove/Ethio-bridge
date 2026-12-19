@@ -2477,8 +2477,10 @@ export class MessagesComponent implements OnInit, OnDestroy {
           this.scrollToBottom();
         }
       },
-      error: () => {
+      error: (err) => {
         this.submittingOffer = false;
+        const msg = err?.error?.message || this.i18n.translate('Could not send contract offer. Check the amount and try again.', 'ውሉን መላክ አልተቻለም። መጠኑን አረጋግጠው እንደገና ይሞክሩ።');
+        this.toastService.error(msg);
       }
     });
   }
