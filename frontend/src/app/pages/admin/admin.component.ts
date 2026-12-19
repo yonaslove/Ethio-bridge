@@ -5,6 +5,7 @@ import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
 import { I18nService } from '../../services/i18n.service';
 import { User, Skill, SkillCategory, UserVerificationStatus, TrustReport, AuditLogItem, MonetizationStats } from '../../models/models';
+import { environment } from '../../../environments/environment';
 
 type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disputes' | 'skills' | 'audit';
 
@@ -434,7 +435,7 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
                 <td><strong>{{ d.reason }}</strong></td>
                 <td style="max-width: 250px;">{{ d.details || '—' }}</td>
                 <td>
-                  <a *ngIf="d.evidenceFileUrls" [href]="d.evidenceFileUrls" target="_blank" class="btn btn-outline btn-xs" style="font-size: 0.75rem;">
+                  <a *ngIf="d.evidenceFileUrls" [href]="resolveEvidenceUrl(d.evidenceFileUrls)" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs" style="font-size: 0.75rem;">
                     📁 View Evidence
                   </a>
                   <span *ngIf="!d.evidenceFileUrls" class="text-muted small">None</span>
@@ -1819,5 +1820,14 @@ export class AdminComponent implements OnInit {
     this.apiService.deprecateSkill(skill.id).subscribe(() => {
       skill.isActive = false;
     });
+  }
+
+  resolveEvidenceUrl(url: string): string {
+    if (!url) return '';
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+    const base = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
+    return url.startsWith('/') ? `${base}${url}` : `${base}/${url}`;
   }
 }
