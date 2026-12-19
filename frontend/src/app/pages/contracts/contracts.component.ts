@@ -2847,8 +2847,9 @@ export class ContractsComponent implements OnInit, OnDestroy {
   detectFileCategory(filename: string): string {
     const ext = filename.split('.').pop()?.toLowerCase() || '';
     if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'bmp'].includes(ext)) return 'IMAGE';
+    const lowerName = (filename || '').toLowerCase();
+    if (lowerName.startsWith('voice-note') || ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'weba'].includes(ext)) return 'AUDIO';
     if (['mp4', 'webm', 'mov', 'mkv', 'avi', '3gp'].includes(ext)) return 'VIDEO';
-    if (['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(ext)) return 'AUDIO';
     if (ext === 'pdf') return 'PDF';
     if (['doc', 'docx', 'txt', 'csv', 'xlsx', 'xls', 'ppt', 'pptx', 'rtf', 'md',
          'json', 'xml', 'yml', 'yaml', 'html', 'htm', 'css', 'js', 'ts', 'java', 'py', 'sql', 'log', 'properties'].includes(ext)) {
