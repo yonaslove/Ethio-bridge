@@ -444,7 +444,7 @@ public class ContractService {
 
         if (appUserRepository != null) {
             appUserRepository.findAll().stream()
-                    .filter(u -> "ADMIN".equalsIgnoreCase(u.getRole()))
+                    .filter(u -> u.getRoles() != null && u.getRoles().stream().anyMatch(r -> "ADMIN".equalsIgnoreCase(String.valueOf(r))))
                     .forEach(admin -> notificationService.sendNotification(
                             admin.getId(),
                             "New Contract Dispute",
