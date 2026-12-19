@@ -189,7 +189,12 @@ import { Listing, ProviderProfile } from '../../models/models';
           </div>
 
           <div class="form-group">
-            <label class="form-label">{{ i18n.translate('Cover Note & Relevant Experience', 'አጭር የማመልከቻ ደብዳቤ እና የስራ ልምድ') }}</label>
+            <div class="flex justify-between items-center" style="margin-bottom: 0.35rem;">
+              <label class="form-label" style="margin-bottom: 0;">{{ i18n.translate('Cover Note & Relevant Experience', 'አጭር የማመልከቻ ደብዳቤ እና የስራ ልምድ') }}</label>
+              <button type="button" (click)="draftProposalWithAi()" class="btn btn-outline btn-xs" style="font-size: 0.75rem; padding: 0.2rem 0.6rem;">
+                ✨ {{ i18n.translate('Draft Proposal with AI', 'በAI አርቅቅ') }}
+              </button>
+            </div>
             <textarea [(ngModel)]="coverNote" rows="4" class="form-textarea" [placeholder]="i18n.translate('Highlight your relevant expertise and background...', 'የስራ ልምድዎን እና ክህሎትዎን እዚህ ይግለጹ...')"></textarea>
           </div>
 
@@ -488,6 +493,18 @@ export class ListingDetailComponent implements OnInit {
       });
     }
     this.refreshProviderProfile();
+  }
+
+  draftProposalWithAi(): void {
+    const title = this.listing?.title || 'this opportunity';
+    const skills = (this.listing?.skills || []).map((s: any) => s.skillName || s.name).filter(Boolean).slice(0, 4);
+    const skillText = skills.length > 0 ? skills.join(', ') : 'the required stack';
+    const expYears = this.providerProfile?.yearsExperience ? `${this.providerProfile.yearsExperience}+ years of experience` : 'proven hands-on experience';
+    const headline = this.providerProfile?.headline ? ` (${this.providerProfile.headline})` : '';
+
+    this.coverNote =
+      `Hello,\n\nI am excited to apply for "${title}". With ${expYears}${headline}, I have strong expertise in ${skillText} and can deliver clean, reliable results on schedule.\n\nI am available to discuss your scope, timeline, and milestones right away. Looking forward to collaborating!`;
+    this.toastService.success(this.i18n.translate('AI proposal draft inserted! Feel free to customize it.', 'የAI ማመልከቻ ረቂቅ ገብቷል! እንደፍላጎትዎ ማስተካከል ይችላሉ።'));
   }
 
   refreshProviderProfile(): void {
