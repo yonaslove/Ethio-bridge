@@ -926,10 +926,21 @@ html[data-theme="dark"] .contract-terms,
 html.dark-theme .milestone-card,
 html[data-theme="dark"] .milestone-card,
 html.dark-theme .contract-card,
-html[data-theme="dark"] .contract-card {
+html[data-theme="dark"] .contract-card,
+html.dark-theme .m-fee-pill,
+html[data-theme="dark"] .m-fee-pill,
+html.dark-theme .deliv-assets-bar,
+html[data-theme="dark"] .deliv-assets-bar {
   background: var(--color-surface-elevated, #1E293B) !important;
   color: var(--color-text, #F8FAFC) !important;
   border-color: var(--color-border, #334155) !important;
+}
+
+html.dark-theme .m-fee-pill *,
+html[data-theme="dark"] .m-fee-pill *,
+html.dark-theme .deliv-assets-bar *,
+html[data-theme="dark"] .deliv-assets-bar * {
+  color: var(--color-text, #F8FAFC) !important;
 }
 
 html.dark-theme .deliv-assets-summary *,
