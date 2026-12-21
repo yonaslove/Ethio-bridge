@@ -960,3 +960,18 @@ html.dark-theme .contract-terms *,
 html[data-theme="dark"] .contract-terms * {
   color: inherit;
 }
+
+html.dark-theme .bg-white,
+html[data-theme="dark"] .bg-white,
+html.dark-theme [style*="background: #fff"],
+html[data-theme="dark"] [style*="background: #fff"],
+html.dark-theme [style*="background: #FFF"],
+html[data-theme="dark"] [style*="background: #FFF"],
+html.dark-theme [style*="background: #F8FAFC"],
+html[data-theme="dark"] [style*="background: #F8FAFC"],
+html.dark-theme [style*="background: #F1F5F9"],
+html[data-theme="dark"] [style*="background: #F1F5F9"] {
+  background: var(--color-surface-elevated, #1E293B) !important;
+  color: var(--color-text, #F8FAFC) !important;
+  border-color: var(--color-border, #334155) !important;
+}
