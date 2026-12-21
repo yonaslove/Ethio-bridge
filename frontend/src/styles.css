@@ -930,10 +930,19 @@ html[data-theme="dark"] .contract-card,
 html.dark-theme .m-fee-pill,
 html[data-theme="dark"] .m-fee-pill,
 html.dark-theme .deliv-assets-bar,
-html[data-theme="dark"] .deliv-assets-bar {
+html[data-theme="dark"] .deliv-assets-bar,
+html.dark-theme .skill-catalog-item,
+html[data-theme="dark"] .skill-catalog-item {
   background: var(--color-surface-elevated, #1E293B) !important;
   color: var(--color-text, #F8FAFC) !important;
   border-color: var(--color-border, #334155) !important;
+}
+
+html.dark-theme .skill-catalog-item.deprecated,
+html[data-theme="dark"] .skill-catalog-item.deprecated {
+  background: rgba(30, 41, 59, 0.6) !important;
+  color: #CBD5E1 !important;
+  opacity: 0.85;
 }
 
 html.dark-theme .m-fee-pill *,
