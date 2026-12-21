@@ -936,7 +936,11 @@ html[data-theme="dark"] .skill-catalog-item,
 html.dark-theme .pricing-summary,
 html[data-theme="dark"] .pricing-summary,
 html.dark-theme .badge-promoted-tag,
-html[data-theme="dark"] .badge-promoted-tag {
+html[data-theme="dark"] .badge-promoted-tag,
+html.dark-theme tr.row-featured,
+html[data-theme="dark"] tr.row-featured,
+html.dark-theme tr.row-featured td,
+html[data-theme="dark"] tr.row-featured td {
   background: var(--color-surface-elevated, #1E293B) !important;
   color: var(--color-text, #F8FAFC) !important;
   border-color: var(--color-border, #334155) !important;
