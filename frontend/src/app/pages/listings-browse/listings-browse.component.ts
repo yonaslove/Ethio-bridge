@@ -21,27 +21,27 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
           <p>{{ activeTab === 'listings' ? i18n.translate('Find full-time engineering roles, freelance contracts, and local service needs', 'የሙሉ ጊዜ ስራዎችን፣ የፍሪላንስ ፕሮጀክቶችን እና የሀገር ውስጥ አገልግሎቶችን ያግኙ') : i18n.translate('Discover and hire pre-vetted engineers, tradespeople, and freelance specialists', 'የተረጋገጡ መሐንዲሶችን፣ ባለሙያዎችን እና ፍሪላንሰሮችን ያግኙ እና ያነጋግሩ') }}</p>
         </div>
 
-        <div class="tab-toggle-group">
+        <div class="tab-toggle-group" style="margin-left: auto;">
           <button
             type="button"
             class="btn-toggle-tab"
             [class.active]="activeTab === 'listings' && !showMap"
             (click)="selectMode('listings')">
-            💼 {{ i18n.translate('Jobs & Opportunities', 'ስራዎች እና ፕሮጀክቶች') }}
+            {{ i18n.translate('Jobs & Opportunities', 'ስራዎች እና ፕሮጀክቶች') }}
           </button>
           <button
             type="button"
             class="btn-toggle-tab"
             [class.active]="activeTab === 'talent' && !showMap"
             (click)="selectMode('talent')">
-            🧑‍💻 {{ i18n.translate('Find Talent & Providers', 'ባለሙያዎችን ያነጋግሩ') }}
+            {{ i18n.translate('Find Talent & Providers', 'ባለሙያዎችን ያነጋግሩ') }}
           </button>
           <button
             type="button"
             class="btn-toggle-tab map-tab-btn"
             [class.active]="showMap"
             (click)="toggleMapTab()">
-            🗺️ {{ i18n.translate('Live Ethiopian Map', 'የቀጥታ ካርታ እይታ') }}
+            {{ i18n.translate('Live Ethiopian Map', 'የቀጥታ ካርታ እይታ') }}
           </button>
         </div>
       </div>
