@@ -28,21 +28,21 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
           class="tab-btn"
           [class.active]="currentTab === 'monetization'"
           (click)="switchTab('monetization')">
-          💰 {{ i18n.translate('Financial & Monetization', 'ፋይናንስ እና ገቢ') }}
+          {{ i18n.translate('Financial & Monetization', 'ፋይናንስ እና ገቢ') }}
         </button>
         <button
           type="button"
           class="tab-btn"
           [class.active]="currentTab === 'users'"
           (click)="switchTab('users')">
-          👥 {{ i18n.translate('User Accounts', 'የተጠቃሚ መለያዎች') }} ({{ users.length }})
+          {{ i18n.translate('User Accounts', 'የተጠቃሚ መለያዎች') }} ({{ users.length }})
         </button>
         <button
           type="button"
           class="tab-btn"
           [class.active]="currentTab === 'verifications'"
           (click)="switchTab('verifications')">
-          🪪 {{ i18n.translate('ID Verifications', 'የመታወቂያ ማረጋገጫዎች') }}
+          {{ i18n.translate('ID Verifications', 'የመታወቂያ ማረጋገጫዎች') }}
           <span *ngIf="pendingVerificationsCount > 0" class="badge-count">{{ pendingVerificationsCount }}</span>
         </button>
         <button
@@ -50,7 +50,7 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
           class="tab-btn"
           [class.active]="currentTab === 'reports'"
           (click)="switchTab('reports')">
-          🚩 {{ i18n.translate('Trust & Reports', 'ሪፖርቶች እና ደህንነት') }}
+          {{ i18n.translate('Trust & Reports', 'ሪፖርቶች እና ደህንነት') }}
           <span *ngIf="pendingReportsCount > 0" class="badge-count">{{ pendingReportsCount }}</span>
         </button>
         <button
@@ -58,21 +58,21 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
           class="tab-btn"
           [class.active]="currentTab === 'disputes'"
           (click)="switchTab('disputes')">
-          ⚖️ {{ i18n.translate('Escrow Disputes', 'የእስክሮው ክርክሮች') }}
+          {{ i18n.translate('Escrow Disputes', 'የእስክሮው ክርክሮች') }}
         </button>
         <button
           type="button"
           class="tab-btn"
           [class.active]="currentTab === 'skills'"
           (click)="switchTab('skills')">
-          🏷️ {{ i18n.translate('Taxonomy', 'የክህሎት ዝርዝር') }}
+          {{ i18n.translate('Taxonomy', 'የክህሎት ዝርዝር') }}
         </button>
         <button
           type="button"
           class="tab-btn"
           [class.active]="currentTab === 'audit'"
           (click)="switchTab('audit')">
-          📜 {{ i18n.translate('Audit Stream', 'የኦዲት መዝገብ') }}
+          {{ i18n.translate('Audit Stream', 'የኦዲት መዝገብ') }}
         </button>
       </div>
 
