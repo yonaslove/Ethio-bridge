@@ -456,7 +456,9 @@ public class FileUploadController {
         try {
             Resource resource = new UrlResource(filePath.toUri());
             String contentType = Files.probeContentType(filePath);
-            if (contentType == null) {
+            if (filename.toLowerCase().contains("voice-note") && filename.toLowerCase().endsWith(".webm")) {
+                contentType = "audio/webm";
+            } else if (contentType == null) {
                 String ext = getFileExtension(filename).toLowerCase();
                 contentType = detectContentTypeFromExtension(ext);
             }
