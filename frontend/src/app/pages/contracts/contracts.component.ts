@@ -721,7 +721,7 @@ import { environment } from '../../../environments/environment';
                   👂 {{ i18n.translate('Listen Only Until Release', 'እስኪለቀቅ ድረስ ለማዳመጥ ብቻ') }}
                 </span>
               </div>
-              <audio controls controlsList="nodownload" preload="metadata" (error)="onDeliverableMediaError(att)" (contextmenu)="!canDownloadDeliverables(contract, milestone) ? $event.preventDefault() : null" class="deliv-audio-player" [src]="getDeliverableFileUrl(att)"></audio>
+              <audio controls preload="auto" controlsList="nodownload" (error)="onDeliverableMediaError(att)" (contextmenu)="!canDownloadDeliverables(contract, milestone) ? $event.preventDefault() : null" class="deliv-audio-player" [src]="getDeliverableFileUrl(att)"></audio>
             </div>
 
             <!-- Executable (.exe, .apk, .bin) -->
