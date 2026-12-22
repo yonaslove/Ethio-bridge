@@ -697,7 +697,7 @@ import { environment } from '../../../environments/environment';
             </div>
 
             <!-- Video -->
-            <div *ngIf="att.category === 'VIDEO'" class="deliv-video-box">
+            <div *ngIf="att.category === 'VIDEO' && !(att.name || '').toLowerCase().startsWith('voice-note')" class="deliv-video-box">
               <div class="media-title-bar">
                 <span>🎥 {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></span>
                 <a *ngIf="canDownloadDeliverables(contract, milestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-cyan">
@@ -711,7 +711,7 @@ import { environment } from '../../../environments/environment';
             </div>
 
             <!-- Audio / Voice -->
-            <div *ngIf="att.category === 'AUDIO'" class="deliv-audio-box">
+            <div *ngIf="att.category === 'AUDIO' || (att.name || '').toLowerCase().startsWith('voice-note')" class="deliv-audio-box">
               <div class="media-title-bar">
                 <span>🎙️ {{ att.name }} <span class="att-sz" *ngIf="att.size">({{ formatBytes(att.size) }})</span></span>
                 <a *ngIf="canDownloadDeliverables(contract, milestone)" [href]="getDeliverableDownloadUrl(att)" download [attr.download]="att.name" class="btn btn-xs btn-outline-amber">
