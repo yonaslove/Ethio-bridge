@@ -940,7 +940,11 @@ html[data-theme="dark"] .badge-promoted-tag,
 html.dark-theme tr.row-featured,
 html[data-theme="dark"] tr.row-featured,
 html.dark-theme tr.row-featured td,
-html[data-theme="dark"] tr.row-featured td {
+html[data-theme="dark"] tr.row-featured td,
+html.dark-theme .escrow-review-pill,
+html[data-theme="dark"] .escrow-review-pill,
+html.dark-theme .badge-review-only,
+html[data-theme="dark"] .badge-review-only {
   background: var(--color-surface-elevated, #1E293B) !important;
   color: var(--color-text, #F8FAFC) !important;
   border-color: var(--color-border, #334155) !important;
