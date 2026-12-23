@@ -972,3 +972,79 @@ html.dark-theme .contract-terms *,
 html[data-theme="dark"] .contract-terms * {
   color: inherit;
 }
+
+/* Global Responsive Layout Rules (Tablet & Mobile) */
+@media (max-width: 1024px) {
+  .container,
+  .browse-page,
+  .contracts-page,
+  .admin-page,
+  .messages-page {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .browse-header,
+  .page-header,
+  .section-header,
+  .contract-header,
+  .milestone-row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.75rem !important;
+  }
+
+  .tab-toggle-group,
+  .admin-tabs {
+    width: 100%;
+    flex-wrap: wrap !important;
+    margin-left: 0 !important;
+  }
+
+  .filter-bar,
+  .filters-row,
+  .search-filters {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modal-card,
+  .modal-content,
+  .modal-dialog {
+    width: calc(100vw - 1.5rem) !important;
+    max-width: calc(100vw - 1.5rem) !important;
+    max-height: 90vh;
+    overflow-y: auto;
+    margin: 0.75rem !important;
+    padding: 1rem !important;
+  }
+
+  .deliv-assets-bar,
+  .m-fee-pill {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.4rem !important;
+  }
+}
+
+@media (max-width: 480px) {
+  h1 {
+    font-size: 1.35rem !important;
+  }
+
+  .btn,
+  .tab-btn,
+  .btn-toggle-tab {
+    font-size: 0.85rem !important;
+    padding: 0.45rem 0.75rem !important;
+  }
+}
