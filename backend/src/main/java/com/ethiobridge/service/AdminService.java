@@ -85,7 +85,7 @@ public class AdminService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must be at least 8 characters");
             }
             user = new AppUser();
-            user.setKeycloakSubject("local-" + UUID.randomUUID());
+            user.setKeycloakSubject(UUID.randomUUID());
             user.setEmail(normalizedEmail);
             user.setFullName((fullName != null && !fullName.isBlank()) ? fullName.trim() : "Admin User");
             user.setPasswordHash(passwordEncoder != null ? passwordEncoder.encode(password) : password);
