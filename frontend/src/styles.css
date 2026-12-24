@@ -944,7 +944,9 @@ html[data-theme="dark"] tr.row-featured td,
 html.dark-theme .escrow-review-pill,
 html[data-theme="dark"] .escrow-review-pill,
 html.dark-theme .badge-review-only,
-html[data-theme="dark"] .badge-review-only {
+html[data-theme="dark"] .badge-review-only,
+html.dark-theme .section-tag-pill,
+html[data-theme="dark"] .section-tag-pill {
   background: var(--color-surface-elevated, #1E293B) !important;
   color: var(--color-text, #F8FAFC) !important;
   border-color: var(--color-border, #334155) !important;
