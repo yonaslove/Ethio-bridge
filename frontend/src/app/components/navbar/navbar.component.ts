@@ -96,18 +96,6 @@ import { Subscription, interval } from 'rxjs';
 
           <!-- Authenticated View -->
           <div *ngIf="currentUser" class="user-session">
-            <!-- Messages Link & Badge -->
-            <a
-              routerLink="/messages"
-              class="btn-bell"
-              [title]="i18n.t('nav.messages')"
-              style="text-decoration: none; color: inherit;">
-              💬
-              <span *ngIf="unreadMessagesCount > 0" class="badge-bell-count">
-                {{ unreadMessagesCount }}
-              </span>
-            </a>
-
             <!-- Notifications Bell & Dropdown -->
             <div class="notification-wrapper">
               <!-- Backdrop to close dropdown when clicking outside -->
