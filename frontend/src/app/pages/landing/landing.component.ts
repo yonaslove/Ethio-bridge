@@ -790,9 +790,9 @@ import { Listing, User } from '../../models/models';
       margin-bottom: 0.75rem;
     }
     .section-tag-pill span {
-      background: #0F172A;
-      color: #22D3EE;
-      border: 1px solid #334155;
+      background: var(--color-surface, #FFFFFF);
+      color: var(--color-cyan-dark, #0E7490);
+      border: 1px solid var(--color-border, #E2E8F0);
       font-size: 0.75rem;
       font-weight: 800;
       letter-spacing: 0.05em;
