@@ -757,6 +757,7 @@ export class ListingsBrowseComponent implements OnInit {
       this.selectedType || '',
     ].filter(Boolean);
     this.apiService.createSavedSearch({
+      title: labelParts.join(' • '),
       name: labelParts.join(' • '),
       queryText: this.searchQuery?.trim() || undefined,
       pillar: this.selectedType || undefined,
