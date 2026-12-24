@@ -184,6 +184,10 @@ export class ApiService {
     return this.http.patch<User>(`${this.baseUrl}/admin/users/${userId}/status`, { status }, { headers: this.getHeaders() });
   }
 
+  createSubAdmin(payload: { email: string; fullName: string; password: string }): Observable<User> {
+    return this.http.post<User>(`${this.baseUrl}/admin/admins`, payload, { headers: this.getHeaders() });
+  }
+
   createSkill(skill: { name: string; category: string }): Observable<Skill> {
     return this.http.post<Skill>(`${this.baseUrl}/admin/skills`, skill, { headers: this.getHeaders() });
   }

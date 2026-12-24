@@ -19,7 +19,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/admin")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
 public class AdminController {
 
     private final AdminService adminService;
@@ -52,9 +52,23 @@ public class AdminController {
     }
 
     @PatchMapping("/users/{id}/status")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public UserDto setUserStatus(@PathVariable UUID id, @RequestBody Map<String, String> body) {
         String status = body.getOrDefault("status", "ACTIVE");
         return adminService.setUserStatus(id, status);
+    }
+
+    @PostMapping("/admins")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public ResponseEntity<UserDto> createAdmin(@RequestBody Map<String, String> body, Authentication auth) {
+        AppUser actor = userService.getOrCreateCurrentUser(auth);
+        UserDto created = adminService.createSubAdmin(
+                body.get("email"),
+                body.get("fullName"),
+                body.get("password"),
+                actor.getId()
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PostMapping("/skills")

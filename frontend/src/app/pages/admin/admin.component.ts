@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
+import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { I18nService } from '../../services/i18n.service';
 import { User, Skill, SkillCategory, UserVerificationStatus, TrustReport, AuditLogItem, MonetizationStats } from '../../models/models';
@@ -172,6 +173,18 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
             class="form-input search-box" />
         </div>
 
+        <div *ngIf="isSuperAdmin()" class="card" style="margin-bottom: 1.25rem; padding: 1rem; border: 1px solid var(--color-border);">
+          <h4 style="margin-bottom: 0.75rem;">Add Sub-Admin (Superadmin Only)</h4>
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+            <input type="text" [(ngModel)]="newAdminName" placeholder="Full Name" class="form-input" style="flex: 1; min-width: 160px;" />
+            <input type="email" [(ngModel)]="newAdminEmail" placeholder="Admin Email" class="form-input" style="flex: 1; min-width: 200px;" />
+            <input type="password" [(ngModel)]="newAdminPassword" placeholder="Password (min 8 chars)" class="form-input" style="flex: 1; min-width: 180px;" />
+            <button type="button" (click)="createSubAdmin()" [disabled]="creatingAdmin" class="btn btn-primary">
+              {{ creatingAdmin ? 'Adding...' : '+ Add Admin' }}
+            </button>
+          </div>
+        </div>
+
         <div class="table-responsive">
           <table class="data-table">
             <thead>
@@ -203,7 +216,7 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
                     {{ u.status }}
                   </span>
                 </td>
-                <td>
+                <td *ngIf="isSuperAdmin()">
                   <button
                     *ngIf="u.status === 'ACTIVE'"
                     (click)="setUserStatus(u, 'SUSPENDED')"
@@ -1455,7 +1468,40 @@ export class AdminComponent implements OnInit {
   arbitrationNotes = '';
   arbitrationSubmitting = false;
 
-  constructor(private apiService: ApiService, private toastService: ToastService, public i18n: I18nService) {}
+  constructor(private apiService: ApiService, private authService: AuthService, private toastService: ToastService, public i18n: I18nService) {}
+
+  newAdminName = '';
+  newAdminEmail = '';
+  newAdminPassword = '';
+  creatingAdmin = false;
+
+  isSuperAdmin(): boolean {
+    const user = this.authService.getCurrentUser();
+    return !!(user?.roles && user.roles.includes('SUPER_ADMIN'));
+  }
+
+  createSubAdmin(): void {
+    if (!this.newAdminEmail.trim() || !this.newAdminPassword.trim() || this.creatingAdmin) return;
+    this.creatingAdmin = true;
+    this.apiService.createSubAdmin({
+      fullName: this.newAdminName.trim() || 'Admin User',
+      email: this.newAdminEmail.trim(),
+      password: this.newAdminPassword
+    }).subscribe({
+      next: (created) => {
+        this.creatingAdmin = false;
+        this.users = [created, ...this.users.filter(u => u.id !== created.id)];
+        this.newAdminName = '';
+        this.newAdminEmail = '';
+        this.newAdminPassword = '';
+        this.toastService.success('Sub-Admin account created/promoted successfully.');
+      },
+      error: (err) => {
+        this.creatingAdmin = false;
+        this.toastService.error(err?.error?.message || 'Could not create sub-admin.');
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.loadMonetizationStats();
