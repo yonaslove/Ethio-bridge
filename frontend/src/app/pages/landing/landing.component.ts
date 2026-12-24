@@ -197,7 +197,7 @@ import { Listing, User } from '../../models/models';
       <section class="workplace-vibe-section">
         <div class="container">
           <div class="section-header text-center">
-            <div class="section-tag-pill">
+            <div class="section-tag-pill" style="background: rgba(34, 211, 238, 0.12); color: #22D3EE; border: 1px solid rgba(34, 211, 238, 0.3);">
               <span>🌟 {{ i18n.translate('MODERN ETHIOPIAN WORK ENVIRONMENT', 'ዘመናዊ የኢትዮጵያ የስራ ድባብ') }}</span>
             </div>
             <h2 class="section-title">
