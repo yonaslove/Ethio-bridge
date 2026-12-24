@@ -1476,7 +1476,7 @@ export class AdminComponent implements OnInit {
   creatingAdmin = false;
 
   isSuperAdmin(): boolean {
-    const user = this.authService.getCurrentUser();
+    const user = this.authService.currentUser;
     return !!(user?.roles && user.roles.includes('SUPER_ADMIN'));
   }
 
@@ -1490,7 +1490,7 @@ export class AdminComponent implements OnInit {
     }).subscribe({
       next: (created) => {
         this.creatingAdmin = false;
-        this.users = [created, ...this.users.filter(u => u.id !== created.id)];
+        this.users = [created, ...this.users.filter(u => u.email !== created.email)];
         this.newAdminName = '';
         this.newAdminEmail = '';
         this.newAdminPassword = '';
