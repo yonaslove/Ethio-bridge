@@ -35,12 +35,18 @@ public class SavedSearchService {
 
     public SavedSearch createSavedSearch(UUID userId, SavedSearch search) {
         search.setUserId(userId);
+        if (search.getTitle() == null || search.getTitle().isBlank()) {
+            String fallbackTitle = (search.getQueryText() != null && !search.getQueryText().isBlank())
+                    ? search.getQueryText().trim()
+                    : "All Opportunities";
+            search.setTitle(fallbackTitle);
+        }
         SavedSearch saved = savedSearchRepository.save(search);
 
         notificationService.sendNotification(
                 userId,
                 "Saved Search Alert Active",
-                "You will receive notifications whenever new listings match \"" + search.getTitle() + "\".",
+                "You will receive notifications whenever new listings match \"" + saved.getTitle() + "\".",
                 "SYSTEM",
                 "/browse"
         );
