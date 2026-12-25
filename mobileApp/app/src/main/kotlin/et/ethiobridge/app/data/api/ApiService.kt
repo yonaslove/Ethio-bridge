@@ -145,6 +145,189 @@ interface ApiService {
     @POST("payments/withdraw")
     suspend fun withdrawFunds(@Body request: WithdrawRequest): Map<String, Any>
 
+    @GET("payments/payout-settings")
+    suspend fun getPayoutSettings(): PayoutSettings
+
+    @PUT("payments/payout-settings")
+    suspend fun updatePayoutSettings(@Body settings: PayoutSettings): PayoutSettings
+
+    @GET("payments/methods")
+    suspend fun getPaymentMethods(): List<PaymentMethodItem>
+
+    @POST("monetization/connects/topup")
+    suspend fun topupConnects(@Body body: Map<String, @JvmSuppressWildcards Any>): Map<String, Any>
+
+    @POST("monetization/pro/subscribe")
+    suspend fun subscribePro(@Body body: Map<String, @JvmSuppressWildcards Any>): Map<String, Any>
+
+    // Saved Searches & Service Bookings
+    @GET("saved-searches")
+    suspend fun getSavedSearches(): List<SavedSearchItem>
+
+    @POST("saved-searches")
+    suspend fun createSavedSearch(@Body body: Map<String, String>): SavedSearchItem
+
+    @DELETE("saved-searches/{id}")
+    suspend fun deleteSavedSearch(@Path("id") id: String): Unit
+
+    @GET("bookings")
+    suspend fun getBookings(): List<ServiceBookingItem>
+
+    @POST("bookings")
+    suspend fun createBooking(@Body body: Map<String, @JvmSuppressWildcards Any>): ServiceBookingItem
+
+    @PATCH("bookings/{id}/status")
+    suspend fun updateBookingStatus(@Path("id") id: String, @Body body: Map<String, String>): ServiceBookingItem
+
+    // Skill Assessments, Badges & CV Parser
+    @GET("assessments")
+    suspend fun getAssessments(): List<SkillAssessmentItem>
+
+    @POST("assessments/{id}/submit")
+    suspend fun submitAssessment(@Path("id") id: String, @Body body: Map<String, @JvmSuppressWildcards Any>): Map<String, Any>
+
+    @GET("assessments/my-badges")
+    suspend fun getMyBadges(): List<SkillBadgeItem>
+
+    @POST("cv/parse-text")
+    suspend fun parseCvText(@Body body: Map<String, String>): Map<String, Any>
+
+    // Video Interviews, Team Seats & Active Sessions
+    @GET("interviews")
+    suspend fun getInterviews(): List<InterviewItem>
+
+    @POST("interviews")
+    suspend fun createInterview(@Body body: Map<String, String>): InterviewItem
+
+    @GET("team")
+    suspend fun getTeamMembers(): List<TeamMemberItem>
+
+    @POST("team/invite")
+    suspend fun inviteTeamMember(@Body body: Map<String, String>): TeamMemberItem
+
+    @DELETE("team/{id}")
+    suspend fun removeTeamMember(@Path("id") id: String): Unit
+
+    @GET("auth/sessions")
+    suspend fun getActiveSessions(): List<SessionItem>
+
+    @DELETE("auth/sessions")
+    suspend fun revokeOtherSessions(@Query("includeCurrent") includeCurrent: Boolean = false): Unit
+
+    @POST("auth/reset-password")
+    suspend fun resetPassword(@Body body: Map<String, String>): Map<String, String>
+
+    @POST("auth/send-phone-otp")
+    suspend fun sendProfilePhoneOtp(@Body body: Map<String, String>): Map<String, Any>
+
+    @POST("auth/verify-phone-otp")
+    suspend fun verifyProfilePhoneOtp(@Body body: Map<String, String>): Map<String, Any>
+
+    @DELETE("auth/account")
+    suspend fun deleteAccount(): Map<String, String>
+
+    @GET("auth/lookup")
+    suspend fun lookupUserByEmail(@Query("email") email: String): User
+
+    // Seeker Profile, Password & Public Providers Directory
+    @PUT("me/password")
+    suspend fun changePassword(@Body body: Map<String, String>): Map<String, String>
+
+    @GET("me/seeker-profile")
+    suspend fun getSeekerProfile(): ProviderProfile
+
+    @PUT("me/seeker-profile")
+    suspend fun updateSeekerProfile(@Body profile: ProviderProfile): ProviderProfile
+
+    @GET("providers")
+    suspend fun getProviders(
+        @Query("q") query: String? = null,
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 20
+    ): PagedResponse<PublicProviderItem>
+
+    @GET("providers/{id}")
+    suspend fun getProviderDetail(@Path("id") id: String): PublicProviderItem
+
+    @GET("providers/{id}/reviews")
+    suspend fun getProviderReviews(@Path("id") id: String): List<ReviewItem>
+
+    // Listings Edit/Delete, Employer Applicants & Reviews
+    @PUT("listings/{id}")
+    suspend fun updateListing(@Path("id") id: String, @Body listing: Listing): Listing
+
+    @DELETE("listings/{id}")
+    suspend fun deleteListing(@Path("id") id: String): Unit
+
+    @GET("listings/{id}/applications")
+    suspend fun getListingApplications(@Path("id") listingId: String): List<Application>
+
+    @POST("listings/{id}/candidates/feedback")
+    suspend fun sendCandidateFeedback(
+        @Path("id") listingId: String,
+        @Body body: Map<String, @JvmSuppressWildcards Any>
+    ): Unit
+
+    @POST("listings/{id}/reviews")
+    suspend fun postListingReview(
+        @Path("id") listingId: String,
+        @Body body: Map<String, @JvmSuppressWildcards Any>
+    ): ReviewItem
+
+    @GET("listings/{id}/reviews")
+    suspend fun getListingReviews(@Path("id") listingId: String): List<ReviewItem>
+
+    // Contract Creation, Refund & Two-Way Review
+    @POST("contracts")
+    suspend fun createContract(@Body body: Map<String, @JvmSuppressWildcards Any>): Contract
+
+    @POST("contracts/{contractId}/milestones/{milestoneId}/refund")
+    suspend fun refundMilestone(
+        @Path("contractId") contractId: String,
+        @Path("milestoneId") milestoneId: String
+    ): Milestone
+
+    @POST("contracts/{contractId}/review")
+    suspend fun postContractReview(
+        @Path("contractId") contractId: String,
+        @Body body: Map<String, @JvmSuppressWildcards Any>
+    ): ReviewItem
+
+    // Chapa Checkout, Payouts & History
+    @POST("payments/chapa/initialize")
+    suspend fun initializeChapaPayment(@Body body: Map<String, @JvmSuppressWildcards Any>): ChapaInitResponse
+
+    @GET("payments/chapa/verify/{txRef}")
+    suspend fun verifyChapaPayment(@Path("txRef") txRef: String): Map<String, Any>
+
+    @POST("payments/chapa/sandbox-confirm/{txRef}")
+    suspend fun confirmSandboxPayment(@Path("txRef") txRef: String): Map<String, Any>
+
+    @GET("payments/me")
+    suspend fun getMyPayments(): List<Map<String, Any>>
+
+    @GET("payments/escrow/payouts/me")
+    suspend fun getMyPayouts(): List<Map<String, Any>>
+
+    @GET("payments/withdrawals")
+    suspend fun getMyWithdrawals(): List<Map<String, Any>>
+
+    // Device Push Registration, Reports & Compliance
+    @POST("notifications/register-device")
+    suspend fun registerDevice(@Body body: Map<String, String>): Unit
+
+    @DELETE("notifications/unregister-device")
+    suspend fun unregisterDevice(@Query("token") token: String): Unit
+
+    @POST("reports")
+    suspend fun submitReport(@Body body: Map<String, String>): Map<String, Any>
+
+    @GET("compliance/export")
+    suspend fun exportComplianceData(): Map<String, Any>
+
+    @POST("compliance/consent")
+    suspend fun saveComplianceConsent(@Body body: Map<String, Boolean>): Map<String, Any>
+
     // Notifications
     @GET("notifications")
     suspend fun getNotifications(): List<NotificationItem>

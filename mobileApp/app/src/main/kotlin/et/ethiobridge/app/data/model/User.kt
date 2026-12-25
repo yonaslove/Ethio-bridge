@@ -202,6 +202,97 @@ data class WithdrawRequest(
     @SerializedName("amount") val amount: Double
 )
 
+data class PayoutSettings(
+    @SerializedName("payoutMethod") val payoutMethod: String = "TELEBIRR",
+    @SerializedName("payoutAccount") val payoutAccount: String = "",
+    @SerializedName("payoutAccountName") val payoutAccountName: String = "",
+    @SerializedName("bankName") val bankName: String = ""
+)
+
+data class PaymentMethodItem(
+    @SerializedName("code") val code: String = "",
+    @SerializedName("name") val name: String = "",
+    @SerializedName("minAmount") val minAmount: Double = 1.0,
+    @SerializedName("maxAmount") val maxAmount: Double = 100000.0
+)
+
+data class ServiceBookingItem(
+    @SerializedName("id") val id: String = "",
+    @SerializedName("serviceTitle") val serviceTitle: String = "",
+    @SerializedName("providerName") val providerName: String = "",
+    @SerializedName("scheduledDate") val scheduledDate: String = "",
+    @SerializedName("status") val status: String = "PENDING",
+    @SerializedName("price") val price: Double = 0.0
+)
+
+data class SavedSearchItem(
+    @SerializedName("id") val id: String = "",
+    @SerializedName("query") val query: String = "",
+    @SerializedName("listingType") val listingType: String? = null
+)
+
+data class SkillAssessmentItem(
+    @SerializedName("id") val id: String = "",
+    @SerializedName("title") val title: String = "",
+    @SerializedName("skillName") val skillName: String = "",
+    @SerializedName("questionCount") val questionCount: Int = 5,
+    @SerializedName("passingScore") val passingScore: Int = 70
+)
+
+data class SkillBadgeItem(
+    @SerializedName("id") val id: String = "",
+    @SerializedName("skillName") val skillName: String = "",
+    @SerializedName("score") val score: Int = 0,
+    @SerializedName("awardedAt") val awardedAt: String = ""
+)
+
+data class InterviewItem(
+    @SerializedName("id") val id: String = "",
+    @SerializedName("title") val title: String = "",
+    @SerializedName("scheduledAt") val scheduledAt: String = "",
+    @SerializedName("status") val status: String = "SCHEDULED",
+    @SerializedName("meetingLink") val meetingLink: String = ""
+)
+
+data class TeamMemberItem(
+    @SerializedName("id") val id: String = "",
+    @SerializedName("email") val email: String = "",
+    @SerializedName("name") val name: String = "",
+    @SerializedName("role") val role: String = "HIRING_MANAGER",
+    @SerializedName("status") val status: String = "INVITED"
+)
+
+data class SessionItem(
+    @SerializedName("tokenPrefix") val tokenPrefix: String = "",
+    @SerializedName("current") val current: Boolean = false,
+    @SerializedName("expiresAt") val expiresAt: String = ""
+)
+
+data class PublicProviderItem(
+    @SerializedName("id") val id: String = "",
+    @SerializedName("userId") val userId: String = "",
+    @SerializedName("fullName") val fullName: String = "",
+    @SerializedName("headline") val headline: String = "",
+    @SerializedName("bio") val bio: String = "",
+    @SerializedName("locationName") val locationName: String? = null,
+    @SerializedName("hourlyRate") val hourlyRate: Double? = null,
+    @SerializedName("isVerified") val isVerified: Boolean = false,
+    @SerializedName("skills") val skills: List<ProfileSkill> = emptyList()
+)
+
+data class ReviewItem(
+    @SerializedName("id") val id: String = "",
+    @SerializedName("reviewerName") val reviewerName: String = "",
+    @SerializedName("rating") val rating: Int = 5,
+    @SerializedName("comment") val comment: String = "",
+    @SerializedName("createdAt") val createdAt: String = ""
+)
+
+data class ChapaInitResponse(
+    @SerializedName("checkoutUrl") val checkoutUrl: String = "",
+    @SerializedName("txRef") val txRef: String = ""
+)
+
 data class ProviderProfile(
     @SerializedName("userId") val userId: String = "",
     @SerializedName("headline") val headline: String = "",

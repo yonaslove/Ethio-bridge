@@ -69,7 +69,10 @@ class MainActivity : ComponentActivity() {
                     Screen.Home.route, Screen.Browse.route, Screen.Messages.route,
                     Screen.Contracts.route, Screen.Profile.route, Screen.Applications.route,
                     Screen.SkillsManagement.route, Screen.FaydaVerification.route,
-                    Screen.CreateListing.route, Screen.Admin.route
+                    Screen.CreateListing.route, Screen.Admin.route,
+                    Screen.Wallet.route, Screen.SavedAndBookings.route,
+                    Screen.Assessments.route, Screen.WorkspaceExtras.route,
+                    Screen.Providers.route
                 )
                 val isOnProtectedRoute = protectedRoutes.any { currentRoute?.startsWith(it.substringBefore("{")) == true }
                 LaunchedEffect(currentUser, isOnProtectedRoute) {
@@ -338,10 +341,40 @@ class MainActivity : ComponentActivity() {
                                             onClick = { navigateFromDrawer(Screen.Browse.route) }
                                         )
                                         DrawerNavItem(
+                                            icon = Icons.Default.Groups,
+                                            label = "Browse Talent & Providers",
+                                            selected = currentRoute == Screen.Providers.route,
+                                            onClick = { navigateFromDrawer(Screen.Providers.route) }
+                                        )
+                                        DrawerNavItem(
                                             icon = Icons.Default.GridView,
                                             label = stringResource(R.string.drawer_applications),
                                             selected = currentRoute == Screen.Applications.route,
                                             onClick = { navigateFromDrawer(Screen.Applications.route) }
+                                        )
+                                        DrawerNavItem(
+                                            icon = Icons.Default.Bookmark,
+                                            label = "Saved, Alerts & Bookings",
+                                            selected = currentRoute == Screen.SavedAndBookings.route,
+                                            onClick = { navigateFromDrawer(Screen.SavedAndBookings.route) }
+                                        )
+                                        DrawerNavItem(
+                                            icon = Icons.Default.AccountBalanceWallet,
+                                            label = "Wallet, Payouts & Pro",
+                                            selected = currentRoute == Screen.Wallet.route,
+                                            onClick = { navigateFromDrawer(Screen.Wallet.route) }
+                                        )
+                                        DrawerNavItem(
+                                            icon = Icons.Default.School,
+                                            label = "Skill Assessments & CV AI",
+                                            selected = currentRoute == Screen.Assessments.route,
+                                            onClick = { navigateFromDrawer(Screen.Assessments.route) }
+                                        )
+                                        DrawerNavItem(
+                                            icon = Icons.Default.VideoCall,
+                                            label = "Interviews, Team & Sessions",
+                                            selected = currentRoute == Screen.WorkspaceExtras.route,
+                                            onClick = { navigateFromDrawer(Screen.WorkspaceExtras.route) }
                                         )
 
                                         Spacer(modifier = Modifier.height(8.dp))

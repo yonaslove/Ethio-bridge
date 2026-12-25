@@ -24,4 +24,9 @@ sealed class Screen(val route: String, val title: String) {
     object SkillsManagement : Screen("skills_management", "Skills Management")
     object FaydaVerification : Screen("fayda_verification", "National ID Verification")
     object Admin : Screen("admin", "Admin Console")
+    object Wallet : Screen("wallet", "Wallet & Payouts")
+    object SavedAndBookings : Screen("saved_bookings", "Saved & Bookings")
+    object Assessments : Screen("assessments", "Skill Assessments")
+    object WorkspaceExtras : Screen("workspace_extras", "Interviews & Team")
+    object Providers : Screen("providers", "Browse Talent")
 }

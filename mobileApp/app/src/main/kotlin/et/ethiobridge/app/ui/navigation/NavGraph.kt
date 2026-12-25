@@ -12,6 +12,7 @@ import et.ethiobridge.app.ui.screens.admin.AdminScreen
 import et.ethiobridge.app.ui.screens.admin.AdminViewModel
 import et.ethiobridge.app.ui.screens.applications.ApplicationsScreen
 import et.ethiobridge.app.ui.screens.applications.ApplicationsViewModel
+import et.ethiobridge.app.ui.screens.assessments.AssessmentsScreen
 import et.ethiobridge.app.ui.screens.auth.AuthViewModel
 import et.ethiobridge.app.ui.screens.auth.LoginScreen
 import et.ethiobridge.app.ui.screens.auth.RegisterScreen
@@ -21,6 +22,7 @@ import et.ethiobridge.app.ui.screens.candidates.CandidatesScreen
 import et.ethiobridge.app.ui.screens.candidates.CandidatesViewModel
 import et.ethiobridge.app.ui.screens.contracts.ContractsScreen
 import et.ethiobridge.app.ui.screens.contracts.ContractsViewModel
+import et.ethiobridge.app.ui.screens.extras.WorkspaceExtrasScreen
 import et.ethiobridge.app.ui.screens.home.HomeScreen
 import et.ethiobridge.app.ui.screens.home.HomeViewModel
 import et.ethiobridge.app.ui.screens.listings.CreateListingScreen
@@ -30,7 +32,10 @@ import et.ethiobridge.app.ui.screens.listings.ListingDetailViewModel
 import et.ethiobridge.app.ui.screens.messages.MessagesScreen
 import et.ethiobridge.app.ui.screens.profile.ProfileScreen
 import et.ethiobridge.app.ui.screens.profile.SkillsManagementScreen
+import et.ethiobridge.app.ui.screens.providers.ProvidersScreen
+import et.ethiobridge.app.ui.screens.saved.SavedAndBookingsScreen
 import et.ethiobridge.app.ui.screens.verification.FaydaVerificationScreen
+import et.ethiobridge.app.ui.screens.wallet.WalletScreen
 
 @Composable
 fun AppNavGraph(
@@ -185,6 +190,34 @@ fun AppNavGraph(
         composable(Screen.Admin.route) {
             val vm: AdminViewModel = viewModel()
             AdminScreen(viewModel = vm)
+        }
+
+        // 14. Wallet, Payouts & Pro
+        composable(Screen.Wallet.route) {
+            WalletScreen(onBackClick = { navController.popBackStack() })
+        }
+
+        // 15. Saved Listings, Alerts & Bookings
+        composable(Screen.SavedAndBookings.route) {
+            SavedAndBookingsScreen(
+                onBackClick = { navController.popBackStack() },
+                onListingClick = { id -> navController.navigate(Screen.ListingDetail.createRoute(id)) }
+            )
+        }
+
+        // 16. Skill Assessments, Badges & CV AI
+        composable(Screen.Assessments.route) {
+            AssessmentsScreen(onBackClick = { navController.popBackStack() })
+        }
+
+        // 17. Interviews, Team Seats & Active Sessions
+        composable(Screen.WorkspaceExtras.route) {
+            WorkspaceExtrasScreen(onBackClick = { navController.popBackStack() })
+        }
+
+        // 18. Browse Talent & Providers
+        composable(Screen.Providers.route) {
+            ProvidersScreen(onBackClick = { navController.popBackStack() })
         }
     }
 }
