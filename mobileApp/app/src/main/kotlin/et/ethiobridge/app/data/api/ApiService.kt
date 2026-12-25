@@ -123,6 +123,9 @@ interface ApiService {
     @GET("messages/threads")
     suspend fun getMessageThreads(): List<MessageThread>
 
+    @POST("messages/threads")
+    suspend fun createOrGetThread(@Body body: Map<String, String>): MessageThread
+
     @GET("messages/threads/{id}")
     suspend fun getThreadMessages(@Path("id") threadId: String): List<Message>
 

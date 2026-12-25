@@ -27,6 +27,9 @@ fun ContractsScreen(
     val state by viewModel.uiState.collectAsState()
     var selectedMilestoneForFund by remember { mutableStateOf<Milestone?>(null) }
     var selectedContractForDispute by remember { mutableStateOf<Contract?>(null) }
+    var selectedContractForReview by remember { mutableStateOf<Contract?>(null) }
+    var reviewRating by remember { mutableStateOf(5) }
+    var reviewComment by remember { mutableStateOf("") }
 
     Column(
         modifier = modifier
@@ -86,7 +89,8 @@ fun ContractsScreen(
                         onFundClick = { milestone -> selectedMilestoneForFund = milestone },
                         onDeliverClick = { milestone -> viewModel.deliverMilestone(milestone.id) },
                         onReleaseClick = { milestone -> viewModel.releaseMilestone(milestone.id) },
-                        onDisputeClick = { selectedContractForDispute = contract }
+                        onDisputeClick = { selectedContractForDispute = contract },
+                        onReviewClick = { selectedContractForReview = contract }
                     )
                 }
             }
@@ -160,6 +164,47 @@ fun ContractsScreen(
             }
         )
     }
+
+    // Two-Way Contract Review Modal
+    if (selectedContractForReview != null) {
+        val c = selectedContractForReview!!
+        AlertDialog(
+            onDismissRequest = { selectedContractForReview = null },
+            title = { Text("Rate & Review Contract", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (1..5).forEach { star ->
+                            FilterChip(
+                                selected = reviewRating == star,
+                                onClick = { reviewRating = star },
+                                label = { Text("$star★", fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = reviewComment,
+                        onValueChange = { reviewComment = it },
+                        label = { Text("Review comment") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.submitContractReview(c.id, reviewRating, reviewComment.trim())
+                        selectedContractForReview = null
+                        reviewComment = ""
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = JewelCyan)
+                ) { Text("Submit Review", color = SurfaceWhite) }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedContractForReview = null }) { Text("Cancel") }
+            }
+        )
+    }
 }
 
 @Composable
@@ -168,7 +213,8 @@ private fun ContractCard(
     onFundClick: (Milestone) -> Unit,
     onDeliverClick: (Milestone) -> Unit,
     onReleaseClick: (Milestone) -> Unit,
-    onDisputeClick: () -> Unit
+    onDisputeClick: () -> Unit,
+    onReviewClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -251,6 +297,9 @@ private fun ContractCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
+                TextButton(onClick = onReviewClick) {
+                    Text("Leave Review ★", color = JewelCyan, fontSize = 11.sp)
+                }
                 if (contract.status != "DISPUTED") {
                     TextButton(onClick = onDisputeClick) {
                         Text("Need Mediation? Dispute", color = DangerRed, fontSize = 11.sp)

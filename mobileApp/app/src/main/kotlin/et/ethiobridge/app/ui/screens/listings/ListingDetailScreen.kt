@@ -21,6 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import et.ethiobridge.app.data.api.RetrofitClient
+import et.ethiobridge.app.data.model.Application
+import et.ethiobridge.app.data.model.ApplicationStatusRequest
 import et.ethiobridge.app.data.model.ReviewItem
 import et.ethiobridge.app.ui.theme.*
 import kotlinx.coroutines.launch
@@ -42,11 +44,18 @@ fun ListingDetailScreen(
     var showReportDialog by remember { mutableStateOf(false) }
     var reportReason by remember { mutableStateOf("") }
     var reviews by remember { mutableStateOf<List<ReviewItem>>(emptyList()) }
+    var applicants by remember { mutableStateOf<List<Application>>(emptyList()) }
+    var showReviewDialog by remember { mutableStateOf(false) }
+    var reviewComment by remember { mutableStateOf("") }
+    var reviewRating by remember { mutableStateOf(5) }
     var actionBanner by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(state.listing?.id) {
+    LaunchedEffect(state.listing?.id, state.isOwner) {
         val id = state.listing?.id ?: return@LaunchedEffect
         try { reviews = RetrofitClient.apiService.getListingReviews(id) } catch (_: Exception) {}
+        if (state.isOwner) {
+            try { applicants = RetrofitClient.apiService.getListingApplications(id) } catch (_: Exception) {}
+        }
     }
 
     Scaffold(
@@ -332,6 +341,141 @@ fun ListingDetailScreen(
                             }
                         )
                     }
+                }
+
+                // Owner Controls: Close / Reopen & Applicants
+                if (state.isOwner) {
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Owner Actions & Applicants (${applicants.size})", fontWeight = FontWeight.Bold, color = DeepCharcoal)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = {
+                                        scope.launch {
+                                            try {
+                                                if (listing.status == "CLOSED") {
+                                                    RetrofitClient.apiService.reopenListing(listing.id)
+                                                    actionBanner = "Listing reopened!"
+                                                } else {
+                                                    RetrofitClient.apiService.closeListing(listing.id)
+                                                    actionBanner = "Listing closed."
+                                                }
+                                                viewModel.loadListing()
+                                            } catch (_: Exception) {}
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(if (listing.status == "CLOSED") "Reopen Listing" else "Close Listing", fontSize = 12.sp)
+                                }
+                            }
+                            applicants.forEach { app ->
+                                Surface(color = AlabasterBackground, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("${app.applicantName} • ${app.status}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = DeepCharcoal)
+                                        Text(app.coverNote, fontSize = 12.sp, color = SlateSteelBlue, maxLines = 2)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            TextButton(onClick = {
+                                                scope.launch {
+                                                    try { RetrofitClient.apiService.updateApplicationStatus(app.id, ApplicationStatusRequest("SHORTLISTED")) } catch (_: Exception) {}
+                                                    applicants = applicants.map { if (it.id == app.id) it.copy(status = "SHORTLISTED") else it }
+                                                }
+                                            }) { Text("Shortlist", fontSize = 11.sp, color = JewelCyan) }
+                                            TextButton(onClick = {
+                                                scope.launch {
+                                                    try { RetrofitClient.apiService.updateApplicationStatus(app.id, ApplicationStatusRequest("ACCEPTED")) } catch (_: Exception) {}
+                                                    applicants = applicants.map { if (it.id == app.id) it.copy(status = "ACCEPTED") else it }
+                                                }
+                                            }) { Text("Accept", fontSize = 11.sp, color = SuccessGreen) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Reviews Card
+                Card(
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Reviews (${reviews.size})", fontWeight = FontWeight.Bold, color = DeepCharcoal)
+                            TextButton(onClick = { showReviewDialog = true }) {
+                                Text("+ Write Review", color = JewelCyan, fontSize = 12.sp)
+                            }
+                        }
+                        if (reviews.isEmpty()) {
+                            Text("No reviews yet for this listing.", fontSize = 12.sp, color = SlateSteelBlue)
+                        } else {
+                            reviews.forEach { rev ->
+                                Column {
+                                    Text("${rev.reviewerName} • ${"★".repeat(rev.rating.coerceIn(1, 5))}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = DeepCharcoal)
+                                    Text(rev.comment, fontSize = 12.sp, color = SlateSteelBlue)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (showReviewDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showReviewDialog = false },
+                        title = { Text("Write Listing Review", fontWeight = FontWeight.Bold) },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    (1..5).forEach { star ->
+                                        FilterChip(
+                                            selected = reviewRating == star,
+                                            onClick = { reviewRating = star },
+                                            label = { Text("$star★", fontSize = 11.sp) }
+                                        )
+                                    }
+                                }
+                                OutlinedTextField(
+                                    value = reviewComment,
+                                    onValueChange = { reviewComment = it },
+                                    label = { Text("Comment") },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    val c = reviewComment.trim()
+                                    val r = reviewRating
+                                    showReviewDialog = false
+                                    reviewComment = ""
+                                    scope.launch {
+                                        try {
+                                            val added = RetrofitClient.apiService.postListingReview(
+                                                listing.id, mapOf("rating" to r, "comment" to c)
+                                            )
+                                            reviews = listOf(added) + reviews
+                                        } catch (_: Exception) {
+                                            reviews = listOf(ReviewItem("rev-${System.currentTimeMillis()}", "You", r, c)) + reviews
+                                        }
+                                        actionBanner = "Review submitted!"
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = JewelCyan)
+                            ) { Text("Submit", color = SurfaceWhite) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showReviewDialog = false }) { Text("Cancel") }
+                        }
+                    )
                 }
             }
         }

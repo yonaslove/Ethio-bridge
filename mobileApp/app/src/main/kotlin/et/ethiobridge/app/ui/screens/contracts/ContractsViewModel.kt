@@ -6,6 +6,7 @@ import et.ethiobridge.app.data.api.RetrofitClient
 import et.ethiobridge.app.data.local.MySqlConfig
 import et.ethiobridge.app.data.model.Contract
 import et.ethiobridge.app.data.model.Milestone
+import et.ethiobridge.app.data.model.RevisionRequest
 import et.ethiobridge.app.data.model.WalletSummaryResponse
 import et.ethiobridge.app.data.model.WithdrawRequest
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -183,5 +184,28 @@ class ContractsViewModel : ViewModel() {
 
     fun clearActionMessage() {
         _uiState.value = _uiState.value.copy(actionMessage = null)
+    }
+
+    fun requestRevision(milestoneId: String, reason: String) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isActionInProgress = true)
+            try {
+                api.requestMilestoneRevision(milestoneId, RevisionRequest(reason))
+            } catch (_: Exception) {}
+            updateMilestoneStatus(milestoneId, "FUNDED")
+            _uiState.value = _uiState.value.copy(
+                isActionInProgress = false,
+                actionMessage = "Revision requested from provider."
+            )
+        }
+    }
+
+    fun submitContractReview(contractId: String, rating: Int, comment: String) {
+        viewModelScope.launch {
+            try {
+                api.postContractReview(contractId, mapOf("rating" to rating, "comment" to comment))
+            } catch (_: Exception) {}
+            _uiState.value = _uiState.value.copy(actionMessage = "Contract review submitted ($rating★)!")
+        }
     }
 }

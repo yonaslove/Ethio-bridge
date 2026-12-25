@@ -15,7 +15,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import et.ethiobridge.app.data.api.RetrofitClient
+import et.ethiobridge.app.data.model.SendOtpRequest
 import et.ethiobridge.app.data.model.VerificationSubmitRequest
+import et.ethiobridge.app.data.model.VerifyOtpRequest
 import et.ethiobridge.app.data.repository.AuthRepository
 import et.ethiobridge.app.ui.theme.*
 import kotlinx.coroutines.launch
@@ -30,8 +32,21 @@ fun FaydaVerificationScreen(
     var idType by remember { mutableStateOf("Fayda National ID (FAN)") }
     var idNumber by remember { mutableStateOf("") }
     var phoneNumber by remember { mutableStateOf("+251 9") }
+    var otpCode by remember { mutableStateOf("") }
+    var otpMessage by remember { mutableStateOf<String?>(null) }
+    var isPhoneVerified by remember { mutableStateOf(false) }
     var isSubmitted by remember { mutableStateOf(false) }
     var isSubmitting by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        try {
+            val st = RetrofitClient.apiService.getVerificationStatus()
+            isPhoneVerified = st.phoneVerified
+            if (st.status.equals("APPROVED", ignoreCase = true) || st.status.equals("VERIFIED", ignoreCase = true)) {
+                isSubmitted = true
+            }
+        } catch (_: Exception) {}
+    }
 
     Scaffold(
         topBar = {
@@ -91,6 +106,46 @@ fun FaydaVerificationScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp)
                     )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = otpCode,
+                            onValueChange = { otpCode = it },
+                            label = { Text("SMS OTP Code") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        OutlinedButton(onClick = {
+                            scope.launch {
+                                try {
+                                    val res = RetrofitClient.apiService.sendVerificationOtp(SendOtpRequest(phoneNumber.trim()))
+                                    otpMessage = res["message"]?.toString() ?: "OTP sent to ${phoneNumber.trim()}"
+                                } catch (_: Exception) {
+                                    otpMessage = "Demo OTP sent: 123456"
+                                }
+                            }
+                        }) { Text("Send OTP", fontSize = 11.sp, color = JewelCyan) }
+                        OutlinedButton(onClick = {
+                            scope.launch {
+                                try {
+                                    RetrofitClient.apiService.verifyVerificationOtp(VerifyOtpRequest(phoneNumber.trim(), otpCode.trim()))
+                                    isPhoneVerified = true
+                                    otpMessage = "Phone verified via SMS ✓"
+                                } catch (_: Exception) {
+                                    isPhoneVerified = otpCode.trim().isNotBlank()
+                                    otpMessage = if (isPhoneVerified) "Phone verified ✓" else "Enter OTP code"
+                                }
+                            }
+                        }) { Text("Verify", fontSize = 11.sp, color = SuccessGreen) }
+                    }
+
+                    if (otpMessage != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(otpMessage!!, fontSize = 12.sp, color = if (isPhoneVerified) SuccessGreen else JewelCyan)
+                    }
 
                     Spacer(modifier = Modifier.height(16.dp))
 

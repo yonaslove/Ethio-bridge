@@ -170,18 +170,88 @@ fun MessagesScreen(
         }
     } else {
         // Thread List View
+        var showNewChatDialog by remember { mutableStateOf(false) }
+        var recipientEmail by remember { mutableStateOf("") }
+        var newSubject by remember { mutableStateOf("Project Inquiry") }
+
         Column(
             modifier = modifier
                 .fillMaxSize()
                 .background(AlabasterBackground)
                 .padding(16.dp)
         ) {
-            Text("Conversations & Inquiries", style = MaterialTheme.typography.headlineMedium, color = DeepCharcoal)
-            Text(
-                "Direct communication between clients and verified providers",
-                style = MaterialTheme.typography.bodyMedium,
-                color = SlateSteelBlue
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Conversations & Inquiries", style = MaterialTheme.typography.headlineMedium, color = DeepCharcoal)
+                    Text(
+                        "Direct communication between clients and verified providers",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SlateSteelBlue
+                    )
+                }
+                Button(
+                    onClick = { showNewChatDialog = true },
+                    colors = ButtonDefaults.buttonColors(containerColor = JewelCyan),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("+ New", color = SurfaceWhite, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            if (showNewChatDialog) {
+                AlertDialog(
+                    onDismissRequest = { showNewChatDialog = false },
+                    title = { Text("Start Conversation", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = recipientEmail,
+                                onValueChange = { recipientEmail = it },
+                                label = { Text("Recipient Email") },
+                                placeholder = { Text("provider1@ethiobridge.et") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = newSubject,
+                                onValueChange = { newSubject = it },
+                                label = { Text("Subject") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                val em = recipientEmail.trim()
+                                val subj = newSubject.trim()
+                                showNewChatDialog = false
+                                recipientEmail = ""
+                                if (em.isNotBlank()) {
+                                    scope.launch {
+                                        try {
+                                            val created = RetrofitClient.apiService.createOrGetThread(
+                                                mapOf("recipientEmail" to em, "subject" to subj)
+                                            )
+                                            vm.openThread(created)
+                                        } catch (_: Exception) {}
+                                        vm.loadThreads()
+                                    }
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = JewelCyan)
+                        ) { Text("Start Chat", color = SurfaceWhite) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showNewChatDialog = false }) { Text("Cancel") }
+                    }
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
