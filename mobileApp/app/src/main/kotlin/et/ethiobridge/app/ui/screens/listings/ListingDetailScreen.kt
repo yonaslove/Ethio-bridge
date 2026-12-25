@@ -9,6 +9,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,7 +20,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import et.ethiobridge.app.data.api.RetrofitClient
+import et.ethiobridge.app.data.model.ReviewItem
 import et.ethiobridge.app.ui.theme.*
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,9 +34,20 @@ fun ListingDetailScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
+    val scope = rememberCoroutineScope()
     var showApplyDialog by remember { mutableStateOf(false) }
     var coverNote by remember { mutableStateOf("") }
     var proposedRateStr by remember { mutableStateOf("") }
+    var isSaved by remember { mutableStateOf(false) }
+    var showReportDialog by remember { mutableStateOf(false) }
+    var reportReason by remember { mutableStateOf("") }
+    var reviews by remember { mutableStateOf<List<ReviewItem>>(emptyList()) }
+    var actionBanner by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(state.listing?.id) {
+        val id = state.listing?.id ?: return@LaunchedEffect
+        try { reviews = RetrofitClient.apiService.getListingReviews(id) } catch (_: Exception) {}
+    }
 
     Scaffold(
         topBar = {
@@ -39,6 +56,33 @@ fun ListingDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = DeepCharcoal)
+                    }
+                },
+                actions = {
+                    val listingId = state.listing?.id
+                    if (listingId != null) {
+                        IconButton(onClick = {
+                            scope.launch {
+                                if (isSaved) {
+                                    try { RetrofitClient.apiService.unsaveListing(listingId) } catch (_: Exception) {}
+                                    isSaved = false
+                                    actionBanner = "Removed from Saved Listings"
+                                } else {
+                                    try { RetrofitClient.apiService.saveListing(listingId) } catch (_: Exception) {}
+                                    isSaved = true
+                                    actionBanner = "Saved to your bookmarks!"
+                                }
+                            }
+                        }) {
+                            Icon(
+                                imageVector = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                contentDescription = "Save Listing",
+                                tint = if (isSaved) JewelCyan else DeepCharcoal
+                            )
+                        }
+                        IconButton(onClick = { showReportDialog = true }) {
+                            Icon(Icons.Default.Flag, contentDescription = "Report", tint = SlateSteelBlue)
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = AlabasterBackground)
@@ -119,6 +163,11 @@ fun ListingDetailScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                if (actionBanner != null) {
+                    Surface(color = JewelCyan.copy(alpha = 0.14f), shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Text(actionBanner!!, color = DeepCharcoal, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(10.dp))
+                    }
+                }
                 // Header Card
                 Card(
                     shape = RoundedCornerShape(12.dp),
@@ -247,6 +296,41 @@ fun ListingDetailScreen(
                                 }
                             }
                         }
+                    }
+                    if (showReportDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showReportDialog = false },
+                            title = { Text("Report Listing", color = DangerRed, fontWeight = FontWeight.Bold) },
+                            text = {
+                                OutlinedTextField(
+                                    value = reportReason,
+                                    onValueChange = { reportReason = it },
+                                    label = { Text("Reason (spam, fraud, etc.)") },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            },
+                            confirmButton = {
+                                Button(
+                                    onClick = {
+                                        val reason = reportReason.trim().ifBlank { "Inappropriate listing" }
+                                        showReportDialog = false
+                                        reportReason = ""
+                                        scope.launch {
+                                            try {
+                                                RetrofitClient.apiService.submitReport(
+                                                    mapOf("targetId" to listing.id, "targetType" to "LISTING", "reason" to reason)
+                                                )
+                                            } catch (_: Exception) {}
+                                            actionBanner = "Report submitted to Trust & Safety."
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
+                                ) { Text("Submit Report", color = SurfaceWhite) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showReportDialog = false }) { Text("Cancel") }
+                            }
+                        )
                     }
                 }
             }

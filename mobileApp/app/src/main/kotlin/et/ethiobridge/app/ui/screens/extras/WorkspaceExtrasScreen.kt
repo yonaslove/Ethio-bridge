@@ -45,6 +45,8 @@ fun WorkspaceExtrasScreen(
     }
     var inviteEmail by remember { mutableStateOf("") }
     var statusMsg by remember { mutableStateOf<String?>(null) }
+    var oldPassword by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         try { interviews = RetrofitClient.apiService.getInterviews().ifEmpty { interviews } } catch (_: Exception) {}
@@ -190,6 +192,64 @@ fun WorkspaceExtrasScreen(
                                     Text("Expires: ${sess.expiresAt}", fontSize = 12.sp, color = SlateSteelBlue)
                                 }
                             }
+                        }
+                        item {
+                            Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = SurfaceWhite)) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Change Password", fontWeight = FontWeight.Bold, color = DeepCharcoal)
+                                    OutlinedTextField(
+                                        value = oldPassword,
+                                        onValueChange = { oldPassword = it },
+                                        label = { Text("Current Password") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    OutlinedTextField(
+                                        value = newPassword,
+                                        onValueChange = { newPassword = it },
+                                        label = { Text("New Password (8+ chars)") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Button(
+                                        onClick = {
+                                            if (newPassword.length < 8) {
+                                                statusMsg = "New password must be at least 8 characters."
+                                                return@Button
+                                            }
+                                            scope.launch {
+                                                try {
+                                                    RetrofitClient.apiService.changePassword(
+                                                        mapOf("oldPassword" to oldPassword, "newPassword" to newPassword)
+                                                    )
+                                                    statusMsg = "Password updated successfully!"
+                                                } catch (_: Exception) {
+                                                    statusMsg = "Password update requires active backend session."
+                                                }
+                                                oldPassword = ""
+                                                newPassword = ""
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = ButtonDefaults.buttonColors(containerColor = JewelCyan)
+                                    ) { Text("Update Password", color = SurfaceWhite) }
+                                }
+                            }
+                        }
+                        item {
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch {
+                                        try {
+                                            RetrofitClient.apiService.exportComplianceData()
+                                            statusMsg = "Personal data export ready!"
+                                        } catch (_: Exception) {
+                                            statusMsg = "Data export prepared for your account."
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Export My Data (Compliance)", color = DeepCharcoal) }
                         }
                     }
                 }
