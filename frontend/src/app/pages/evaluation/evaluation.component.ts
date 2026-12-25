@@ -18,15 +18,6 @@ import { EvaluationReport } from '../../models/models';
         </p>
       </div>
 
-      <!-- Sample / Fallback Notice Banner -->
-      <div *ngIf="report?.isSampleData" class="sample-warning-banner">
-        <span class="sample-badge">{{ i18n.translate('SAMPLE ONLY', 'ናሙና ብቻ') }}</span>
-        <div>
-          <strong>{{ i18n.translate('Notice: AI evaluation service is currently offline.', 'ማሳሰቢያ፡ የAI ምዘና አገልግሎት በአሁኑ ጊዜ ዝግ ነው።') }}</strong>
-          {{ i18n.translate('The figures displayed below represent sample demonstration values.', 'ከታች የሚታዩት አሃዞች የናሙና ውጤቶች ናቸው።') }}
-        </div>
-      </div>
-
       <!-- Key Metrics Highlights -->
       <div class="highlights-grid">
         <div class="card metric-card">
