@@ -16,7 +16,6 @@ import { I18nService } from '../../services/i18n.service';
         <div class="verif-header">
           <div class="shield-badge">🛡️</div>
           <h2>{{ i18n.t('verification.modalTitle') }}</h2>
-          <p class="subtitle">{{ i18n.translate('Complete Ethiopian National ID (Fayda / Kebele / Driver\'s License) two-sided verification to display a verified trust badge and unlock platform escrow.', 'የተረጋገጠ የደህንነት ባጅ ለማግኘት እና አስተማማኝ ስራዎችን ለመስራት የኢትዮጵያ ብሔራዊ መታወቂያ (ፋይዳ / ቀበሌ / መንጃ ፈቃድ) የፊት እና የጀርባ ገጽ ማረጋገጫ ያጠናቅቁ።') }}</p>
         </div>
 
         <!-- Current Status Banner -->
