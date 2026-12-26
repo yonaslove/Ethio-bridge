@@ -40,7 +40,7 @@ import { ToastService } from '../../services/toast.service';
           <strong class="kpi-value">{{ totalPaidDeposits | number:'1.2-2' }} ETB</strong>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">{{ i18n.translate('Available to Withdraw', 'ለማውጣት ዝግጁ ቀሪ ሂሳብ', 'ንምውጻእ ድሉው ዘሎ', 'Maallaqa Baafachuuf Qophaa\'e') }}</span>
+          <span class="kpi-label">{{ i18n.translate('Available to Withdraw', 'ለማውጣት ዝግጁ ቀሪ ሂሳብ', 'ንምውጻእ ድሉው ዘሎ', 'Maallaqa Baafachuuf Qophaae') }}</span>
           <strong class="kpi-value text-teal">{{ availableBalance | number:'1.2-2' }} ETB</strong>
           <small class="kpi-sub">{{ i18n.translate('Withdrawn:', 'የወጣ:', 'ዝወጸ:', 'Kan bahe:') }} {{ totalWithdrawn | number:'1.2-2' }} ETB</small>
         </div>
