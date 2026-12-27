@@ -518,7 +518,10 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
             <h3>System Audit Event Log</h3>
             <p class="section-desc">Immutable event record for security operations, authentication events, and financial releases.</p>
           </div>
-          <button (click)="loadAuditLogs()" class="btn btn-outline btn-sm">↻ Refresh Feed</button>
+          <div style="display: flex; gap: 0.5rem;">
+            <button (click)="exportAuditCsv()" class="btn btn-outline btn-sm" [disabled]="auditLogs.length === 0">⬇ Export CSV</button>
+            <button (click)="loadAuditLogs()" class="btn btn-outline btn-sm">↻ Refresh Feed</button>
+          </div>
         </div>
 
         <div *ngIf="auditLogs.length === 0" class="empty-msg">
@@ -1866,6 +1869,27 @@ export class AdminComponent implements OnInit {
     this.apiService.deprecateSkill(skill.id).subscribe(() => {
       skill.isActive = false;
     });
+  }
+
+  exportAuditCsv(): void {
+    if (!this.auditLogs || this.auditLogs.length === 0) return;
+    const headers = ['Timestamp', 'Actor', 'Action', 'TargetType', 'TargetId', 'Details'];
+    const rows = this.auditLogs.map((log: any) => [
+      log.createdAt || '',
+      log.actorEmail || log.actorUserId || '',
+      log.action || '',
+      log.entityType || log.targetType || '',
+      log.entityId || log.targetId || '',
+      (log.details || '').replace(/"/g, '""')
+    ].map(v => `"${v}"`).join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ethiobridge-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   resolveEvidenceUrl(url: string): string {

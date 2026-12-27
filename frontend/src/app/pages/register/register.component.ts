@@ -109,6 +109,12 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
                   class="form-input clean-input"
                   [disabled]="loading"
                 />
+                <div *ngIf="password" style="margin-top: 0.4rem;">
+                  <div style="height: 4px; border-radius: 4px; background: var(--color-border, #334155); overflow: hidden;">
+                    <div [style.width]="getPasswordStrength().width" [style.background]="getPasswordStrength().color" style="height: 100%; transition: width 0.2s;"></div>
+                  </div>
+                  <span style="font-size: 0.72rem; font-weight: 600;" [style.color]="getPasswordStrength().color">{{ getPasswordStrength().label }}</span>
+                </div>
               </div>
 
               <div class="form-group">
@@ -125,6 +131,12 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
                   class="form-input clean-input"
                   [disabled]="loading"
                 />
+                <div *ngIf="password" style="margin-top: 0.4rem;">
+                  <div style="height: 4px; border-radius: 4px; background: var(--color-border, #334155); overflow: hidden;">
+                    <div [style.width]="getPasswordStrength().width" [style.background]="getPasswordStrength().color" style="height: 100%; transition: width 0.2s;"></div>
+                  </div>
+                  <span style="font-size: 0.72rem; font-weight: 600;" [style.color]="getPasswordStrength().color">{{ getPasswordStrength().label }}</span>
+                </div>
               </div>
             </div>
 
@@ -142,6 +154,12 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
                   class="form-input clean-input"
                   [disabled]="loading"
                 />
+                <div *ngIf="password" style="margin-top: 0.4rem;">
+                  <div style="height: 4px; border-radius: 4px; background: var(--color-border, #334155); overflow: hidden;">
+                    <div [style.width]="getPasswordStrength().width" [style.background]="getPasswordStrength().color" style="height: 100%; transition: width 0.2s;"></div>
+                  </div>
+                  <span style="font-size: 0.72rem; font-weight: 600;" [style.color]="getPasswordStrength().color">{{ getPasswordStrength().label }}</span>
+                </div>
               </div>
 
               <div class="form-group">
@@ -157,6 +175,12 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
                   class="form-input clean-input"
                   [disabled]="loading"
                 />
+                <div *ngIf="password" style="margin-top: 0.4rem;">
+                  <div style="height: 4px; border-radius: 4px; background: var(--color-border, #334155); overflow: hidden;">
+                    <div [style.width]="getPasswordStrength().width" [style.background]="getPasswordStrength().color" style="height: 100%; transition: width 0.2s;"></div>
+                  </div>
+                  <span style="font-size: 0.72rem; font-weight: 600;" [style.color]="getPasswordStrength().color">{{ getPasswordStrength().label }}</span>
+                </div>
               </div>
             </div>
 
@@ -270,6 +294,12 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
                   class="form-input clean-input"
                   [disabled]="loading"
                 />
+                <div *ngIf="password" style="margin-top: 0.4rem;">
+                  <div style="height: 4px; border-radius: 4px; background: var(--color-border, #334155); overflow: hidden;">
+                    <div [style.width]="getPasswordStrength().width" [style.background]="getPasswordStrength().color" style="height: 100%; transition: width 0.2s;"></div>
+                  </div>
+                  <span style="font-size: 0.72rem; font-weight: 600;" [style.color]="getPasswordStrength().color">{{ getPasswordStrength().label }}</span>
+                </div>
               </div>
             </div>
 
@@ -1515,6 +1545,19 @@ export class RegisterComponent implements OnInit {
         this.otpErrorMessage = err?.error?.message || this.i18n.translate('Invalid or expired OTP code.', 'ልክ ያልሆነ ወይም ጊዜው ያለፈበት OTP ኮድ።');
       }
     });
+  }
+
+  getPasswordStrength(): { width: string; color: string; label: string } {
+    const p = this.password || '';
+    let score = 0;
+    if (p.length >= 6) score++;
+    if (p.length >= 10) score++;
+    if (/[A-Z]/.test(p) && /[a-z]/.test(p)) score++;
+    if (/\d/.test(p)) score++;
+    if (/[^A-Za-z0-9]/.test(p)) score++;
+    if (score <= 2) return { width: '33%', color: '#EF4444', label: this.i18n.translate('Weak password', 'ደካማ የይለፍ ቃል') };
+    if (score <= 3) return { width: '66%', color: '#F59E0B', label: this.i18n.translate('Medium strength', 'መካከለኛ የይለፍ ቃል') };
+    return { width: '100%', color: '#10B981', label: this.i18n.translate('Strong password', 'ጠንካራ የይለፍ ቃል') };
   }
 
   onSubmit(): void {
