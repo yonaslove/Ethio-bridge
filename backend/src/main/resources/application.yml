@@ -135,3 +135,7 @@ springdoc:
     path: /api/v1/api-docs
   swagger-ui:
     path: /api/v1/swagger-ui.html
+
+sentry:
+  dsn: ${SENTRY_DSN:}
+  send-default-pii: false
