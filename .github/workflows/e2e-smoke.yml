@@ -1,0 +1,21 @@
+name: E2E Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Live Frontend Routes
+        run: |
+          for path in "/" "/browse" "/login" "/register"; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://ethiobridge.onrender.com${path}")
+            echo "${path} -> HTTP ${code}"
+            test "$code" = "200"
+          done
+      - name: Check Live Backend Health
+        run: |
+          curl -fsS --max-time 30 "https://ethiobridge-backend-rack.onrender.com/actuator/health"
