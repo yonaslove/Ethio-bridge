@@ -415,6 +415,24 @@ public class ContractService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.ethiobridge.repository.AppUserRepository appUserRepository;
 
+    public void deletePendingContract(UUID actorUserId, UUID contractId) {
+        Contract contract = contractRepository.findById(contractId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Contract not found"));
+        if (!contract.getSeekerUserId().equals(actorUserId) && !contract.getProviderUserId().equals(actorUserId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only parties to the contract can delete it");
+        }
+        List<ContractMilestone> milestones = milestoneRepository.findByContractIdOrderByCreatedAtAsc(contractId);
+        boolean hasActiveEscrow = milestones.stream()
+                .anyMatch(m -> !"PENDING".equalsIgnoreCase(m.getStatus()));
+        if (hasActiveEscrow) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot delete a contract after escrow has been funded. Use Dispute or Refund instead.");
+        }
+        milestoneRepository.deleteAll(milestones);
+        contractRepository.delete(contract);
+        auditLogService.log(actorUserId, "DELETE_CONTRACT", "Contract", contractId.toString(),
+                "Deleted unfunded contract: " + contract.getTitle(), null);
+    }
+
     public Dispute raiseDispute(UUID actorUserId, UUID contractId, String reason, String details, String evidenceFileUrls) {
         Contract contract = contractRepository.findById(contractId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Contract not found"));

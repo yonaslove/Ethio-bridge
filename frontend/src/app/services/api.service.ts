@@ -748,6 +748,10 @@ export class ApiService {
     return this.http.post<any>(`${this.baseUrl}/contracts/${contractId}/review`, { rating, comment }, { headers: this.getHeaders() });
   }
 
+  deleteContract(contractId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/contracts/${contractId}`, { headers: this.getHeaders() });
+  }
+
   // Employer Organization Team Seats
   getTeamMembers(): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseUrl}/team`, { headers: this.getHeaders() });

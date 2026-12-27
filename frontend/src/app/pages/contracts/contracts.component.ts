@@ -72,6 +72,14 @@ import { environment } from '../../../environments/environment';
                   style="border-color: #f59e0b; color: #b45309;">
                   ⭐ {{ i18n.translate('Rate Partner', 'ግምገማ ይስጡ', 'ገምጋም ሃቡ', 'Madaallii Kenni') }}
                 </button>
+                <button
+                  *ngIf="canDeleteContract(c)"
+                  type="button"
+                  (click)="deleteContract(c)"
+                  class="btn btn-outline btn-sm text-danger"
+                  style="border-color: rgba(239, 68, 68, 0.4); color: #ef4444;">
+                  {{ i18n.translate('Delete Contract', 'ውሉን ሰርዝ') }}
+                </button>
               </div>
             </div>
             <div class="amount-badge">
@@ -3290,6 +3298,24 @@ export class ContractsComponent implements OnInit, OnDestroy {
         this.disputeModalContract.status = 'DISPUTED';
         this.disputeModalContract = null;
         this.toastService.info('Dispute submitted successfully with supporting evidence. Our legal arbitration desk will review the milestone evidence.', 'Dispute Opened');
+      }
+    });
+  }
+
+  canDeleteContract(contract: any): boolean {
+    const ms = contract?.milestones || [];
+    return ms.length === 0 || ms.every((m: any) => m.status === 'PENDING');
+  }
+
+  deleteContract(contract: any): void {
+    if (!contract?.id || !confirm('Delete this unfunded contract?')) return;
+    this.apiService.deleteContract(contract.id).subscribe({
+      next: () => {
+        this.contracts = this.contracts.filter(c => c.id !== contract.id);
+        this.toastService.success(this.i18n.translate('Contract deleted.', 'ውሉ ተሰርዟል።'));
+      },
+      error: (err) => {
+        this.toastService.error(err?.error?.message || this.i18n.translate('Could not delete contract.', 'ውሉን መሰረዝ አልተቻለም።'));
       }
     });
   }

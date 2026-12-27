@@ -128,4 +128,11 @@ public class ContractController {
         String comment = body.get("comment") != null ? body.get("comment").toString() : "";
         return ResponseEntity.ok(reviewService.createContractReview(user.getId(), contractId, rating, comment));
     }
+
+    @DeleteMapping("/{contractId}")
+    public ResponseEntity<Void> deleteContract(@PathVariable UUID contractId, Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        contractService.deletePendingContract(user.getId(), contractId);
+        return ResponseEntity.noContent().build();
+    }
 }
