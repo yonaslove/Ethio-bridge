@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderOpen
@@ -170,7 +171,10 @@ fun AdminScreen(
             }
 
             AdminTab.USERS -> {
-                items(state.users, key = { it.userId }) { user ->
+                itemsIndexed(state.users) { _, user ->
+                    val safeName = (user.fullName as String?).orEmpty().ifBlank { "User" }
+                    val safeEmail = (user.email as String?).orEmpty()
+                    val safeRoles = (user.roles as List<String>?).orEmpty().joinToString().ifBlank { "MEMBER" }
                     Card(
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
@@ -182,9 +186,9 @@ fun AdminScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(user.fullName, fontWeight = FontWeight.Bold, color = DeepCharcoal)
-                                Text(user.email, fontSize = 12.sp, color = SlateSteelBlue)
-                                Text("Roles: ${user.roles.joinToString()} • ${user.status ?: "ACTIVE"}", fontSize = 11.sp, color = JewelCyan)
+                                Text(safeName, fontWeight = FontWeight.Bold, color = DeepCharcoal)
+                                Text(safeEmail, fontSize = 12.sp, color = SlateSteelBlue)
+                                Text("Roles: $safeRoles • ${user.status ?: "ACTIVE"}", fontSize = 11.sp, color = JewelCyan)
                             }
                             OutlinedButton(onClick = { viewModel.toggleUserStatus(user) }) {
                                 Text(if (user.status == "SUSPENDED") "Activate" else "Suspend", fontSize = 12.sp)
@@ -195,17 +199,21 @@ fun AdminScreen(
             }
 
             AdminTab.VERIFICATIONS -> {
-                items(state.verifications, key = { it.id }) { item ->
+                itemsIndexed(state.verifications) { _, item ->
+                    val safeName = (item.userName as String?).orEmpty().ifBlank { (item.userEmail as String?).orEmpty() }.ifBlank { "Applicant" }
+                    val safeIdType = (item.idType as String?).orEmpty().ifBlank { "FAYDA_NATIONAL_ID" }
+                    val safeIdNumber = (item.idNumber as String?).orEmpty()
+                    val safeStatus = (item.status as String?).orEmpty().ifBlank { "PENDING" }
                     Card(
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
-                            Text(item.userName.ifBlank { item.userEmail }, fontWeight = FontWeight.Bold, color = DeepCharcoal)
-                            Text("${item.idType} • ${item.idNumber}", fontSize = 12.sp, color = SlateSteelBlue)
-                            Text("Status: ${item.status}", fontSize = 12.sp, color = JewelCyan, fontWeight = FontWeight.SemiBold)
-                            if (item.status == "PENDING") {
+                            Text(safeName, fontWeight = FontWeight.Bold, color = DeepCharcoal)
+                            Text("$safeIdType • $safeIdNumber", fontSize = 12.sp, color = SlateSteelBlue)
+                            Text("Status: $safeStatus", fontSize = 12.sp, color = JewelCyan, fontWeight = FontWeight.SemiBold)
+                            if (safeStatus == "PENDING") {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(
@@ -223,16 +231,19 @@ fun AdminScreen(
             }
 
             AdminTab.REPORTS -> {
-                items(state.reports, key = { it.id }) { report ->
+                itemsIndexed(state.reports) { _, report ->
+                    val safeReason = (report.reason as String?).orEmpty().ifBlank { "Report" }
+                    val safeTarget = (report.targetType as String?).orEmpty().ifBlank { "LISTING" }
+                    val safeStatus = (report.status as String?).orEmpty().ifBlank { "OPEN" }
                     Card(
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
-                            Text(report.reason, fontWeight = FontWeight.Bold, color = DeepCharcoal)
-                            Text("${report.targetType} • Status: ${report.status}", fontSize = 12.sp, color = SlateSteelBlue)
-                            if (report.status == "OPEN") {
+                            Text(safeReason, fontWeight = FontWeight.Bold, color = DeepCharcoal)
+                            Text("$safeTarget • Status: $safeStatus", fontSize = 12.sp, color = SlateSteelBlue)
+                            if (safeStatus == "OPEN") {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(
@@ -290,15 +301,22 @@ fun AdminScreen(
                     }
                 }
 
-                items(state.disputes, key = { it.id }) { dispute ->
-                    val isOpenOrReview = dispute.status.equals("OPEN", ignoreCase = true) ||
-                        dispute.status.equals("UNDER_REVIEW", ignoreCase = true)
+                itemsIndexed(state.disputes) { _, dispute ->
+                    val safeStatus = (dispute.status as String?).orEmpty().ifBlank { "OPEN" }
+                    val safeReason = (dispute.reason as String?).orEmpty().ifBlank { "Dispute" }
+                    val safeId = (dispute.id as String?).orEmpty()
+                    val safeContractId = (dispute.contractId as String?).orEmpty()
+                    val safeContractTitle = (dispute.contractTitle as String?).orEmpty()
+                    val isOpenOrReview = safeStatus.equals("OPEN", ignoreCase = true) ||
+                        safeStatus.equals("UNDER_REVIEW", ignoreCase = true)
                     val statusColor = when {
-                        dispute.status.startsWith("RESOLVED") -> DangerRed
-                        dispute.status.equals("UNDER_REVIEW", ignoreCase = true) -> WarningAmber
+                        safeStatus.startsWith("RESOLVED") -> DangerRed
+                        safeStatus.equals("UNDER_REVIEW", ignoreCase = true) -> WarningAmber
                         else -> JewelCyan
                     }
-                    val details = dispute.claimDetails.ifBlank { dispute.description }.ifBlank { "—" }
+                    val details = (dispute.claimDetails as String?).orEmpty()
+                        .ifBlank { (dispute.description as String?).orEmpty() }
+                        .ifBlank { "—" }
 
                     Card(
                         shape = RoundedCornerShape(12.dp),
@@ -312,7 +330,7 @@ fun AdminScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = dispute.reason.ifBlank { "Dispute" },
+                                    text = safeReason,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     color = DeepCharcoal,
@@ -323,7 +341,7 @@ fun AdminScreen(
                                     shape = RoundedCornerShape(6.dp)
                                 ) {
                                     Text(
-                                        text = dispute.status,
+                                        text = safeStatus,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = statusColor,
@@ -333,12 +351,12 @@ fun AdminScreen(
                             }
 
                             Text(
-                                text = "Dispute ID: ${dispute.id}",
+                                text = "Dispute ID: $safeId",
                                 fontSize = 11.sp,
                                 color = SlateSteelBlue
                             )
                             Text(
-                                text = "Contract ID: ${dispute.contractId.ifBlank { dispute.contractTitle }}",
+                                text = "Contract ID: ${safeContractId.ifBlank { safeContractTitle }}",
                                 fontSize = 11.sp,
                                 color = SlateSteelBlue
                             )
@@ -440,7 +458,7 @@ fun AdminScreen(
             }
 
             AdminTab.TAXONOMY -> {
-                items(state.skills, key = { it.id }) { skill ->
+                itemsIndexed(state.skills) { _, skill ->
                     Card(
                         shape = RoundedCornerShape(10.dp),
                         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
@@ -450,7 +468,7 @@ fun AdminScreen(
                             modifier = Modifier.padding(14.dp).fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(skill.name, fontWeight = FontWeight.SemiBold, color = DeepCharcoal)
+                            Text((skill.name as String?).orEmpty(), fontWeight = FontWeight.SemiBold, color = DeepCharcoal)
                             Text(skill.slug ?: "", fontSize = 12.sp, color = SlateSteelBlue)
                         }
                     }
@@ -458,16 +476,16 @@ fun AdminScreen(
             }
 
             AdminTab.AUDIT -> {
-                items(state.auditLogs, key = { it.id }) { log ->
+                itemsIndexed(state.auditLogs) { _, log ->
                     Card(
                         shape = RoundedCornerShape(10.dp),
                         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text(log.action, fontWeight = FontWeight.Bold, color = JewelCyan, fontSize = 12.sp)
-                            Text(log.details, color = DeepCharcoal, fontSize = 13.sp)
-                            Text("${log.actorEmail} • ${log.createdAt}", color = SlateSteelBlue, fontSize = 11.sp)
+                            Text((log.action as String?).orEmpty(), fontWeight = FontWeight.Bold, color = JewelCyan, fontSize = 12.sp)
+                            Text((log.details as String?).orEmpty(), color = DeepCharcoal, fontSize = 13.sp)
+                            Text("${(log.actorEmail as String?).orEmpty()} • ${(log.createdAt as String?).orEmpty()}", color = SlateSteelBlue, fontSize = 11.sp)
                         }
                     }
                 }
@@ -491,8 +509,12 @@ fun AdminScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                        context.startActivity(intent)
+                        try {
+                            val fullUrl = if (url.startsWith("http")) url
+                            else "https://ethiobridge-backend-rack.onrender.com${if (url.startsWith("/")) url else "/$url"}"
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(fullUrl))
+                            context.startActivity(intent)
+                        } catch (_: Exception) {}
                         evidenceUrlToView = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = JewelCyan)

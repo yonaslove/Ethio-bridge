@@ -9,6 +9,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -602,11 +603,13 @@ fun BrowseScreen(
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Button(
                                     onClick = {
-                                        val intent = Intent(
-                                            Intent.ACTION_VIEW,
-                                            Uri.parse("https://www.openstreetmap.org/?mlat=9.03&mlon=38.74#map=6/9.03/38.74")
-                                        )
-                                        context.startActivity(intent)
+                                        try {
+                                            val intent = Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse("https://www.openstreetmap.org/?mlat=9.03&mlon=38.74#map=6/9.03/38.74")
+                                            )
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {}
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = JewelCyan),
                                     shape = RoundedCornerShape(10.dp),
@@ -649,8 +652,15 @@ fun BrowseScreen(
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     OutlinedButton(
                                         onClick = {
-                                            val uri = Uri.parse("geo:${city.lat},${city.lng}?q=${city.lat},${city.lng}(${Uri.encode(city.name)})")
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                            try {
+                                                val uri = Uri.parse("geo:${city.lat},${city.lng}?q=${city.lat},${city.lng}(${Uri.encode(city.name)})")
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                            } catch (_: Exception) {
+                                                try {
+                                                    val fallback = Uri.parse("https://www.openstreetmap.org/?mlat=${city.lat}&mlon=${city.lng}#map=12/${city.lat}/${city.lng}")
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, fallback))
+                                                } catch (_: Exception) {}
+                                            }
                                         },
                                         shape = RoundedCornerShape(8.dp),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),

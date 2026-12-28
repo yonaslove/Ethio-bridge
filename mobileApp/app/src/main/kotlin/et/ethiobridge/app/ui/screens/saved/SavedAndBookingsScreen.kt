@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -182,7 +183,7 @@ fun SavedAndBookingsScreen(
                                 }
                             }
                         } else {
-                            items(savedListings, key = { it.id }) { item ->
+                            itemsIndexed(savedListings) { _, item ->
                                 ListingCard(listing = item, onClick = { onListingClick(item.id) })
                             }
                         }
@@ -356,7 +357,7 @@ fun SavedAndBookingsScreen(
                                 )
                             }
                         } else {
-                            items(savedSearches, key = { it.id }) { alert ->
+                            itemsIndexed(savedSearches) { _, alert ->
                                 Card(
                                     shape = RoundedCornerShape(10.dp),
                                     colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
@@ -369,7 +370,7 @@ fun SavedAndBookingsScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(alert.query, fontWeight = FontWeight.SemiBold, color = DeepCharcoal)
+                                            Text((alert.query as String?).orEmpty(), fontWeight = FontWeight.SemiBold, color = DeepCharcoal)
                                             alert.listingType?.let {
                                                 Text(it, fontSize = 11.sp, color = JewelCyan)
                                             }
@@ -389,12 +390,12 @@ fun SavedAndBookingsScreen(
                     }
 
                     2 -> {
-                        items(bookings, key = { it.id }) { bk ->
+                        itemsIndexed(bookings) { _, bk ->
                             Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = SurfaceWhite)) {
                                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(bk.serviceTitle, fontWeight = FontWeight.Bold, color = DeepCharcoal)
-                                    Text("Provider: ${bk.providerName} • ${bk.scheduledDate}", fontSize = 12.sp, color = SlateSteelBlue)
-                                    Text("${Formatters.formatCurrency(bk.price)} • Status: ${bk.status}", fontSize = 12.sp, color = JewelCyan, fontWeight = FontWeight.SemiBold)
+                                    Text((bk.serviceTitle as String?).orEmpty(), fontWeight = FontWeight.Bold, color = DeepCharcoal)
+                                    Text("Provider: ${(bk.providerName as String?).orEmpty()} • ${(bk.scheduledDate as String?).orEmpty()}", fontSize = 12.sp, color = SlateSteelBlue)
+                                    Text("${Formatters.formatCurrency(bk.price)} • Status: ${(bk.status as String?).orEmpty()}", fontSize = 12.sp, color = JewelCyan, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
