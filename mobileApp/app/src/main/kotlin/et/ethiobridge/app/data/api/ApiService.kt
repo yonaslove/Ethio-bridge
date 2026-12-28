@@ -135,6 +135,18 @@ interface ApiService {
         @Body request: SendMessageRequest
     ): Message
 
+    @POST("messages/threads/{id}/offer")
+    suspend fun createOfferInThread(
+        @Path("id") threadId: String,
+        @Body body: Map<String, @JvmSuppressWildcards Any>
+    ): Map<String, Any>
+
+    @POST("messages/threads/{id}/call-signal")
+    suspend fun sendCallSignal(
+        @Path("id") threadId: String,
+        @Body body: Map<String, String>
+    ): Map<String, Any>
+
     @GET("messages/unread-count")
     suspend fun getUnreadMessageCount(): UnreadCountResponse
 
