@@ -1,5 +1,7 @@
 package et.ethiobridge.app.ui.screens.admin
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,15 +11,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -32,6 +34,8 @@ fun AdminScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    var evidenceUrlToView by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = modifier
@@ -246,22 +250,189 @@ fun AdminScreen(
             }
 
             AdminTab.DISPUTES -> {
-                items(state.disputes, key = { it.id }) { dispute ->
+                item {
                     Card(
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text(dispute.contractTitle, fontWeight = FontWeight.Bold, color = DeepCharcoal)
-                            Text(dispute.reason, fontSize = 12.sp, color = SlateSteelBlue)
-                            Text("Escrow: ${Formatters.formatCurrency(dispute.amount)} • ${dispute.status}", fontSize = 12.sp, color = WarningAmber)
-                            if (dispute.status == "OPEN") {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Button(
-                                    onClick = { viewModel.resolveDispute(dispute, "RESOLVED") },
-                                    colors = ButtonDefaults.buttonColors(containerColor = JewelCyan)
-                                ) { Text("Mediate & Resolve", color = SurfaceWhite, fontSize = 12.sp) }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "Escrow & Milestone Dispute Mediation",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = DeepCharcoal
+                                )
+                                Text(
+                                    "Arbitrate contested milestone deliverables between seekers and providers.",
+                                    fontSize = 12.sp,
+                                    color = SlateSteelBlue
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { viewModel.loadAll() },
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.height(32.dp)
+                            ) {
+                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp), tint = DeepCharcoal)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Refresh", fontSize = 11.sp, color = DeepCharcoal)
+                            }
+                        }
+                    }
+                }
+
+                items(state.disputes, key = { it.id }) { dispute ->
+                    val isOpenOrReview = dispute.status.equals("OPEN", ignoreCase = true) ||
+                        dispute.status.equals("UNDER_REVIEW", ignoreCase = true)
+                    val statusColor = when {
+                        dispute.status.startsWith("RESOLVED") -> DangerRed
+                        dispute.status.equals("UNDER_REVIEW", ignoreCase = true) -> WarningAmber
+                        else -> JewelCyan
+                    }
+                    val details = dispute.claimDetails.ifBlank { dispute.description }.ifBlank { "—" }
+
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = dispute.reason.ifBlank { "Dispute" },
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = DeepCharcoal,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Surface(
+                                    color = statusColor.copy(alpha = 0.12f),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = dispute.status,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = statusColor,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = "Dispute ID: ${dispute.id}",
+                                fontSize = 11.sp,
+                                color = SlateSteelBlue
+                            )
+                            Text(
+                                text = "Contract ID: ${dispute.contractId.ifBlank { dispute.contractTitle }}",
+                                fontSize = 11.sp,
+                                color = SlateSteelBlue
+                            )
+                            Text(
+                                text = "Claim Details: $details",
+                                fontSize = 12.sp,
+                                color = DeepCharcoal
+                            )
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("Supporting Evidence:", fontSize = 11.sp, color = SlateSteelBlue)
+                                if (!dispute.evidenceUrl.isNullOrBlank()) {
+                                    OutlinedButton(
+                                        onClick = { evidenceUrlToView = dispute.evidenceUrl },
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                        modifier = Modifier.height(28.dp)
+                                    ) {
+                                        Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(13.dp), tint = WarningAmber)
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("View Evidence", fontSize = 11.sp, color = DeepCharcoal)
+                                    }
+                                } else {
+                                    Text("None", fontSize = 11.sp, color = SlateSteelBlue)
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            if (isOpenOrReview) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            viewModel.resolveDispute(
+                                                dispute,
+                                                "RESOLVED_PROVIDER",
+                                                "Release Escrow to Provider"
+                                            )
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = JewelCyan),
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Release to Provider", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            viewModel.resolveDispute(
+                                                dispute,
+                                                "RESOLVED_SEEKER",
+                                                "Refund Escrow to Seeker"
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, DangerRed.copy(alpha = 0.6f)),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Refund Seeker", color = DangerRed, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            } else {
+                                val decisionText = dispute.mediationDecision
+                                    ?: dispute.resolutionNote
+                                    ?: if (dispute.status == "RESOLVED_SEEKER") "Refund Escrow to Seeker" else "Release Escrow to Provider"
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Mediation decision: $decisionText",
+                                        fontSize = 11.sp,
+                                        color = SlateSteelBlue,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    OutlinedButton(
+                                        onClick = {
+                                            viewModel.resolveDispute(dispute, "UNDER_REVIEW", null)
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier.height(30.dp)
+                                    ) {
+                                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(13.dp), tint = DeepCharcoal)
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Reverse / Reopen", fontSize = 11.sp, color = DeepCharcoal)
+                                    }
+                                }
                             }
                         }
                     }
@@ -304,6 +475,37 @@ fun AdminScreen(
         }
 
         item { Spacer(modifier = Modifier.height(24.dp)) }
+    }
+
+    evidenceUrlToView?.let { url ->
+        AlertDialog(
+            onDismissRequest = { evidenceUrlToView = null },
+            title = { Text("Supporting Evidence", fontWeight = FontWeight.Bold, color = DeepCharcoal) },
+            text = {
+                Text(
+                    text = "Evidence file:\n$url",
+                    fontSize = 13.sp,
+                    color = SlateSteelBlue
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        context.startActivity(intent)
+                        evidenceUrlToView = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = JewelCyan)
+                ) {
+                    Text("Open Evidence")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { evidenceUrlToView = null }) {
+                    Text("Close")
+                }
+            }
+        )
     }
 }
 

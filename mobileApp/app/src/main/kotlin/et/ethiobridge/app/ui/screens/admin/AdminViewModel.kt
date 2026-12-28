@@ -56,7 +56,35 @@ class AdminViewModel : ViewModel() {
     )
 
     private val demoDisputes = listOf(
-        AdminDisputeItem("d-1", "Full-Stack Spring Boot & Angular Migration", "Milestone 2 scope clarification requested", 15000.0, "OPEN")
+        AdminDisputeItem(
+            id = "b4daf69e-94be-4f13-a067-7952cc321417",
+            contractId = "3f1e16eb-258a-4891-8f60-ea18f172ee26",
+            contractTitle = "Full-Stack Spring Boot & Angular Migration",
+            reason = "Incomplete Deliverable",
+            claimDetails = "Deliverable missing API documentation",
+            evidenceUrl = "https://ethiobridge-backend-rack.onrender.com/api/v1/files/evidence-1.pdf",
+            amount = 15000.0,
+            status = "RESOLVED_PROVIDER",
+            mediationDecision = "Release Escrow to Provider"
+        ),
+        AdminDisputeItem(
+            id = "3b0ab02b-07d9-480b-843a-34f366dab9bc",
+            contractId = "9436cc41-7862-4e6d-9d49-db81f41b66ea",
+            contractTitle = "Mobile App UI Redesign",
+            reason = "Incomplete Deliverable",
+            claimDetails = "Milestone 2 scope clarification requested",
+            amount = 8500.0,
+            status = "OPEN"
+        ),
+        AdminDisputeItem(
+            id = "8e35bbe4-2860-4802-9e7c-5c27131ceef4",
+            contractId = "e1111111-1111-1111-1111-111111111101",
+            contractTitle = "Solar Inverter Installation",
+            reason = "Quality Divergence",
+            claimDetails = "Wiring inspection requested",
+            amount = 4500.0,
+            status = "UNDER_REVIEW"
+        )
     )
 
     private val demoSkills = listOf(
@@ -141,12 +169,25 @@ class AdminViewModel : ViewModel() {
         }
     }
 
-    fun resolveDispute(item: AdminDisputeItem, newStatus: String) {
+    fun resolveDispute(item: AdminDisputeItem, newStatus: String, decisionNote: String? = null) {
         viewModelScope.launch {
-            try { api.updateAdminDispute(item.id, mapOf("status" to newStatus)) } catch (_: Exception) {}
+            try {
+                val body = mutableMapOf("status" to newStatus)
+                if (!decisionNote.isNullOrBlank()) {
+                    body["resolutionNote"] = decisionNote
+                }
+                api.updateAdminDispute(item.id, body)
+            } catch (_: Exception) {}
             _uiState.value = _uiState.value.copy(
-                disputes = _uiState.value.disputes.map { if (it.id == item.id) it.copy(status = newStatus) else it },
-                actionMessage = "Dispute marked $newStatus"
+                disputes = _uiState.value.disputes.map {
+                    if (it.id == item.id) {
+                        it.copy(
+                            status = newStatus,
+                            mediationDecision = decisionNote
+                        )
+                    } else it
+                },
+                actionMessage = decisionNote ?: "Dispute marked $newStatus"
             )
         }
     }
