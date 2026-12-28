@@ -375,8 +375,8 @@ fun ListingDetailScreen(
                             applicants.forEach { app ->
                                 Surface(color = AlabasterBackground, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
                                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text("${app.applicantName} • ${app.status}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = DeepCharcoal)
-                                        Text(app.coverNote, fontSize = 12.sp, color = SlateSteelBlue, maxLines = 2)
+                                        Text("${app.applicantName ?: "Applicant"} • ${app.status}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = DeepCharcoal)
+                                        Text(app.coverNote ?: "", fontSize = 12.sp, color = SlateSteelBlue, maxLines = 2)
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             TextButton(onClick = {
                                                 scope.launch {
