@@ -43,8 +43,7 @@ import { I18nService } from '../../services/i18n.service';
       </div>
       <div class="footer-bottom">
         <div class="container footer-bottom-inner">
-          <div>{{ i18n.t('footer.rights') }}</div>
-          <div class="footer-tagline">{{ i18n.translate('Built with Spring Boot 3, Angular 18, FastAPI & Keycloak', 'በSpring Boot 3፣ Angular 18፣ FastAPI እና Keycloak የተገነባ') }}</div>
+          <div>&copy; {{ currentYear }} EthioBridge. {{ i18n.translate('All rights reserved.', 'መብቱ በህግ የተጠበቀ ነው።') }}</div>
         </div>
       </div>
     </footer>
@@ -116,5 +115,6 @@ import { I18nService } from '../../services/i18n.service';
   `]
 })
 export class FooterComponent {
+  currentYear = new Date().getFullYear();
   constructor(public i18n: I18nService) {}
 }

@@ -15,6 +15,11 @@ import { EthioMapComponent, LocationSelectedEvent } from '../../components/map/e
   template: `
     <div class="auth-page">
       <div class="register-card">
+        <div style="margin-bottom: 0.75rem;">
+          <a routerLink="/" style="font-size: 0.85rem; color: var(--color-cyan, #0891B2); text-decoration: none; font-weight: 600;">
+            ← {{ i18n.translate('Back to Home', 'ወደ መነሻ ተመለስ') }}
+          </a>
+        </div>
         <div class="auth-header">
           <div class="brand-badge">EB</div>
           <h1 class="auth-title">{{ i18n.translate('Join EthioBridge', 'ኢትዮብሪጅን ይቀላቀሉ') }}</h1>
