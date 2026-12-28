@@ -95,7 +95,10 @@ class MainActivity : ComponentActivity() {
                     Screen.Admin.route
                 )
                 val roles = currentUser?.roles ?: emptyList()
-                val isAdmin = roles.any { it.equals("ADMIN", ignoreCase = true) }
+                val isAdmin = roles.any {
+                    it.equals("ADMIN", ignoreCase = true) ||
+                        it.equals("SUPER_ADMIN", ignoreCase = true)
+                }
                 val isSeeker = roles.any { it.equals("SEEKER", ignoreCase = true) || it.equals("DUAL", ignoreCase = true) }
                 val isProvider = roles.any { it.equals("PROVIDER", ignoreCase = true) || it.equals("DUAL", ignoreCase = true) }
                 val workspaceLabel = when {
@@ -105,6 +108,7 @@ class MainActivity : ComponentActivity() {
                     isProvider -> "Provider Workspace"
                     else -> "Member"
                 }
+                var policyDialogTitle by remember { mutableStateOf<String?>(null) }
 
                 var showSplash by remember { mutableStateOf(savedInstanceState == null) }
                 LaunchedEffect(Unit) {
@@ -223,10 +227,10 @@ class MainActivity : ComponentActivity() {
                                             .padding(horizontal = 12.dp, vertical = 12.dp)
                                     ) {
                                         if (isAdmin) {
-                                            DrawerSectionLabel(stringResource(R.string.drawer_sys_admin))
+                                            DrawerSectionLabel("SYSTEM ADMINISTRATION")
                                             DrawerNavItem(
                                                 icon = Icons.Default.AdminPanelSettings,
-                                                label = stringResource(R.string.drawer_moderation_users),
+                                                label = "Moderation & Users",
                                                 selected = currentRoute == Screen.Admin.route,
                                                 onClick = { navigateFromDrawer(Screen.Admin.route) }
                                             )
@@ -238,24 +242,87 @@ class MainActivity : ComponentActivity() {
                                             )
                                             DrawerNavItem(
                                                 icon = Icons.Default.Badge,
-                                                label = stringResource(R.string.drawer_id_queue),
-                                                selected = false,
-                                                onClick = { navigateFromDrawer(Screen.Admin.route) }
-                                            )
-                                            DrawerNavItem(
-                                                icon = Icons.Default.Gavel,
-                                                label = stringResource(R.string.drawer_escrow_disputes),
+                                                label = "ID Approvals Queue",
                                                 selected = false,
                                                 onClick = { navigateFromDrawer(Screen.Admin.route) }
                                             )
                                             DrawerNavItem(
                                                 icon = Icons.Default.Chat,
-                                                label = stringResource(R.string.drawer_sys_comms),
+                                                label = "System Communications",
                                                 selected = currentRoute == Screen.Messages.route,
                                                 onClick = { navigateFromDrawer(Screen.Messages.route) }
                                             )
+
                                             Spacer(modifier = Modifier.height(8.dp))
-                                        }
+                                            HorizontalDivider(color = AlabasterBackground)
+                                            Spacer(modifier = Modifier.height(8.dp))
+
+                                            DrawerSectionLabel("MARKETPLACE DISCOVERY")
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Search,
+                                                label = "Browse Marketplace",
+                                                selected = currentRoute == Screen.Browse.route,
+                                                onClick = { navigateFromDrawer(Screen.Browse.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.LocationOn,
+                                                label = "Live Ethiopian Map",
+                                                selected = false,
+                                                onClick = { navigateFromDrawer(Screen.Browse.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Bookmark,
+                                                label = "Saved & Job Alerts",
+                                                selected = currentRoute == Screen.SavedAndBookings.route,
+                                                onClick = { navigateFromDrawer(Screen.SavedAndBookings.route) }
+                                            )
+
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                            HorizontalDivider(color = AlabasterBackground)
+                                            Spacer(modifier = Modifier.height(8.dp))
+
+                                            DrawerSectionLabel("TRUST & POLICIES")
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Description,
+                                                label = "Terms of Service",
+                                                selected = false,
+                                                onClick = {
+                                                    scope.launch { drawerState.close() }
+                                                    policyDialogTitle = "Terms of Service"
+                                                }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.VerifiedUser,
+                                                label = "Privacy Policy",
+                                                selected = false,
+                                                onClick = {
+                                                    scope.launch { drawerState.close() }
+                                                    policyDialogTitle = "Privacy Policy"
+                                                }
+                                            )
+
+                                            Spacer(modifier = Modifier.height(12.dp))
+                                            Surface(
+                                                color = AlabasterBackground,
+                                                shape = RoundedCornerShape(10.dp),
+                                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+                                            ) {
+                                                Column(modifier = Modifier.padding(10.dp)) {
+                                                    Text(
+                                                        text = currentUser?.fullName ?: "System Administrator",
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = DeepCharcoal
+                                                    )
+                                                    Text(
+                                                        text = "SUPER_ADMIN & ADMIN (Verified)",
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = SuccessGreen
+                                                    )
+                                                }
+                                            }
+                                        } else {
 
                                         if (isSeeker && !isAdmin) {
                                             DrawerNavItem(
@@ -399,6 +466,7 @@ class MainActivity : ComponentActivity() {
                                             selected = currentRoute == Screen.FaydaVerification.route,
                                             onClick = { navigateFromDrawer(Screen.FaydaVerification.route) }
                                         )
+                                        }
                                     }
 
                                     // Bottom Outlined Sign Out Button
@@ -649,6 +717,29 @@ class MainActivity : ComponentActivity() {
                             dismissButton = {
                                 TextButton(onClick = { showNotificationsDialog = false }) {
                                     Text(stringResource(R.string.dismiss), color = DeepCharcoal)
+                                }
+                            }
+                        )
+                    }
+
+                    policyDialogTitle?.let { title ->
+                        AlertDialog(
+                            onDismissRequest = { policyDialogTitle = null },
+                            title = { Text(title, fontWeight = FontWeight.Bold, color = DeepCharcoal) },
+                            text = {
+                                Text(
+                                    text = if (title == "Terms of Service") {
+                                        "EthioBridge connects verified Ethiopian employers, freelancers, and local service providers. All escrow contracts, Fayda ID verifications, and Chapa payments are governed by Ethiopian commercial and digital transaction standards."
+                                    } else {
+                                        "EthioBridge protects your national ID documents, phone number, and messages using encrypted transport (HTTPS/TLS) and role-based access control. Verification documents are reviewed only by authorized administrators."
+                                    },
+                                    fontSize = 13.sp,
+                                    color = SlateSteelBlue
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { policyDialogTitle = null }) {
+                                    Text("Close", color = JewelCyan, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         )

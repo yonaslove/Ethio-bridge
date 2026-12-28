@@ -205,7 +205,8 @@ fun AppNavGraph(
         composable(Screen.SavedAndBookings.route) {
             SavedAndBookingsScreen(
                 onBackClick = { navController.popBackStack() },
-                onListingClick = { id -> navController.navigate(Screen.ListingDetail.createRoute(id)) }
+                onListingClick = { id -> navController.navigate(Screen.ListingDetail.createRoute(id)) },
+                onBrowseClick = { navController.navigate(Screen.Browse.route) }
             )
         }
 
