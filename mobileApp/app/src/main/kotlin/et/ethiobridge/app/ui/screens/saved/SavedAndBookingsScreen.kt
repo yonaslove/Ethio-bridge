@@ -159,7 +159,7 @@ fun SavedAndBookingsScreen(
                                         Icon(
                                             Icons.Default.Bookmark,
                                             contentDescription = null,
-                                            tint = CoralRose,
+                                            tint = DangerRed,
                                             modifier = Modifier.size(32.dp)
                                         )
                                         Text(

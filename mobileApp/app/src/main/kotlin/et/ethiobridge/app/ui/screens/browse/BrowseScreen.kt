@@ -156,7 +156,7 @@ fun BrowseScreen(
                     query = query?.ifBlank { null },
                     size = 40
                 )
-                providers = if (res.content.isNotEmpty()) res.content else DEMO_PROVIDERS
+                providers = if (res.data.isNotEmpty()) res.data else DEMO_PROVIDERS
             } catch (_: Exception) {
                 providers = DEMO_PROVIDERS
             } finally {
@@ -311,7 +311,7 @@ fun BrowseScreen(
                     BrowsePillarChip(
                         title = stringResource(R.string.pillar_local),
                         isSelected = state.selectedType == ListingType.LOCAL_SERVICE,
-                        color = PillarLocalColor,
+                        color = PillarLocalTradesColor,
                         onClick = { viewModel.onTypeSelect(ListingType.LOCAL_SERVICE) }
                     )
                 }
@@ -639,7 +639,7 @@ fun BrowseScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = CoralRose, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = DangerRed, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(city.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DeepCharcoal)
                                     }
@@ -907,7 +907,7 @@ private fun ProviderDirectoryCard(
             ) {
                 provider.locationName?.let {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = CoralRose, modifier = Modifier.size(13.dp))
+                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = DangerRed, modifier = Modifier.size(13.dp))
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(it, fontSize = 11.sp, color = SlateSteelBlue)
                     }
