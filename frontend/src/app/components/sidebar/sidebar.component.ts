@@ -30,7 +30,7 @@ import { Subscription, interval } from 'rxjs';
               <div class="brand-mini-badge">EB</div>
               <div class="brand-info">
                 <span class="brand-title">{{ i18n.t('nav.brandTitle') }}</span>
-                <span class="brand-role-pill" [ngClass]="getRoleBadgeClass()">
+                <span class="brand-role-pill" *ngIf="!isAdmin()" [ngClass]="getRoleBadgeClass()">
                   {{ getRoleBadgeLabel() }}
                 </span>
               </div>
