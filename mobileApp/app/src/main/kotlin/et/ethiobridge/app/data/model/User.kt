@@ -102,7 +102,13 @@ data class CustomReferenceRequest(
 data class VerificationStatusResponse(
     @SerializedName("status") val status: String = "UNVERIFIED",
     @SerializedName("idType") val idType: String? = null,
-    @SerializedName("phoneVerified") val phoneVerified: Boolean = false
+    @SerializedName("idNumber") val idNumber: String? = null,
+    @SerializedName("phoneVerified") val phoneVerified: Boolean = false,
+    @SerializedName("aiScore") val aiScore: Int? = null,
+    @SerializedName("aiRecommendation") val aiRecommendation: String? = null,
+    @SerializedName("aiNotes") val aiNotes: String? = null,
+    @SerializedName("documentUrl") val documentUrl: String? = null,
+    @SerializedName("documentBackUrl") val documentBackUrl: String? = null
 )
 
 data class SendOtpRequest(
@@ -117,7 +123,10 @@ data class VerifyOtpRequest(
 data class VerificationSubmitRequest(
     @SerializedName("idType") val idType: String = "FAYDA_NATIONAL_ID",
     @SerializedName("idNumber") val idNumber: String,
-    @SerializedName("phoneNumber") val phoneNumber: String
+    @SerializedName("phoneNumber") val phoneNumber: String,
+    @SerializedName("documentUrl") val documentUrl: String? = null,
+    @SerializedName("documentBackUrl") val documentBackUrl: String? = null,
+    @SerializedName("selfieUrl") val selfieUrl: String? = null
 )
 
 data class AdminVerificationItem(
