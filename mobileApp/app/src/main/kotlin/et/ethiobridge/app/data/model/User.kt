@@ -286,6 +286,9 @@ data class PublicProviderItem(
     @SerializedName("locationName") val locationName: String? = null,
     @SerializedName("hourlyRate") val hourlyRate: Double? = null,
     @SerializedName("isVerified") val isVerified: Boolean = false,
+    @SerializedName("isPro") val isPro: Boolean = false,
+    @SerializedName("yearsExperience") val yearsExperience: Int? = null,
+    @SerializedName("availability") val availability: String? = null,
     @SerializedName("skills") val skills: List<ProfileSkill> = emptyList()
 )
 

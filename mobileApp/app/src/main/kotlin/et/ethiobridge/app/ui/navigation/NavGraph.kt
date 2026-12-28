@@ -70,6 +70,9 @@ fun AppNavGraph(
                 viewModel = vm,
                 onListingClick = { listingId ->
                     navController.navigate(Screen.ListingDetail.createRoute(listingId))
+                },
+                onOpenMessages = {
+                    navController.navigate(Screen.Messages.route)
                 }
             )
         }
