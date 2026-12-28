@@ -25,7 +25,7 @@ import { Subscription, interval } from 'rxjs';
       <aside class="sidebar" [class.open]="sidebarService.isOpen()">
         <div class="sidebar-inner">
           <!-- Sidebar Brand/Header -->
-          <div class="sidebar-header">
+          <div class="sidebar-header" *ngIf="!isAdmin()">
             <div class="sidebar-brand">
               <div class="brand-mini-badge">EB</div>
               <div class="brand-info">
