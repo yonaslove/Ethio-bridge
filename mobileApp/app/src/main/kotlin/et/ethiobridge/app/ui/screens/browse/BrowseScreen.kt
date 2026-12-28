@@ -1,7 +1,10 @@
 package et.ethiobridge.app.ui.screens.browse
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import et.ethiobridge.app.R
 import et.ethiobridge.app.data.model.ListingType
 import et.ethiobridge.app.data.model.PublicProviderItem
@@ -44,15 +48,17 @@ private data class EthiopiaCity(
 )
 
 private val DEFAULT_ETHIOPIAN_CITIES = listOf(
-    EthiopiaCity("Addis Ababa - Bole", "Addis Ababa", 8.9806, 38.7997),
-    EthiopiaCity("Addis Ababa - Yeka", "Addis Ababa", 9.0442, 38.8012),
     EthiopiaCity("Addis Ababa", "Capital City", 9.0320, 38.7469),
-    EthiopiaCity("Bahir Dar", "Amhara", 11.5742, 37.3614),
+    EthiopiaCity("Bole", "Addis Ababa", 8.9806, 38.7997),
+    EthiopiaCity("Kazanchis", "Addis Ababa", 9.0155, 38.7655),
+    EthiopiaCity("Piazza", "Addis Ababa", 9.0355, 38.7525),
     EthiopiaCity("Adama", "Oromia", 8.5400, 39.2700),
+    EthiopiaCity("Bahir Dar", "Amhara", 11.5742, 37.3614),
     EthiopiaCity("Hawassa", "Sidama", 7.0621, 38.4763),
     EthiopiaCity("Mekelle", "Tigray", 13.4967, 39.4753),
     EthiopiaCity("Dire Dawa", "Dire Dawa", 9.6009, 41.8501),
-    EthiopiaCity("Jimma", "Oromia", 7.6734, 36.8344)
+    EthiopiaCity("Jimma", "Oromia", 7.6734, 36.8344),
+    EthiopiaCity("Bishoftu", "Oromia", 8.7523, 38.9785)
 )
 
 private val DEMO_PROVIDERS = listOf(
@@ -571,54 +577,201 @@ fun BrowseScreen(
             }
 
             else -> {
-                // LIVE ETHIOPIAN MAP TAB
+                // LIVE ETHIOPIAN MAP TAB (Interactive Embedded Map matching web /browse?map=1)
+                var selectedHub by remember { mutableStateOf(DEFAULT_ETHIOPIAN_CITIES.first()) }
+                var mapLayer by remember { mutableStateOf("satellite") } // satellite, streets, osm
+                var webViewRef by remember { mutableStateOf<WebView?>(null) }
+
+                val mapHtml = remember(state.listings.size) {
+                    val markersJs = DEFAULT_ETHIOPIAN_CITIES.joinToString(",") { c ->
+                        val matchingCount = state.listings.count {
+                            (it.locationName ?: "").contains(c.name, ignoreCase = true)
+                        }
+                        val label = if (matchingCount > 0) "${c.name} ($matchingCount jobs)" else "${c.name} (${c.region})"
+                        """{name:"${c.name.replace("\"", "")}",label:"${label.replace("\"", "")}",lat:${c.lat},lng:${c.lng}}"""
+                    }
+                    """
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+                      <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+                      <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+                      <style>
+                        html, body, #map { height: 100%; width: 100%; margin: 0; padding: 0; background: #1e293b; }
+                      </style>
+                    </head>
+                    <body>
+                      <div id="map"></div>
+                      <script>
+                        var map = L.map('map').setView([9.0320, 38.7469], 6);
+                        var satLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19 });
+                        var strLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19 });
+                        var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
+                        var currentLayer = satLayer.addTo(map);
+                        window.setLayer = function(type) {
+                          map.removeLayer(currentLayer);
+                          if (type === 'streets') currentLayer = strLayer;
+                          else if (type === 'osm') currentLayer = osmLayer;
+                          else currentLayer = satLayer;
+                          currentLayer.addTo(map);
+                        };
+                        window.focusHub = function(lat, lng, zoom) {
+                          map.setView([lat, lng], zoom || 12);
+                        };
+                        var hubs = [$markersJs];
+                        hubs.forEach(function(h) {
+                          L.circleMarker([h.lat, h.lng], {
+                            radius: 9, fillColor: '#1CB8CD', color: '#ffffff', weight: 2, opacity: 1, fillOpacity: 0.9
+                          }).addTo(map).bindPopup('<b>' + h.label + '</b>');
+                        });
+                      </script>
+                    </body>
+                    </html>
+                    """.trimIndent()
+                }
+
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     item {
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
                             shape = RoundedCornerShape(14.dp),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Map, contentDescription = null, tint = JewelCyan, modifier = Modifier.size(24.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        "Ethiopia Marketplace Coverage",
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = DeepCharcoal
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    "Tap any city below to open its GPS coordinates on your map app, or filter marketplace jobs in that city.",
-                                    fontSize = 12.sp,
-                                    color = SlateSteelBlue
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Button(
-                                    onClick = {
-                                        try {
-                                            val intent = Intent(
-                                                Intent.ACTION_VIEW,
-                                                Uri.parse("https://www.openstreetmap.org/?mlat=9.03&mlon=38.74#map=6/9.03/38.74")
-                                            )
-                                            context.startActivity(intent)
-                                        } catch (_: Exception) {}
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = JewelCyan),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.fillMaxWidth()
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Open Live Ethiopia Map (OpenStreetMap)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.Map, contentDescription = null, tint = JewelCyan, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            "Opportunities by Ethiopian City / Zone",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
+                                    }
+                                    Surface(color = JewelCyan.copy(alpha = 0.2f), shape = RoundedCornerShape(8.dp)) {
+                                        Text(
+                                            "${DEFAULT_ETHIOPIAN_CITIES.size} active pins",
+                                            fontSize = 10.sp,
+                                            color = JewelCyan,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
                                 }
+
+                                // Map Layer Switcher + Full Google Maps
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    val layers = listOf(
+                                        Triple("satellite", "Google Satellite", JewelCyan),
+                                        Triple("streets", "Google Streets", Color(0xFF334155)),
+                                        Triple("osm", "OpenStreetMap", Color(0xFF334155))
+                                    )
+                                    layers.forEach { (key, label, _) ->
+                                        val active = mapLayer == key
+                                        Surface(
+                                            color = if (active) JewelCyan else Color(0xFF1E293B),
+                                            shape = RoundedCornerShape(8.dp),
+                                            modifier = Modifier.clickable {
+                                                mapLayer = key
+                                                webViewRef?.evaluateJavascript("window.setLayer('$key');", null)
+                                            }
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color.White,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                            )
+                                        }
+                                    }
+                                    Surface(
+                                        color = SuccessGreen,
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.clickable {
+                                            try {
+                                                val uri = Uri.parse("https://www.google.com/maps/@${selectedHub.lat},${selectedHub.lng},12z")
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                            } catch (_: Exception) {}
+                                        }
+                                    ) {
+                                        Text(
+                                            text = "Full Google Maps ↗",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+
+                                // Ethiopian Hubs Quick Chips
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Ethiopian Hubs:", fontSize = 11.sp, color = Color(0xFF94A3B8))
+                                    DEFAULT_ETHIOPIAN_CITIES.forEach { hub ->
+                                        val isSel = selectedHub.name == hub.name
+                                        Surface(
+                                            color = if (isSel) JewelCyan.copy(alpha = 0.25f) else Color(0xFF1E293B),
+                                            shape = RoundedCornerShape(6.dp),
+                                            modifier = Modifier
+                                                .border(
+                                                    1.dp,
+                                                    if (isSel) JewelCyan else Color(0xFF334155),
+                                                    RoundedCornerShape(6.dp)
+                                                )
+                                                .clickable {
+                                                    selectedHub = hub
+                                                    webViewRef?.evaluateJavascript("window.focusHub(${hub.lat}, ${hub.lng}, 12);", null)
+                                                }
+                                        ) {
+                                            Text(
+                                                text = hub.name,
+                                                fontSize = 11.sp,
+                                                color = Color.White,
+                                                fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Embedded Interactive Leaflet WebView Map
+                                AndroidView(
+                                    factory = { ctx ->
+                                        WebView(ctx).apply {
+                                            @SuppressLint("SetJavaScriptEnabled")
+                                            settings.javaScriptEnabled = true
+                                            settings.domStorageEnabled = true
+                                            webViewClient = WebViewClient()
+                                            loadDataWithBaseURL("https://ethiobridge.onrender.com", mapHtml, "text/html", "UTF-8", null)
+                                            webViewRef = this
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(320.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                )
                             }
                         }
                     }
@@ -652,15 +805,8 @@ fun BrowseScreen(
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     OutlinedButton(
                                         onClick = {
-                                            try {
-                                                val uri = Uri.parse("geo:${city.lat},${city.lng}?q=${city.lat},${city.lng}(${Uri.encode(city.name)})")
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                                            } catch (_: Exception) {
-                                                try {
-                                                    val fallback = Uri.parse("https://www.openstreetmap.org/?mlat=${city.lat}&mlon=${city.lng}#map=12/${city.lat}/${city.lng}")
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, fallback))
-                                                } catch (_: Exception) {}
-                                            }
+                                            selectedHub = city
+                                            webViewRef?.evaluateJavascript("window.focusHub(${city.lat}, ${city.lng}, 13);", null)
                                         },
                                         shape = RoundedCornerShape(8.dp),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
