@@ -29,4 +29,5 @@ sealed class Screen(val route: String, val title: String) {
     object Assessments : Screen("assessments", "Skill Assessments")
     object WorkspaceExtras : Screen("workspace_extras", "Interviews & Team")
     object Providers : Screen("providers", "Browse Talent")
+    object Evaluation : Screen("evaluation", "AI Benchmark Audit")
 }

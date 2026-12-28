@@ -10,6 +10,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import et.ethiobridge.app.ui.screens.admin.AdminScreen
 import et.ethiobridge.app.ui.screens.admin.AdminViewModel
+import et.ethiobridge.app.ui.screens.admin.EvaluationScreen
 import et.ethiobridge.app.ui.screens.applications.ApplicationsScreen
 import et.ethiobridge.app.ui.screens.applications.ApplicationsViewModel
 import et.ethiobridge.app.ui.screens.assessments.AssessmentsScreen
@@ -218,6 +219,11 @@ fun AppNavGraph(
         // 18. Browse Talent & Providers
         composable(Screen.Providers.route) {
             ProvidersScreen(onBackClick = { navController.popBackStack() })
+        }
+
+        // 19. AI Benchmark Audit
+        composable(Screen.Evaluation.route) {
+            EvaluationScreen(onBackClick = { navController.popBackStack() })
         }
     }
 }

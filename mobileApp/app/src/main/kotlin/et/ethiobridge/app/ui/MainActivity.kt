@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
                     Screen.CreateListing.route, Screen.Admin.route,
                     Screen.Wallet.route, Screen.SavedAndBookings.route,
                     Screen.Assessments.route, Screen.WorkspaceExtras.route,
-                    Screen.Providers.route
+                    Screen.Providers.route, Screen.Evaluation.route
                 )
                 val isOnProtectedRoute = protectedRoutes.any { currentRoute?.startsWith(it.substringBefore("{")) == true }
                 LaunchedEffect(currentUser, isOnProtectedRoute) {
@@ -229,6 +229,12 @@ class MainActivity : ComponentActivity() {
                                                 label = stringResource(R.string.drawer_moderation_users),
                                                 selected = currentRoute == Screen.Admin.route,
                                                 onClick = { navigateFromDrawer(Screen.Admin.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.Analytics,
+                                                label = "AI Benchmark Audit",
+                                                selected = currentRoute == Screen.Evaluation.route,
+                                                onClick = { navigateFromDrawer(Screen.Evaluation.route) }
                                             )
                                             DrawerNavItem(
                                                 icon = Icons.Default.Badge,
