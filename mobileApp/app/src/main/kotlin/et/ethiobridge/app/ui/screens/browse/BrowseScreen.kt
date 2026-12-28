@@ -31,7 +31,7 @@ import et.ethiobridge.app.R
 import et.ethiobridge.app.data.model.ListingType
 import et.ethiobridge.app.data.model.PublicProviderItem
 import et.ethiobridge.app.data.model.ReferenceItem
-import et.ethiobridge.app.data.remote.RetrofitClient
+import et.ethiobridge.app.data.api.RetrofitClient
 import et.ethiobridge.app.ui.components.ListingCard
 import et.ethiobridge.app.ui.theme.*
 import kotlinx.coroutines.launch
@@ -736,7 +736,7 @@ fun BrowseScreen(
                     }
                     if (p.skills.isNotEmpty()) {
                         Text(
-                            "Skills: ${p.skills.joinToString { it.skillName }}",
+                            "Skills: ${p.skills.joinToString { it.name }}",
                             fontSize = 12.sp,
                             color = DeepCharcoal
                         )
