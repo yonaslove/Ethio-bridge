@@ -304,15 +304,15 @@ fun BrowseScreen(
                     )
                     BrowsePillarChip(
                         title = stringResource(R.string.pillar_freelance),
-                        isSelected = state.selectedType == ListingType.FREELANCE,
+                        isSelected = state.selectedType == ListingType.FREELANCE_PROJECT,
                         color = PillarFreelanceColor,
-                        onClick = { viewModel.onTypeSelect(ListingType.FREELANCE) }
+                        onClick = { viewModel.onTypeSelect(ListingType.FREELANCE_PROJECT) }
                     )
                     BrowsePillarChip(
-                        title = stringResource(R.string.pillar_local),
-                        isSelected = state.selectedType == ListingType.LOCAL_SERVICE,
+                        title = stringResource(R.string.pillar_local_trades),
+                        isSelected = state.selectedType == ListingType.LOCAL_SERVICE_REQUEST,
                         color = PillarLocalTradesColor,
-                        onClick = { viewModel.onTypeSelect(ListingType.LOCAL_SERVICE) }
+                        onClick = { viewModel.onTypeSelect(ListingType.LOCAL_SERVICE_REQUEST) }
                     )
                 }
 
