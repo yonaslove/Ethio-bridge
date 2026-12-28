@@ -61,18 +61,18 @@ class AdminViewModel : ViewModel() {
             contractId = "3f1e16eb-258a-4891-8f60-ea18f172ee26",
             contractTitle = "Full-Stack Spring Boot & Angular Migration",
             reason = "Incomplete Deliverable",
-            claimDetails = "Deliverable missing API documentation",
-            evidenceUrl = "https://ethiobridge-backend-rack.onrender.com/api/v1/files/evidence-1.pdf",
+            details = "hiii",
+            evidenceFileUrls = "https://ethiobridge-backend-rack.onrender.com/api/v1/files/evidence-1.pdf",
             amount = 15000.0,
             status = "RESOLVED_PROVIDER",
-            mediationDecision = "Release Escrow to Provider"
+            adminResolution = "Mediation decision: Release Escrow to Provider"
         ),
         AdminDisputeItem(
             id = "3b0ab02b-07d9-480b-843a-34f366dab9bc",
             contractId = "9436cc41-7862-4e6d-9d49-db81f41b66ea",
             contractTitle = "Mobile App UI Redesign",
             reason = "Incomplete Deliverable",
-            claimDetails = "Milestone 2 scope clarification requested",
+            details = "hh",
             amount = 8500.0,
             status = "OPEN"
         ),
@@ -81,7 +81,7 @@ class AdminViewModel : ViewModel() {
             contractId = "e1111111-1111-1111-1111-111111111101",
             contractTitle = "Solar Inverter Installation",
             reason = "Quality Divergence",
-            claimDetails = "Wiring inspection requested",
+            details = "xfcvbn",
             amount = 4500.0,
             status = "UNDER_REVIEW"
         )
@@ -169,26 +169,45 @@ class AdminViewModel : ViewModel() {
         }
     }
 
-    fun resolveDispute(item: AdminDisputeItem, newStatus: String, decisionNote: String? = null) {
+    fun resolveDispute(
+        item: AdminDisputeItem,
+        newStatus: String,
+        adminResolution: String,
+        action: String
+    ) {
         viewModelScope.launch {
             try {
-                val body = mutableMapOf("status" to newStatus)
-                if (!decisionNote.isNullOrBlank()) {
-                    body["resolutionNote"] = decisionNote
-                }
-                api.updateAdminDispute(item.id, body)
-            } catch (_: Exception) {}
-            _uiState.value = _uiState.value.copy(
-                disputes = _uiState.value.disputes.map {
-                    if (it.id == item.id) {
-                        it.copy(
-                            status = newStatus,
-                            mediationDecision = decisionNote
-                        )
-                    } else it
-                },
-                actionMessage = decisionNote ?: "Dispute marked $newStatus"
-            )
+                val updated = api.updateAdminDispute(
+                    item.id,
+                    mapOf(
+                        "status" to newStatus,
+                        "adminResolution" to adminResolution,
+                        "action" to action
+                    )
+                )
+                _uiState.value = _uiState.value.copy(
+                    disputes = _uiState.value.disputes.map {
+                        if (it.id == item.id) updated else it
+                    },
+                    actionMessage = adminResolution
+                )
+                loadAll()
+            } catch (e: Exception) {
+                // Fallback update if offline/demo
+                _uiState.value = _uiState.value.copy(
+                    disputes = _uiState.value.disputes.map {
+                        if (it.id == item.id) {
+                            it.copy(
+                                status = if (action == "RELEASE_PROVIDER") "RESOLVED_PROVIDER"
+                                else if (action == "REFUND_SEEKER") "RESOLVED_SEEKER"
+                                else newStatus,
+                                adminResolution = adminResolution
+                            )
+                        } else it
+                    },
+                    actionMessage = adminResolution
+                )
+            }
         }
     }
 }

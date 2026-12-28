@@ -148,17 +148,15 @@ data class AdminReportItem(
 )
 
 data class AdminDisputeItem(
-    @SerializedName("id") val id: String,
+    @SerializedName("id") val id: String = "",
     @SerializedName("contractId") val contractId: String = "",
     @SerializedName("contractTitle") val contractTitle: String = "",
     @SerializedName("reason") val reason: String = "",
-    @SerializedName("claimDetails") val claimDetails: String = "",
-    @SerializedName("description") val description: String = "",
-    @SerializedName("evidenceUrl") val evidenceUrl: String? = null,
+    @SerializedName("details") val details: String = "",
+    @SerializedName("evidenceFileUrls") val evidenceFileUrls: String? = null,
     @SerializedName("amount") val amount: Double = 0.0,
     @SerializedName("status") val status: String = "OPEN",
-    @SerializedName("mediationDecision") val mediationDecision: String? = null,
-    @SerializedName("resolutionNote") val resolutionNote: String? = null
+    @SerializedName("adminResolution") val adminResolution: String? = null
 )
 
 data class AuditLogItem(

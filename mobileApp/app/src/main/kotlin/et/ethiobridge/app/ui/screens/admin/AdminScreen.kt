@@ -37,6 +37,9 @@ fun AdminScreen(
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     var evidenceUrlToView by remember { mutableStateOf<String?>(null) }
+    var arbitrationDispute by remember { mutableStateOf<et.ethiobridge.app.data.model.AdminDisputeItem?>(null) }
+    var arbitrationAction by remember { mutableStateOf("RELEASE_PROVIDER") }
+    var arbitrationNotes by remember { mutableStateOf("") }
 
     LazyColumn(
         modifier = modifier
@@ -307,16 +310,15 @@ fun AdminScreen(
                     val safeId = (dispute.id as String?).orEmpty()
                     val safeContractId = (dispute.contractId as String?).orEmpty()
                     val safeContractTitle = (dispute.contractTitle as String?).orEmpty()
-                    val isOpenOrReview = safeStatus.equals("OPEN", ignoreCase = true) ||
-                        safeStatus.equals("UNDER_REVIEW", ignoreCase = true)
+                    val isResolved = safeStatus.startsWith("RESOLVED", ignoreCase = true) ||
+                        safeStatus.equals("SETTLED", ignoreCase = true)
                     val statusColor = when {
-                        safeStatus.startsWith("RESOLVED") -> DangerRed
+                        isResolved -> DangerRed
                         safeStatus.equals("UNDER_REVIEW", ignoreCase = true) -> WarningAmber
                         else -> JewelCyan
                     }
-                    val details = (dispute.claimDetails as String?).orEmpty()
-                        .ifBlank { (dispute.description as String?).orEmpty() }
-                        .ifBlank { "—" }
+                    val detailsText = (dispute.details as String?).orEmpty().ifBlank { "—" }
+                    val evidenceUrl = (dispute.evidenceFileUrls as String?).orEmpty()
 
                     Card(
                         shape = RoundedCornerShape(12.dp),
@@ -361,7 +363,7 @@ fun AdminScreen(
                                 color = SlateSteelBlue
                             )
                             Text(
-                                text = "Claim Details: $details",
+                                text = "Claim Details: $detailsText",
                                 fontSize = 12.sp,
                                 color = DeepCharcoal
                             )
@@ -371,9 +373,9 @@ fun AdminScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text("Supporting Evidence:", fontSize = 11.sp, color = SlateSteelBlue)
-                                if (!dispute.evidenceUrl.isNullOrBlank()) {
+                                if (evidenceUrl.isNotBlank()) {
                                     OutlinedButton(
-                                        onClick = { evidenceUrlToView = dispute.evidenceUrl },
+                                        onClick = { evidenceUrlToView = evidenceUrl },
                                         shape = RoundedCornerShape(8.dp),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                                         modifier = Modifier.height(28.dp)
@@ -389,18 +391,16 @@ fun AdminScreen(
 
                             Spacer(modifier = Modifier.height(4.dp))
 
-                            if (isOpenOrReview) {
+                            if (!isResolved) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Button(
                                         onClick = {
-                                            viewModel.resolveDispute(
-                                                dispute,
-                                                "RESOLVED_PROVIDER",
-                                                "Release Escrow to Provider"
-                                            )
+                                            arbitrationDispute = dispute
+                                            arbitrationAction = "RELEASE_PROVIDER"
+                                            arbitrationNotes = "Mediation decision: Release Escrow to Provider"
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = JewelCyan),
                                         shape = RoundedCornerShape(8.dp),
@@ -410,11 +410,9 @@ fun AdminScreen(
                                     }
                                     OutlinedButton(
                                         onClick = {
-                                            viewModel.resolveDispute(
-                                                dispute,
-                                                "RESOLVED_SEEKER",
-                                                "Refund Escrow to Seeker"
-                                            )
+                                            arbitrationDispute = dispute
+                                            arbitrationAction = "REFUND_SEEKER"
+                                            arbitrationNotes = "Mediation decision: Refund Escrow to Seeker"
                                         },
                                         shape = RoundedCornerShape(8.dp),
                                         border = androidx.compose.foundation.BorderStroke(1.dp, DangerRed.copy(alpha = 0.6f)),
@@ -424,23 +422,26 @@ fun AdminScreen(
                                     }
                                 }
                             } else {
-                                val decisionText = dispute.mediationDecision
-                                    ?: dispute.resolutionNote
-                                    ?: if (dispute.status == "RESOLVED_SEEKER") "Refund Escrow to Seeker" else "Release Escrow to Provider"
+                                val decisionText = (dispute.adminResolution as String?).orEmpty().ifBlank { "Settled" }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Mediation decision: $decisionText",
+                                        text = decisionText,
                                         fontSize = 11.sp,
                                         color = SlateSteelBlue,
                                         modifier = Modifier.weight(1f)
                                     )
                                     OutlinedButton(
                                         onClick = {
-                                            viewModel.resolveDispute(dispute, "UNDER_REVIEW", null)
+                                            viewModel.resolveDispute(
+                                                dispute,
+                                                "UNDER_REVIEW",
+                                                "Mediation decision reversed by administrator; reopened for active review.",
+                                                "REOPEN"
+                                            )
                                         },
                                         shape = RoundedCornerShape(8.dp),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
@@ -525,6 +526,60 @@ fun AdminScreen(
             dismissButton = {
                 TextButton(onClick = { evidenceUrlToView = null }) {
                     Text("Close")
+                }
+            }
+        )
+    }
+
+    arbitrationDispute?.let { d ->
+        AlertDialog(
+            onDismissRequest = { arbitrationDispute = null },
+            title = { Text("Escrow Dispute Arbitration", fontWeight = FontWeight.Bold, color = DeepCharcoal) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Contract: ${(d.contractId as String?).orEmpty()}", fontSize = 12.sp, color = SlateSteelBlue)
+                    Text("Reason: ${(d.reason as String?).orEmpty()}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = DeepCharcoal)
+                    Text(
+                        text = if (arbitrationAction == "RELEASE_PROVIDER") {
+                            "Release 100% of milestone escrow funds to the provider."
+                        } else {
+                            "Refund 100% of milestone escrow funds back to the seeker."
+                        },
+                        fontSize = 12.sp,
+                        color = SlateSteelBlue
+                    )
+                    OutlinedTextField(
+                        value = arbitrationNotes,
+                        onValueChange = { arbitrationNotes = it },
+                        label = { Text("Arbitration Notes", fontSize = 12.sp) },
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val notes = arbitrationNotes.ifBlank {
+                            if (arbitrationAction == "RELEASE_PROVIDER") "Mediation decision: Release Escrow to Provider"
+                            else "Mediation decision: Refund Escrow to Seeker"
+                        }
+                        viewModel.resolveDispute(d, "RESOLVED", notes, arbitrationAction)
+                        arbitrationDispute = null
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (arbitrationAction == "RELEASE_PROVIDER") JewelCyan else DangerRed
+                    )
+                ) {
+                    Text(
+                        if (arbitrationAction == "RELEASE_PROVIDER") "Confirm Release" else "Confirm Refund",
+                        color = Color.White
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { arbitrationDispute = null }) {
+                    Text("Cancel")
                 }
             }
         )
