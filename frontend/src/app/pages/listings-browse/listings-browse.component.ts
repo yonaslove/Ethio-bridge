@@ -172,10 +172,13 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
         </div>
 
         <!-- Pagination -->
-        <div *ngIf="totalPages > 1" class="pagination-row">
+        <div *ngIf="authService.isAuthenticated() && totalPages > 1" class="pagination-row">
           <button [disabled]="currentPage === 0" (click)="goToPage(currentPage - 1)" class="btn btn-secondary btn-sm">{{ i18n.translate('Previous', 'ቀዳሚ') }}</button>
           <span class="page-info">{{ i18n.translate('Page', 'ገጽ') }} {{ currentPage + 1 }} {{ i18n.translate('of', 'ከ') }} {{ totalPages }}</span>
           <button [disabled]="currentPage >= totalPages - 1" (click)="goToPage(currentPage + 1)" class="btn btn-secondary btn-sm">{{ i18n.translate('Next', 'ቀጣይ') }}</button>
+        </div>
+        <div *ngIf="!authService.isAuthenticated() && listings.length > 0" style="text-align:center;margin-top:2rem;">
+          <a routerLink="/login" class="btn btn-primary">{{ i18n.translate('Sign In to View More Opportunities', 'ተጨማሪ እድሎችን ለማየት ይግቡ') }} →</a>
         </div>
       </ng-container>
 
@@ -236,10 +239,13 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
         </div>
 
         <!-- Provider Pagination -->
-        <div *ngIf="providersTotalPages > 1" class="pagination-row">
+        <div *ngIf="authService.isAuthenticated() && providersTotalPages > 1" class="pagination-row">
           <button [disabled]="currentPage === 0" (click)="goToPage(currentPage - 1)" class="btn btn-secondary btn-sm">{{ i18n.translate('Previous', 'ቀዳሚ') }}</button>
           <span class="page-info">{{ i18n.translate('Page', 'ገጽ') }} {{ currentPage + 1 }} {{ i18n.translate('of', 'ከ') }} {{ providersTotalPages }}</span>
           <button [disabled]="currentPage >= providersTotalPages - 1" (click)="goToPage(currentPage + 1)" class="btn btn-secondary btn-sm">{{ i18n.translate('Next', 'ቀጣይ') }}</button>
+        </div>
+        <div *ngIf="!authService.isAuthenticated() && providers.length > 0" style="text-align:center;margin-top:2rem;">
+          <a routerLink="/login" class="btn btn-primary">{{ i18n.translate('Sign In to View More Freelancers', 'ተጨማሪ ባለሙያዎችን ለማየት ይግቡ') }} →</a>
         </div>
       </ng-container>
     </div>
@@ -655,7 +661,8 @@ export class ListingsBrowseComponent implements OnInit {
 
     this.apiService.browseListings(params).subscribe({
       next: (res) => {
-        this.listings = res.data || [];
+        const rawListings = res.data || [];
+        this.listings = this.authService.isAuthenticated() ? rawListings : rawListings.slice(0, 3);
         this.currentPage = res.page;
         this.totalPages = res.totalPages;
         this.loading = false;
@@ -678,7 +685,8 @@ export class ListingsBrowseComponent implements OnInit {
 
     this.apiService.browseProviders(params).subscribe({
       next: (res) => {
-        this.providers = res.data || [];
+        const rawProviders = res.data || [];
+        this.providers = this.authService.isAuthenticated() ? rawProviders : rawProviders.slice(0, 3);
         this.currentPage = res.page;
         this.providersTotalPages = res.totalPages;
         this.providersLoading = false;
