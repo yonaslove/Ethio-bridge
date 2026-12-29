@@ -53,7 +53,7 @@ import { Subscription, interval } from 'rxjs';
             <div class="pub-dropdown-menu">
               <a routerLink="/browse" [queryParams]="{type: 'JOB'}">{{ i18n.translate('Browse All Jobs', 'ሁሉንም ስራዎች ይመልከቱ') }}</a>
               <a routerLink="/browse" [queryParams]="{type: 'JOB', q: 'Developer'}">{{ i18n.translate('Software & IT Jobs', 'የሶፍትዌር እና IT ስራዎች') }}</a>
-              <a routerLink="/recommended">{{ i18n.translate('AI Recommended Jobs', 'በAI የተመረጡ ስራዎች') }}</a>
+              <a routerLink="/browse" [queryParams]="{type: 'JOB'}">{{ i18n.translate('AI Recommended Jobs', 'በAI የተመረጡ ስራዎች') }}</a>
             </div>
           </div>
 
@@ -64,7 +64,7 @@ import { Subscription, interval } from 'rxjs';
             <div class="pub-dropdown-menu">
               <a routerLink="/browse" [queryParams]="{type: 'FREELANCE_PROJECT'}">{{ i18n.translate('Freelance Projects', 'የፍሪላንስ ፕሮጀክቶች') }}</a>
               <a routerLink="/browse" [queryParams]="{tab: 'talent'}">{{ i18n.translate('Find Freelancers', 'ፍሪላንሰሮችን ያግኙ') }}</a>
-              <a routerLink="/contracts">{{ i18n.translate('Escrow Protection', 'የእስክሮው ዋስትና') }}</a>
+              <a routerLink="/browse" [queryParams]="{type: 'FREELANCE_PROJECT'}">{{ i18n.translate('Escrow Protection', 'የእስክሮው ዋስትና') }}</a>
             </div>
           </div>
 
