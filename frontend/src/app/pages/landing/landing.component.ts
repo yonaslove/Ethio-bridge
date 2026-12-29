@@ -408,14 +408,6 @@ import { Listing, User } from '../../models/models';
       <!-- Featured Recent Listings -->
       <section class="featured-section" *ngIf="recentListings.length > 0">
         <div class="container">
-          <div class="flex justify-between items-center" style="margin-bottom: 2rem;">
-            <div>
-              <h2>{{ i18n.t('recent.title') }}</h2>
-              <p>{{ i18n.t('recent.subtitle') }}</p>
-            </div>
-            <a routerLink="/browse" class="btn btn-secondary">{{ i18n.t('recent.viewAll') }}</a>
-          </div>
-
           <div class="listings-grid">
             <div *ngFor="let l of recentListings" class="card listing-item-card" [class.card-featured]="isListingFeatured(l)">
               <div class="listing-top">
@@ -1173,8 +1165,7 @@ export class LandingComponent implements OnInit {
     this.apiService.browseListings({ size: 12, sort: 'featured,desc' }).subscribe({
       next: (res) => {
         const list = res.data || [];
-        const featured = list.filter((l: any) => this.isListingFeatured(l));
-        this.recentListings = featured.length > 0 ? featured : list.slice(0, 3);
+        this.recentListings = list.filter((l: any) => this.isListingFeatured(l) || l.ownerIsPro || l.isPro);
       },
       error: () => {}
     });
