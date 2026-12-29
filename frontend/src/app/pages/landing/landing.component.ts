@@ -36,7 +36,7 @@ import { Listing, User } from '../../models/models';
               </div>
               <div class="proof-text">
                 <div class="stars">★★★★★ <span class="rating-num">4.9/5</span></div>
-                <span>{{ i18n.translate('4,800+ active Ethiopian developers, tradespeople, & clients', 'ከ4,800 በላይ በሆኑ የኢትዮጵያ ባለሙያዎች እና አሰሪዎች የታመነ') }}</span>
+                <span>{{ i18n.translate('Trusted by Ethiopian developers, tradespeople & clients', 'በኢትዮጵያ ባለሙያዎች እና አሰሪዎች የታመነ') }}</span>
               </div>
             </div>
 
