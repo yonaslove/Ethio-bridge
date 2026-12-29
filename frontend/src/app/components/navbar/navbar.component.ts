@@ -42,6 +42,25 @@ import { Subscription, interval } from 'rxjs';
           </a>
         </div>
 
+        <!-- Center: Public Navigation Links -->
+        <div class="navbar-center" *ngIf="!currentUser" style="display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap;">
+          <a routerLink="/" routerLinkActive="active-home-pill" [routerLinkActiveOptions]="{exact: true}" style="padding:0.4rem 1rem;border-radius:999px;background:#146C43;color:#fff;font-weight:700;font-size:0.88rem;text-decoration:none;">
+            {{ i18n.translate('Home', 'መነሻ') }}
+          </a>
+          <a routerLink="/browse" [queryParams]="{type: 'JOB'}" style="color:var(--color-text,#0F172A);font-weight:600;font-size:0.88rem;text-decoration:none;">
+            {{ i18n.translate('Jobs', 'ስራዎች') }}
+          </a>
+          <a routerLink="/browse" [queryParams]="{type: 'FREELANCE_PROJECT'}" style="color:var(--color-text,#0F172A);font-weight:600;font-size:0.88rem;text-decoration:none;">
+            {{ i18n.translate('Freelance', 'ፍሪላንስ') }}
+          </a>
+          <a routerLink="/browse" [queryParams]="{type: 'LOCAL_SERVICE_REQUEST'}" style="color:var(--color-text,#0F172A);font-weight:600;font-size:0.88rem;text-decoration:none;">
+            {{ i18n.translate('Services', 'አገልግሎቶች') }}
+          </a>
+          <a routerLink="/about" style="color:var(--color-text,#0F172A);font-weight:600;font-size:0.88rem;text-decoration:none;">
+            {{ i18n.translate('About', 'ስለ እኛ') }}
+          </a>
+        </div>
+
         <!-- Center: Dynamic Actor Quick Action -->
         <div class="navbar-center" *ngIf="currentUser">
           <a *ngIf="isSeeker()" routerLink="/listings/new" class="btn-quick-post">
