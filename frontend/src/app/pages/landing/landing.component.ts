@@ -1170,10 +1170,11 @@ export class LandingComponent implements OnInit {
       this.currentUser = u;
     });
 
-    this.apiService.browseListings({ size: 6, sort: 'featured,desc' }).subscribe({
+    this.apiService.browseListings({ size: 12, sort: 'featured,desc' }).subscribe({
       next: (res) => {
         const list = res.data || [];
-        this.recentListings = [...list].sort((a, b) => Number(this.isListingFeatured(b)) - Number(this.isListingFeatured(a))).slice(0, 6);
+        const featured = list.filter((l: any) => this.isListingFeatured(l));
+        this.recentListings = featured.length > 0 ? featured : list.slice(0, 3);
       },
       error: () => {}
     });
