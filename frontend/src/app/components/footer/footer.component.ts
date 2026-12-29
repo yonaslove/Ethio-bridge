@@ -23,21 +23,20 @@ import { I18nService } from '../../services/i18n.service';
             <a routerLink="/browse" [queryParams]="{type: 'JOB'}">{{ i18n.translate('Employment', 'መደበኛ ቅጥር') }}</a>
             <a routerLink="/browse" [queryParams]="{type: 'FREELANCE_PROJECT'}">{{ i18n.translate('Freelance Projects', 'የፍሪላንስ ፕሮጀክቶች') }}</a>
             <a routerLink="/browse" [queryParams]="{type: 'LOCAL_SERVICE_REQUEST'}">{{ i18n.translate('Local Services', 'የአካባቢ አገልግሎቶች') }}</a>
-            <a routerLink="/contracts">{{ i18n.translate('Escrow & Milestone Contracts', 'የውል እና የክፍያ ዋስትና') }}</a>
           </div>
 
           <div class="footer-col">
-            <h4>{{ i18n.translate('Trust & Legal', 'እምነት እና ህጋዊ') }}</h4>
-            <a routerLink="/verification">{{ i18n.translate('National ID (Fayda) Verification', 'የብሔራዊ መታወቂያ (ፋይዳ) ማረጋገጫ') }}</a>
-            <a routerLink="/terms">{{ i18n.t('nav.terms') }}</a>
-            <a routerLink="/privacy">{{ i18n.t('nav.privacy') }}</a>
+            <h4>{{ i18n.translate('Resources', 'መርጃዎች') }}</h4>
+            <a href="mailto:support@ethiobridge.et?subject=EthioBridge%20Help%20%26%20Support">{{ i18n.translate('Help & support', 'እገዛ እና ድጋፍ') }}</a>
+            <a href="mailto:support@ethiobridge.et?subject=Contact%20EthioBridge">{{ i18n.translate('Contact us', 'ያግኙን') }}</a>
           </div>
 
           <div class="footer-col">
-            <h4>{{ i18n.translate('Research & Tech', 'ምርምር እና ቴክኖሎጂ') }}</h4>
-            <a routerLink="/evaluation">{{ i18n.translate('Evaluation Plan & Results', 'የምዘና እቅድ እና ውጤቶች') }}</a>
-            <a href="http://localhost:8080/api/v1/swagger-ui.html" target="_blank">{{ i18n.translate('OpenAPI Specs', 'የኤፒአይ ሰነድ (OpenAPI)') }}</a>
-            <a href="http://localhost:8761" target="_blank">{{ i18n.translate('Eureka Dashboard', 'የዩሬካ ዳሽቦርድ') }}</a>
+            <h4>{{ i18n.translate('Company & Legal', 'ድርጅት እና ህጋዊ') }}</h4>
+            <a routerLink="/">{{ i18n.translate('About us', 'ስለ እኛ') }}</a>
+            <a routerLink="/verification">{{ i18n.translate('Trust, safety & security', 'እምነት እና ደህንነት') }}</a>
+            <a routerLink="/terms">{{ i18n.translate('Terms of Service', 'የአገልግሎት ውል') }}</a>
+            <a routerLink="/privacy">{{ i18n.translate('Privacy Policy', 'የግላዊነት ፖሊሲ') }}</a>
           </div>
         </div>
       </div>
