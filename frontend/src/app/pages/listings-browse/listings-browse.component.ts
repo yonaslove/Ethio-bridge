@@ -489,7 +489,7 @@ export class ListingsBrowseComponent implements OnInit {
     private router: Router,
     public i18n: I18nService,
     private toastService: ToastService,
-    private authService: AuthService
+    public authService: AuthService
   ) {}
 
   ngOnInit(): void {
