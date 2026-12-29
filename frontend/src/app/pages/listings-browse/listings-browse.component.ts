@@ -15,7 +15,7 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
   imports: [CommonModule, RouterModule, FormsModule, EthioMapComponent],
   template: `
     <div class="container browse-page">
-      <div class="browse-header">
+      <div class="browse-header" *ngIf="authService.isAuthenticated()">
         <div>
           <h1>{{ activeTab === 'listings' ? i18n.translate('Browse Marketplace Opportunities', 'የስራ እና የአገልግሎት ገበያ ማውጫ') : i18n.translate('Browse Verified Ethiopian Talent', 'የተረጋገጡ የኢትዮጵያ ባለሙያዎች') }}</h1>
           <p>{{ activeTab === 'listings' ? i18n.translate('Find full-time engineering roles, freelance contracts, and local service needs', 'የሙሉ ጊዜ ስራዎችን፣ የፍሪላንስ ፕሮጀክቶችን እና የሀገር ውስጥ አገልግሎቶችን ያግኙ') : i18n.translate('Discover and hire pre-vetted engineers, tradespeople, and freelance specialists', 'የተረጋገጡ መሐንዲሶችን፣ ባለሙያዎችን እና ፍሪላንሰሮችን ያግኙ እና ያነጋግሩ') }}</p>
@@ -47,7 +47,7 @@ import { EthioMapComponent, MapMarkerItem } from '../../components/map/ethio-map
       </div>
 
       <!-- Filters Section -->
-      <div class="card filter-card">
+      <div class="card filter-card" *ngIf="authService.isAuthenticated()">
         <div class="filter-row">
           <!-- Search input -->
           <div class="filter-item flex-2">
