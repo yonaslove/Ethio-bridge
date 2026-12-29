@@ -120,6 +120,12 @@ import { Listing, User } from '../../models/models';
               </div>
             </div>
           </div>
+
+          <div style="text-align: center; margin-top: 2rem;">
+            <a [routerLink]="currentUser ? '/browse' : '/login'" class="btn btn-primary" style="padding: 0.7rem 1.75rem; font-weight: 700;">
+              {{ currentUser ? i18n.translate('View All Opportunities', 'ሁሉንም እድሎች ይመልከቱ') : i18n.translate('Sign In to View More Opportunities', 'ተጨማሪ እድሎችን ለማየት ይግቡ') }} →
+            </a>
+          </div>
         </div>
       </section>
 
@@ -189,6 +195,12 @@ import { Listing, User } from '../../models/models';
                 <a *ngIf="currentUser && !isProvider()" routerLink="/browse" (click)="$event.stopPropagation()" class="btn btn-outline btn-block">{{ i18n.t('nav.browse') }}</a>
               </div>
             </div>
+          </div>
+
+          <div style="text-align: center; margin-top: 2rem;">
+            <a [routerLink]="currentUser ? '/browse' : '/login'" class="btn btn-primary" style="padding: 0.7rem 1.75rem; font-weight: 700;">
+              {{ currentUser ? i18n.translate('View All Opportunities', 'ሁሉንም እድሎች ይመልከቱ') : i18n.translate('Sign In to View More Opportunities', 'ተጨማሪ እድሎችን ለማየት ይግቡ') }} →
+            </a>
           </div>
         </div>
       </section>
@@ -297,6 +309,12 @@ import { Listing, User } from '../../models/models';
               </div>
             </div>
           </div>
+
+          <div style="text-align: center; margin-top: 2rem;">
+            <a [routerLink]="currentUser ? '/browse' : '/login'" class="btn btn-primary" style="padding: 0.7rem 1.75rem; font-weight: 700;">
+              {{ currentUser ? i18n.translate('View All Opportunities', 'ሁሉንም እድሎች ይመልከቱ') : i18n.translate('Sign In to View More Opportunities', 'ተጨማሪ እድሎችን ለማየት ይግቡ') }} →
+            </a>
+          </div>
         </div>
       </section>
 
@@ -339,6 +357,12 @@ import { Listing, User } from '../../models/models';
               <a routerLink="/browse" [queryParams]="{type: 'LOCAL_SERVICE_REQUEST'}" class="pillar-link">{{ i18n.t('pillar3.link') }}</a>
             </div>
           </div>
+
+          <div style="text-align: center; margin-top: 2rem;">
+            <a [routerLink]="currentUser ? '/browse' : '/login'" class="btn btn-primary" style="padding: 0.7rem 1.75rem; font-weight: 700;">
+              {{ currentUser ? i18n.translate('View All Opportunities', 'ሁሉንም እድሎች ይመልከቱ') : i18n.translate('Sign In to View More Opportunities', 'ተጨማሪ እድሎችን ለማየት ይግቡ') }} →
+            </a>
+          </div>
         </div>
       </section>
 
@@ -371,6 +395,12 @@ import { Listing, User } from '../../models/models';
               <h4>{{ i18n.t('trust.fairnessTitle') }}</h4>
               <p>{{ i18n.t('trust.fairnessDesc') }}</p>
             </div>
+          </div>
+
+          <div style="text-align: center; margin-top: 2rem;">
+            <a [routerLink]="currentUser ? '/browse' : '/login'" class="btn btn-primary" style="padding: 0.7rem 1.75rem; font-weight: 700;">
+              {{ currentUser ? i18n.translate('View All Opportunities', 'ሁሉንም እድሎች ይመልከቱ') : i18n.translate('Sign In to View More Opportunities', 'ተጨማሪ እድሎችን ለማየት ይግቡ') }} →
+            </a>
           </div>
         </div>
       </section>
@@ -430,6 +460,12 @@ import { Listing, User } from '../../models/models';
                 </div>
               </div>
             </div>
+          </div>
+
+          <div style="text-align: center; margin-top: 2rem;">
+            <a [routerLink]="currentUser ? '/browse' : '/login'" class="btn btn-primary" style="padding: 0.7rem 1.75rem; font-weight: 700;">
+              {{ currentUser ? i18n.translate('View All Opportunities', 'ሁሉንም እድሎች ይመልከቱ') : i18n.translate('Sign In to View More Opportunities', 'ተጨማሪ እድሎችን ለማየት ይግቡ') }} →
+            </a>
           </div>
         </div>
       </section>
