@@ -436,6 +436,15 @@ import { Listing, User } from '../../models/models';
     </div>
   `,
   styles: [`
+    :host {
+      --color-cyan: #146C43;
+      --color-cyan-dark: #0F5132;
+    }
+    :host-context(html.dark-theme),
+    :host-context(html[data-theme="dark"]) {
+      --color-cyan: #10B981;
+      --color-cyan-dark: #059669;
+    }
     .landing-page {
       display: flex;
       flex-direction: column;
@@ -443,9 +452,13 @@ import { Listing, User } from '../../models/models';
       padding-bottom: 5rem;
     }
     .hero-section {
-      background: linear-gradient(180deg, #FFFFFF 0%, var(--color-bg) 100%);
+      background: linear-gradient(180deg, #F0F9F4 0%, var(--color-bg) 100%);
       padding: 4.5rem 0 3.5rem;
       border-bottom: 1px solid var(--color-border);
+    }
+    :host-context(html.dark-theme) .hero-section,
+    :host-context(html[data-theme="dark"]) .hero-section {
+      background: linear-gradient(180deg, #0F172A 0%, var(--color-bg) 100%);
     }
     .hero-container {
       display: grid;
