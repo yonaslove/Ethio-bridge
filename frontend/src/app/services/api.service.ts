@@ -188,6 +188,10 @@ export class ApiService {
     return this.http.post<User>(`${this.baseUrl}/admin/admins`, payload, { headers: this.getHeaders() });
   }
 
+  replyToSupport(payload: { toEmail: string; subject: string; message: string }): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/admin/support/reply`, payload, { headers: this.getHeaders() });
+  }
+
   createSkill(skill: { name: string; category: string }): Observable<Skill> {
     return this.http.post<Skill>(`${this.baseUrl}/admin/skills`, skill, { headers: this.getHeaders() });
   }

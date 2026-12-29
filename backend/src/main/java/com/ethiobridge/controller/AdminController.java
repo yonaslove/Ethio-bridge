@@ -43,6 +43,23 @@ public class AdminController {
         this.userService = userService;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.ethiobridge.service.EmailService emailService;
+
+    @PostMapping("/support/reply")
+    public ResponseEntity<Map<String, Object>> replyToSupport(@RequestBody Map<String, String> body) {
+        String toEmail = body.getOrDefault("toEmail", "").trim();
+        String subject = body.getOrDefault("subject", "EthioBridge Support Reply").trim();
+        String message = body.getOrDefault("message", "").trim();
+        if (toEmail.isBlank() || message.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("sent", false, "message", "Recipient email and message are required"));
+        }
+        if (emailService != null) {
+            emailService.sendAdminSupportReplyEmail(toEmail, subject, message);
+        }
+        return ResponseEntity.ok(Map.of("sent", true));
+    }
+
     @GetMapping("/users")
     public PagedResponse<UserDto> listUsers(
             @RequestParam(defaultValue = "0") int page,

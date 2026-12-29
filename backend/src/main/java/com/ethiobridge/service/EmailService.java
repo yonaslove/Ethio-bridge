@@ -114,6 +114,12 @@ public class EmailService {
         dispatchEmail("ethiobridgesupport@gmail.com", subject, body);
     }
 
+    public void sendAdminSupportReplyEmail(String toEmail, String subjectLine, String message) {
+        String subject = (subjectLine != null && !subjectLine.isBlank()) ? subjectLine : "EthioBridge Support Reply";
+        String body = "Hello,\n\n" + message + "\n\nBest regards,\nEthioBridge Support Team (ethiobridgesupport@gmail.com)";
+        dispatchEmail(toEmail, subject, body);
+    }
+
     private void dispatchEmail(String toEmail, String subject, String body) {
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             if (emailWebhookUrl != null && !emailWebhookUrl.isBlank()) {
