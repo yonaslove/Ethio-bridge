@@ -142,7 +142,7 @@ import { Listing, User } from '../../models/models';
                 </div>
               </div>
               <div class="ownership-badge">{{ i18n.t('own.seekerBadge') }}</div>
-              <div class="ownership-icon">🏢</div>
+
               <h3 class="ownership-title">{{ i18n.t('own.seekerTitle') }}</h3>
               <p class="ownership-desc">
                 {{ i18n.t('own.seekerDesc') }}
@@ -171,7 +171,7 @@ import { Listing, User } from '../../models/models';
                 </div>
               </div>
               <div class="ownership-badge">{{ i18n.t('own.providerBadge') }}</div>
-              <div class="ownership-icon">🛠️</div>
+
               <h3 class="ownership-title">{{ i18n.t('own.providerTitle') }}</h3>
               <p class="ownership-desc">
                 {{ i18n.t('own.providerDesc') }}
