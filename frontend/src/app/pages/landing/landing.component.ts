@@ -121,11 +121,7 @@ import { Listing, User } from '../../models/models';
             </div>
           </div>
 
-          <div style="text-align: center; margin-top: 2rem;">
-            <a [routerLink]="currentUser ? '/browse' : '/login'" class="btn btn-primary" style="padding: 0.7rem 1.75rem; font-weight: 700;">
-              {{ currentUser ? i18n.translate('View All Opportunities', 'ሁሉንም እድሎች ይመልከቱ') : i18n.translate('Sign In to View More Opportunities', 'ተጨማሪ እድሎችን ለማየት ይግቡ') }} →
-            </a>
-          </div>
+
         </div>
       </section>
 
@@ -197,11 +193,7 @@ import { Listing, User } from '../../models/models';
             </div>
           </div>
 
-          <div style="text-align: center; margin-top: 2rem;">
-            <a [routerLink]="currentUser ? '/browse' : '/login'" class="btn btn-primary" style="padding: 0.7rem 1.75rem; font-weight: 700;">
-              {{ currentUser ? i18n.translate('View All Opportunities', 'ሁሉንም እድሎች ይመልከቱ') : i18n.translate('Sign In to View More Opportunities', 'ተጨማሪ እድሎችን ለማየት ይግቡ') }} →
-            </a>
-          </div>
+
         </div>
       </section>
 
@@ -310,11 +302,7 @@ import { Listing, User } from '../../models/models';
             </div>
           </div>
 
-          <div style="text-align: center; margin-top: 2rem;">
-            <a [routerLink]="currentUser ? '/browse' : '/login'" class="btn btn-primary" style="padding: 0.7rem 1.75rem; font-weight: 700;">
-              {{ currentUser ? i18n.translate('View All Opportunities', 'ሁሉንም እድሎች ይመልከቱ') : i18n.translate('Sign In to View More Opportunities', 'ተጨማሪ እድሎችን ለማየት ይግቡ') }} →
-            </a>
-          </div>
+
         </div>
       </section>
 
@@ -358,11 +346,7 @@ import { Listing, User } from '../../models/models';
             </div>
           </div>
 
-          <div style="text-align: center; margin-top: 2rem;">
-            <a [routerLink]="currentUser ? '/browse' : '/login'" class="btn btn-primary" style="padding: 0.7rem 1.75rem; font-weight: 700;">
-              {{ currentUser ? i18n.translate('View All Opportunities', 'ሁሉንም እድሎች ይመልከቱ') : i18n.translate('Sign In to View More Opportunities', 'ተጨማሪ እድሎችን ለማየት ይግቡ') }} →
-            </a>
-          </div>
+
         </div>
       </section>
 
@@ -449,11 +433,7 @@ import { Listing, User } from '../../models/models';
             </div>
           </div>
 
-          <div style="text-align: center; margin-top: 2rem;">
-            <a [routerLink]="currentUser ? '/browse' : '/login'" class="btn btn-primary" style="padding: 0.7rem 1.75rem; font-weight: 700;">
-              {{ currentUser ? i18n.translate('View All Opportunities', 'ሁሉንም እድሎች ይመልከቱ') : i18n.translate('Sign In to View More Opportunities', 'ተጨማሪ እድሎችን ለማየት ይግቡ') }} →
-            </a>
-          </div>
+
         </div>
       </section>
     </div>
