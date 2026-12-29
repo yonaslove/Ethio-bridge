@@ -292,8 +292,9 @@ import { Subscription, interval } from 'rxjs';
     .pub-nav-bar {
       display: flex;
       align-items: center;
-      gap: 1.25rem;
-      flex-wrap: wrap;
+      gap: 1.1rem;
+      flex-wrap: nowrap;
+      white-space: nowrap;
     }
     .pub-nav-link {
       color: var(--color-charcoal, #0F172A);
@@ -333,8 +334,7 @@ import { Subscription, interval } from 'rxjs';
       padding: 0.4rem 0;
       z-index: 1000;
     }
-    .pub-nav-dropdown:hover .pub-dropdown-menu,
-    .pub-nav-dropdown:focus-within .pub-dropdown-menu {
+    .pub-nav-dropdown:hover .pub-dropdown-menu {
       display: flex;
       flex-direction: column;
     }
