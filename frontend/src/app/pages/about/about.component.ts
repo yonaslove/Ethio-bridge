@@ -52,7 +52,7 @@ import { I18nService } from '../../services/i18n.service';
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem;">
           <div>
             <strong>{{ i18n.translate('Support Email', 'የድጋፍ ኢሜይል') }}</strong>
-            <p style="margin: 0.35rem 0 0; color: var(--color-slate);">support&#64;ethiobridge.et</p>
+            <p style="margin: 0.35rem 0 0; color: var(--color-slate);">ethiobridgesupport&#64;gmail.com</p>
           </div>
           <div>
             <strong>{{ i18n.translate('Headquarters', 'ዋና መሥሪያ ቤት') }}</strong>

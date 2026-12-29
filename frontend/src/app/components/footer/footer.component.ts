@@ -58,7 +58,7 @@ import { ToastService } from '../../services/toast.service';
           <p style="font-size:0.85rem;color:var(--color-slate);margin:0 0 1rem;">
             {{ supportMode === 'help'
               ? i18n.translate('Need help with escrow, verification, or your account? Submit a support ticket below.', 'በእስክሮው ክፍያ፣ በመታወቂያ ማረጋገጫ ወይም በመለያዎ ላይ እገዛ ይፈልጋሉ? ከታች ይላኩ።')
-              : i18n.translate('For partnerships, business inquiries, or feedback, reach us at support@ethiobridge.et or send a message below.', 'ለአጋርነት፣ ለንግድ ጥያቄዎች ወይም ለአስተያየት ከታች ይጻፉልን።') }}
+              : i18n.translate('For partnerships, business inquiries, or feedback, reach us at ethiobridgesupport@gmail.com or send a message below.', 'ለአጋርነት፣ ለንግድ ጥያቄዎች ወይም ለአስተያየት ከታች ይጻፉልን።') }}
           </p>
           <div style="display:flex;flex-direction:column;gap:0.75rem;">
             <input type="email" [(ngModel)]="supportEmail" [placeholder]="i18n.translate('Your email address', 'የእርስዎ ኢሜይል')" class="form-input" />
