@@ -752,10 +752,6 @@ export class ApiService {
     return this.http.delete<void>(`${this.baseUrl}/contracts/${contractId}`, { headers: this.getHeaders() });
   }
 
-  changePassword(currentPassword: string, newPassword: string): Observable<any> {
-    return this.http.post<any>(`${this.baseUrl}/auth/change-password`, { currentPassword, newPassword }, { headers: this.getHeaders() });
-  }
-
   // Employer Organization Team Seats
   getTeamMembers(): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseUrl}/team`, { headers: this.getHeaders() });
