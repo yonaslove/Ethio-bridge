@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
@@ -1483,7 +1484,7 @@ export class AdminComponent implements OnInit {
   arbitrationNotes = '';
   arbitrationSubmitting = false;
 
-  constructor(private apiService: ApiService, private authService: AuthService, private toastService: ToastService, public i18n: I18nService) {}
+  constructor(private apiService: ApiService, private authService: AuthService, private toastService: ToastService, public i18n: I18nService, private route: ActivatedRoute) {}
 
   newAdminName = '';
   newAdminEmail = '';
@@ -1545,6 +1546,12 @@ export class AdminComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.route.queryParams.subscribe(params => {
+      const tab = params['tab'] as AdminTab;
+      if (tab) {
+        this.currentTab = tab;
+      }
+    });
     this.loadMonetizationStats();
     this.loadUsers();
     this.loadSkills();

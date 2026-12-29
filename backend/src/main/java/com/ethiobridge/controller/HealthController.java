@@ -56,7 +56,7 @@ public class HealthController {
                             title,
                             "From " + email + ": " + (subject.isBlank() ? message : subject),
                             "SYSTEM",
-                            "/admin"
+                            "/admin?tab=reports"
                     ));
         }
         return Map.of("sent", true);
