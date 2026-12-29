@@ -53,6 +53,18 @@ import { SeekerProfile, Location } from '../../models/models';
         </div>
       </div>
 
+      <!-- Change Password -->
+      <div class="card form-card" style="margin-top: 1.5rem;">
+        <h3 style="margin: 0 0 0.75rem;">{{ i18n.translate('Account Security — Change Password', 'የመለያ ደህንነት — የይለፍ ቃል ቀይር') }}</h3>
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+          <input type="password" [(ngModel)]="currentPassword" [placeholder]="i18n.translate('Current password', 'የአሁኑ የይለፍ ቃል')" class="form-input" style="flex: 1; min-width: 180px;" />
+          <input type="password" [(ngModel)]="newPassword" [placeholder]="i18n.translate('New password (min 6 chars)', 'አዲስ የይለፍ ቃል (ቢያንስ 6 ፊደላት)')" class="form-input" style="flex: 1; min-width: 200px;" />
+          <button type="button" (click)="updatePassword()" [disabled]="changingPassword" class="btn btn-outline">
+            {{ changingPassword ? i18n.translate('Updating...', 'በማዘመን ላይ...') : i18n.translate('Update Password', 'የይለፍ ቃል አዘምን') }}
+          </button>
+        </div>
+      </div>
+
       <!-- Organization / Employer Team Seats -->
       <div class="card form-card" style="margin-top: 1.5rem;">
         <div>
@@ -220,6 +232,30 @@ export class SeekerProfileComponent implements OnInit {
         this.loadTeamAndSessions();
       },
       error: () => this.toastService.error('Could not revoke sessions.')
+    });
+  }
+
+  currentPassword = '';
+  newPassword = '';
+  changingPassword = false;
+
+  updatePassword(): void {
+    if (!this.newPassword || this.newPassword.length < 6 || this.changingPassword) {
+      this.toastService.error(this.i18n.translate('New password must be at least 6 characters.', 'አዲሱ የይለፍ ቃል ቢያንስ 6 ፊደላት መሆን አለበት።'));
+      return;
+    }
+    this.changingPassword = true;
+    this.apiService.changePassword(this.currentPassword, this.newPassword).subscribe({
+      next: () => {
+        this.changingPassword = false;
+        this.currentPassword = '';
+        this.newPassword = '';
+        this.toastService.success(this.i18n.translate('Password updated successfully.', 'የይለፍ ቃሉ በተሳካ ሁኔታ ተቀይሯል።'));
+      },
+      error: (err) => {
+        this.changingPassword = false;
+        this.toastService.error(err?.error?.message || this.i18n.translate('Could not update password.', 'የይለፍ ቃሉን መቀየር አልተቻለም።'));
+      }
     });
   }
 

@@ -119,6 +119,13 @@ public class AuthController {
         return ResponseEntity.ok(resp);
     }
 
+    @PostMapping("/change-password")
+    public ResponseEntity<Map<String, Object>> changePassword(@RequestBody Map<String, String> body, Authentication auth) {
+        AppUser user = userService.getOrCreateCurrentUser(auth);
+        authService.changePassword(user.getId(), body.get("currentPassword"), body.get("newPassword"));
+        return ResponseEntity.ok(Map.of("changed", true, "message", "Password updated successfully"));
+    }
+
     @PostMapping("/forgot-password")
     public ResponseEntity<Map<String, String>> forgotPassword(@RequestBody Map<String, String> body) {
         String identifier = body.get("identifier");
