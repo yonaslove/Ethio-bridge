@@ -104,6 +104,16 @@ public class EmailService {
         dispatchEmail(toEmail, subject, body);
     }
 
+    public void sendSupportInquiryEmail(String fromEmail, String mode, String subjectLine, String message) {
+        String typeLabel = "help".equalsIgnoreCase(mode) ? "Help & Support Ticket" : "Contact Us Inquiry";
+        String subject = "[EthioBridge " + typeLabel + "] " + (subjectLine != null && !subjectLine.isBlank() ? subjectLine : "New Message");
+        String body = "Type: " + typeLabel
+                + "\nFrom: " + fromEmail
+                + "\nSubject: " + (subjectLine != null ? subjectLine : "")
+                + "\n\nMessage:\n" + message;
+        dispatchEmail("ethiobridgesupport@gmail.com", subject, body);
+    }
+
     private void dispatchEmail(String toEmail, String subject, String body) {
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             if (emailWebhookUrl != null && !emailWebhookUrl.isBlank()) {

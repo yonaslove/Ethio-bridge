@@ -29,6 +29,39 @@ public class HealthController {
         this.restClient = RestClient.builder().build();
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.ethiobridge.service.EmailService emailService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.ethiobridge.repository.AppUserRepository appUserRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.ethiobridge.service.NotificationService notificationService;
+
+    @org.springframework.web.bind.annotation.PostMapping("/support")
+    public Map<String, Object> submitSupport(@org.springframework.web.bind.annotation.RequestBody Map<String, String> body) {
+        String email = body.getOrDefault("email", "").trim();
+        String mode = body.getOrDefault("mode", "contact").trim();
+        String subject = body.getOrDefault("subject", "").trim();
+        String message = body.getOrDefault("message", "").trim();
+        if (emailService != null) {
+            emailService.sendSupportInquiryEmail(email, mode, subject, message);
+        }
+        if (appUserRepository != null && notificationService != null) {
+            String title = "help".equalsIgnoreCase(mode) ? "New Help & Support Ticket" : "New Contact Us Inquiry";
+            appUserRepository.findAll().stream()
+                    .filter(u -> u.getRoles() != null && u.getRoles().stream().anyMatch(r -> "ADMIN".equalsIgnoreCase(r) || "SUPER_ADMIN".equalsIgnoreCase(r)))
+                    .forEach(admin -> notificationService.sendNotification(
+                            admin.getId(),
+                            title,
+                            "From " + email + ": " + (subject.isBlank() ? message : subject),
+                            "SYSTEM",
+                            "/admin"
+                    ));
+        }
+        return Map.of("sent", true);
+    }
+
     @GetMapping
     public Map<String, Object> health() {
         Map<String, Object> report = new HashMap<>();

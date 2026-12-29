@@ -1,9 +1,11 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
 import { RouterModule } from '@angular/router';
 import { I18nService } from '../../services/i18n.service';
 import { ToastService } from '../../services/toast.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-footer',
@@ -147,7 +149,7 @@ export class FooterComponent {
   supportSubject = '';
   supportMessage = '';
 
-  constructor(public i18n: I18nService, private toastService: ToastService) {}
+  constructor(public i18n: I18nService, private toastService: ToastService, private http: HttpClient) {}
 
   openSupportModal(mode: 'help' | 'contact'): void {
     this.supportMode = mode;
@@ -159,10 +161,22 @@ export class FooterComponent {
       this.toastService.error(this.i18n.translate('Please enter your email and message.', 'እባክዎ ኢሜይል እና መልእክትዎን ያስገቡ።'));
       return;
     }
-    this.showSupportModal = false;
-    this.supportEmail = '';
-    this.supportSubject = '';
-    this.supportMessage = '';
-    this.toastService.success(this.i18n.translate('Your support request has been sent! Our team will reply shortly.', 'የድጋፍ መልእክትዎ ተልኳል። ቡድናችን በቅርቡ ይመልስልዎታል።'));
+    this.http.post(`${environment.apiUrl}/health/support`, {
+      email: this.supportEmail.trim(),
+      mode: this.supportMode,
+      subject: this.supportSubject.trim(),
+      message: this.supportMessage.trim()
+    }).subscribe({
+      next: () => {
+        this.showSupportModal = false;
+        this.supportEmail = '';
+        this.supportSubject = '';
+        this.supportMessage = '';
+        this.toastService.success(this.i18n.translate('Your message has been sent to our team!', 'መልእክትዎ ለቡድናችን ተልኳል።'));
+      },
+      error: () => {
+        this.toastService.error(this.i18n.translate('Could not send message. Please email ethiobridgesupport@gmail.com.', 'መልእክቱን መላክ አልተቻለም።'));
+      }
+    });
   }
 }
