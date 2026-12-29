@@ -317,11 +317,13 @@ import { Subscription, interval } from 'rxjs';
     .pub-nav-dropdown {
       position: relative;
       display: inline-block;
+      padding-bottom: 0.5rem;
+      margin-bottom: -0.5rem;
     }
     .pub-dropdown-menu {
       display: none;
       position: absolute;
-      top: 100%;
+      top: calc(100% - 2px);
       left: 0;
       min-width: 210px;
       background: var(--color-surface, #FFFFFF);
@@ -331,7 +333,8 @@ import { Subscription, interval } from 'rxjs';
       padding: 0.4rem 0;
       z-index: 1000;
     }
-    .pub-nav-dropdown:hover .pub-dropdown-menu {
+    .pub-nav-dropdown:hover .pub-dropdown-menu,
+    .pub-nav-dropdown:focus-within .pub-dropdown-menu {
       display: flex;
       flex-direction: column;
     }
