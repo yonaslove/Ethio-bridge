@@ -42,23 +42,43 @@ import { Subscription, interval } from 'rxjs';
           </a>
         </div>
 
-        <!-- Center: Public Navigation Links -->
-        <div class="navbar-center" *ngIf="!currentUser" style="display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap;">
-          <a routerLink="/" routerLinkActive="active-home-pill" [routerLinkActiveOptions]="{exact: true}" style="padding:0.4rem 1rem;border-radius:999px;background:#146C43;color:#fff;font-weight:700;font-size:0.88rem;text-decoration:none;">
-            {{ i18n.translate('Home', 'መነሻ') }}
-          </a>
-          <a routerLink="/browse" [queryParams]="{type: 'JOB'}" style="color:var(--color-text,#0F172A);font-weight:600;font-size:0.88rem;text-decoration:none;">
-            {{ i18n.translate('Jobs', 'ስራዎች') }}
-          </a>
-          <a routerLink="/browse" [queryParams]="{type: 'FREELANCE_PROJECT'}" style="color:var(--color-text,#0F172A);font-weight:600;font-size:0.88rem;text-decoration:none;">
-            {{ i18n.translate('Freelance', 'ፍሪላንስ') }}
-          </a>
-          <a routerLink="/browse" [queryParams]="{type: 'LOCAL_SERVICE_REQUEST'}" style="color:var(--color-text,#0F172A);font-weight:600;font-size:0.88rem;text-decoration:none;">
-            {{ i18n.translate('Services', 'አገልግሎቶች') }}
-          </a>
-          <a routerLink="/about" style="color:var(--color-text,#0F172A);font-weight:600;font-size:0.88rem;text-decoration:none;">
-            {{ i18n.translate('About', 'ስለ እኛ') }}
-          </a>
+        <!-- Center: Public Navigation Links with Hover Dropdowns -->
+        <div class="navbar-center pub-nav-bar" *ngIf="!currentUser">
+          <a routerLink="/" class="pub-nav-link">{{ i18n.translate('Home', 'መነሻ') }}</a>
+
+          <div class="pub-nav-dropdown">
+            <a routerLink="/browse" [queryParams]="{type: 'JOB'}" class="pub-nav-link">
+              {{ i18n.translate('Jobs', 'ስራዎች') }} ▾
+            </a>
+            <div class="pub-dropdown-menu">
+              <a routerLink="/browse" [queryParams]="{type: 'JOB'}">{{ i18n.translate('Browse All Jobs', 'ሁሉንም ስራዎች ይመልከቱ') }}</a>
+              <a routerLink="/browse" [queryParams]="{type: 'JOB', q: 'Developer'}">{{ i18n.translate('Software & IT Jobs', 'የሶፍትዌር እና IT ስራዎች') }}</a>
+              <a routerLink="/recommended">{{ i18n.translate('AI Recommended Jobs', 'በAI የተመረጡ ስራዎች') }}</a>
+            </div>
+          </div>
+
+          <div class="pub-nav-dropdown">
+            <a routerLink="/browse" [queryParams]="{type: 'FREELANCE_PROJECT'}" class="pub-nav-link">
+              {{ i18n.translate('Freelance', 'ፍሪላንስ') }} ▾
+            </a>
+            <div class="pub-dropdown-menu">
+              <a routerLink="/browse" [queryParams]="{type: 'FREELANCE_PROJECT'}">{{ i18n.translate('Freelance Projects', 'የፍሪላንስ ፕሮጀክቶች') }}</a>
+              <a routerLink="/browse" [queryParams]="{tab: 'talent'}">{{ i18n.translate('Find Freelancers', 'ፍሪላንሰሮችን ያግኙ') }}</a>
+              <a routerLink="/contracts">{{ i18n.translate('Escrow Protection', 'የእስክሮው ዋስትና') }}</a>
+            </div>
+          </div>
+
+          <div class="pub-nav-dropdown">
+            <a routerLink="/browse" [queryParams]="{type: 'LOCAL_SERVICE_REQUEST'}" class="pub-nav-link">
+              {{ i18n.translate('Services', 'አገልግሎቶች') }} ▾
+            </a>
+            <div class="pub-dropdown-menu">
+              <a routerLink="/browse" [queryParams]="{type: 'LOCAL_SERVICE_REQUEST'}">{{ i18n.translate('Local Services', 'የአካባቢ አገልግሎቶች') }}</a>
+              <a routerLink="/browse" [queryParams]="{map: 'true'}">{{ i18n.translate('Live Ethiopian Map', 'የቀጥታ ካርታ እይታ') }}</a>
+            </div>
+          </div>
+
+          <a routerLink="/about" class="pub-nav-link">{{ i18n.translate('About', 'ስለ እኛ') }}</a>
         </div>
 
         <!-- Center: Dynamic Actor Quick Action -->
@@ -268,6 +288,77 @@ import { Subscription, interval } from 'rxjs';
       height: 100%;
       padding: 0 1.5rem;
       position: relative;
+    }
+    .pub-nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .pub-nav-link {
+      color: var(--color-charcoal, #0F172A);
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      padding: 0.35rem 0.4rem;
+      transition: color 0.15s;
+    }
+    .pub-nav-link:hover {
+      color: #146C43;
+    }
+    :host-context(html.dark-theme) .pub-nav-link,
+    :host-context(html[data-theme="dark"]) .pub-nav-link {
+      color: #F8FAFC;
+    }
+    :host-context(html.dark-theme) .pub-nav-link:hover,
+    :host-context(html[data-theme="dark"]) .pub-nav-link:hover {
+      color: #10B981;
+    }
+    .pub-nav-dropdown {
+      position: relative;
+      display: inline-block;
+    }
+    .pub-dropdown-menu {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      min-width: 210px;
+      background: var(--color-surface, #FFFFFF);
+      border: 1px solid var(--color-border, #E2E8F0);
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+      padding: 0.4rem 0;
+      z-index: 1000;
+    }
+    .pub-nav-dropdown:hover .pub-dropdown-menu {
+      display: flex;
+      flex-direction: column;
+    }
+    .pub-dropdown-menu a {
+      padding: 0.55rem 1rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--color-text, #0F172A);
+      text-decoration: none;
+    }
+    .pub-dropdown-menu a:hover {
+      background: rgba(20, 108, 67, 0.08);
+      color: #146C43;
+    }
+    :host-context(html.dark-theme) .pub-dropdown-menu,
+    :host-context(html[data-theme="dark"]) .pub-dropdown-menu {
+      background: #1E293B;
+      border-color: #334155;
+    }
+    :host-context(html.dark-theme) .pub-dropdown-menu a,
+    :host-context(html[data-theme="dark"]) .pub-dropdown-menu a {
+      color: #F8FAFC;
+    }
+    :host-context(html.dark-theme) .pub-dropdown-menu a:hover,
+    :host-context(html[data-theme="dark"]) .pub-dropdown-menu a:hover {
+      background: rgba(16, 185, 129, 0.12);
+      color: #10B981;
     }
     .navbar-left {
       display: flex;
