@@ -23,11 +23,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      // Don't intercept 401 on login request
+      // Don't intercept 401 on login request; on public pages, clear stale token without forcing redirect
       if (error.status === 401 && !req.url.includes('/auth/login')) {
+        const currentUrl = router.url || '/';
+        const isPublicRoute = currentUrl === '/' || currentUrl.startsWith('/browse') || currentUrl.startsWith('/about') || currentUrl.startsWith('/terms') || currentUrl.startsWith('/privacy');
         authService.logout();
-        toastService.warning('Your session has expired. Please log in again.', 'Session Expired');
-        router.navigate(['/login'], { queryParams: { expired: 'true' } });
+        if (!isPublicRoute) {
+          toastService.warning('Your session has expired. Please log in again.', 'Session Expired');
+          router.navigate(['/login'], { queryParams: { expired: 'true' } });
+        }
       } else if (error.status === 403) {
         toastService.error('You do not have permission to perform this action.', 'Access Denied');
       } else if (error.status === 429) {
