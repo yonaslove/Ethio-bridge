@@ -501,13 +501,15 @@ export class ListingsBrowseComponent implements OnInit {
   ngOnInit(): void {
     this.loadReferenceData();
     this.route.queryParams.subscribe(params => {
-      if (params['tab'] === 'talent') this.activeTab = 'talent';
-      if (params['type']) this.selectedType = params['type'];
-      if (params['categoryId']) this.selectedCategory = params['categoryId'];
-      if (params['q']) this.searchQuery = params['q'];
-      if (params['map'] === '1' || params['map'] === 'true') {
-        this.showMap = true;
+      if (params['tab'] === 'talent') {
+        this.activeTab = 'talent';
+      } else if (params['type'] || params['q'] || params['categoryId']) {
+        this.activeTab = 'listings';
       }
+      this.selectedType = params['type'] || '';
+      this.selectedCategory = params['categoryId'] || '';
+      this.searchQuery = params['q'] || '';
+      this.showMap = params['map'] === '1' || params['map'] === 'true';
       
       if (this.activeTab === 'talent') {
         this.fetchProviders();
