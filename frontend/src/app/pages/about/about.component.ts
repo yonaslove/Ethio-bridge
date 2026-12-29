@@ -74,11 +74,11 @@ export class AboutComponent implements OnInit {
   constructor(private apiService: ApiService, public i18n: I18nService) {}
 
   ngOnInit(): void {
-    this.apiService.getListings({ page: 0, size: 1 }).subscribe({
+    this.apiService.browseListings({ page: 0, size: 1 }).subscribe({
       next: (res: any) => this.openListingsCount = res?.totalElements ?? (res?.content?.length || 0),
       error: () => {}
     });
-    this.apiService.getProviders({ page: 0, size: 1 }).subscribe({
+    this.apiService.browseProviders({ page: 0, size: 1 }).subscribe({
       next: (res: any) => this.providersCount = res?.totalElements ?? (res?.content?.length || 0),
       error: () => {}
     });
