@@ -356,6 +356,18 @@ type AdminTab = 'monetization' | 'users' | 'verifications' | 'reports' | 'disput
           <button (click)="loadReports()" class="btn btn-outline btn-sm">↻ Refresh</button>
         </div>
 
+        <div class="card" style="margin-bottom: 1.25rem; padding: 1rem; border: 1px solid var(--color-border);">
+          <h4 style="margin: 0 0 0.75rem;">Reply to Support / Contact Email</h4>
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+            <input type="email" [(ngModel)]="supportReplyEmail" placeholder="User Email (e.g. roza18416@gmail.com)" class="form-input" style="flex: 1; min-width: 200px;" />
+            <input type="text" [(ngModel)]="supportReplySubject" placeholder="Subject" class="form-input" style="flex: 1; min-width: 180px;" />
+            <input type="text" [(ngModel)]="supportReplyMessage" placeholder="Reply message..." class="form-input" style="flex: 2; min-width: 240px;" />
+            <button type="button" (click)="sendSupportReply()" [disabled]="sendingSupportReply" class="btn btn-primary">
+              {{ sendingSupportReply ? 'Sending...' : 'Send Email Reply' }}
+            </button>
+          </div>
+        </div>
+
         <div *ngIf="reports.length === 0" class="empty-msg">
           Queue is clear. No reports filed.
         </div>
@@ -1477,6 +1489,32 @@ export class AdminComponent implements OnInit {
   newAdminEmail = '';
   newAdminPassword = '';
   creatingAdmin = false;
+  supportReplyEmail = '';
+  supportReplySubject = '';
+  supportReplyMessage = '';
+  sendingSupportReply = false;
+
+  sendSupportReply(): void {
+    if (!this.supportReplyEmail.trim() || !this.supportReplyMessage.trim() || this.sendingSupportReply) return;
+    this.sendingSupportReply = true;
+    this.apiService.replyToSupport({
+      toEmail: this.supportReplyEmail.trim(),
+      subject: this.supportReplySubject.trim() || 'EthioBridge Support Reply',
+      message: this.supportReplyMessage.trim()
+    }).subscribe({
+      next: () => {
+        this.sendingSupportReply = false;
+        this.supportReplyEmail = '';
+        this.supportReplySubject = '';
+        this.supportReplyMessage = '';
+        this.toastService.success('Support reply email sent!');
+      },
+      error: (err) => {
+        this.sendingSupportReply = false;
+        this.toastService.error(err?.error?.message || 'Could not send support reply.');
+      }
+    });
+  }
 
   isSuperAdmin(): boolean {
     const user = this.authService.currentUser;
