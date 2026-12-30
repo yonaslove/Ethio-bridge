@@ -440,28 +440,28 @@ import { Listing, User } from '../../models/models';
   `,
   styles: [`
     :host {
-      --color-cyan: #146C43;
-      --color-cyan-dark: #0F5132;
+      --color-cyan: #159B62;
+      --color-cyan-dark: #118050;
     }
     :host-context(html.dark-theme),
     :host-context(html[data-theme="dark"]) {
-      --color-cyan: #10B981;
-      --color-cyan-dark: #059669;
+      --color-cyan: #159B62;
+      --color-cyan-dark: #118050;
     }
     .landing-page {
       display: flex;
       flex-direction: column;
-      gap: 4rem;
-      padding-bottom: 5rem;
+      gap: 3rem;
+      padding-bottom: 4rem;
     }
     .hero-section {
-      background: linear-gradient(180deg, #F0F9F4 0%, var(--color-bg) 100%);
-      padding: 4.5rem 0 3.5rem;
+      background: var(--color-surface-subtle, #F7F9FC);
+      padding: 3.5rem 0 3rem;
       border-bottom: 1px solid var(--color-border);
     }
     :host-context(html.dark-theme) .hero-section,
     :host-context(html[data-theme="dark"]) .hero-section {
-      background: linear-gradient(180deg, #0F172A 0%, var(--color-bg) 100%);
+      background: var(--color-surface-subtle, #17243A);
     }
     .hero-container {
       display: grid;
