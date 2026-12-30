@@ -109,10 +109,6 @@ import { Listing, User } from '../../models/models';
             <div class="ownership-card seeker-theme" (click)="selectAudience('SEEKER')" role="button" tabindex="0">
               <div class="card-hero-media">
                 <img src="/images/workplace/employer-team.jpg" alt="Active Employer Workspace" class="card-hero-img" />
-                <div class="media-overlay">
-                  <span class="media-badge">🏢 Active Employer Workspace</span>
-                  <span class="media-vibe-tag">👥 Team Collaboration</span>
-                </div>
               </div>
               <div class="ownership-badge">{{ i18n.t('own.seekerBadge') }}</div>
 
@@ -138,10 +134,6 @@ import { Listing, User } from '../../models/models';
             <div class="ownership-card provider-theme" (click)="selectAudience('PROVIDER')" role="button" tabindex="0">
               <div class="card-hero-media">
                 <img src="/images/workplace/happy-girl-coder.jpg" alt="Happy Ethiopian Woman Developer & Freelancer" class="card-hero-img" />
-                <div class="media-overlay">
-                  <span class="media-badge">✨ Verified Provider Studio</span>
-                  <span class="media-vibe-tag">💻 Passionate Working Vibe</span>
-                </div>
               </div>
               <div class="ownership-badge">{{ i18n.t('own.providerBadge') }}</div>
 
