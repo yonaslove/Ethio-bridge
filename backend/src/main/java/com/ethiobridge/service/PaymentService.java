@@ -246,6 +246,7 @@ public class PaymentService {
         String mode = "CHAPA_LIVE_SANDBOX";
         String message = "Hosted Link [LIVE CHAPA GATEWAY]";
         String initialTxStatus = "PENDING_GATEWAY";
+        String chapaError = null;
 
         String key = (chapaSecretKey != null && !chapaSecretKey.isBlank()) ? chapaSecretKey : System.getenv("CHAPA_SECRET_KEY");
 
@@ -295,17 +296,21 @@ public class PaymentService {
                             initialTxStatus = "PENDING_GATEWAY";
                         }
                     } else {
+                        chapaError = response.body();
                         log.warn("Chapa API non-success response: {}", response.body());
                     }
                 } else {
+                    chapaError = "HTTP " + response.statusCode() + ": " + response.body();
                     log.warn("Chapa API returned non-200 status {}: {}", response.statusCode(), response.body());
                 }
         } catch (Exception e) {
+            chapaError = e.getMessage();
             log.warn("Failed to reach Chapa API: {}", e.getMessage());
         }
 
         if (checkoutUrl == null || checkoutUrl.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Failed to initialize Chapa checkout. Please try again.");
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Failed to initialize Chapa checkout" + (chapaError != null ? ": " + chapaError : ". Please try again."));
         }
 
         PaymentTransaction tx = new PaymentTransaction(contractId, milestoneId, userId, amount, method, ref, initialTxStatus);
