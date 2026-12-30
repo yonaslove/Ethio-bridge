@@ -90,11 +90,6 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
-    path: 'checkout/sandbox',
-    loadComponent: () => import('./pages/sandbox-checkout/sandbox-checkout.component').then(m => m.SandboxCheckoutComponent),
-    canActivate: [authGuard]
-  },
-  {
     path: 'verification',
     loadComponent: () => import('./pages/verification/verification.component').then(m => m.VerificationComponent),
     canActivate: [authGuard]

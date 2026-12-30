@@ -242,20 +242,18 @@ public class PaymentService {
         }
         String sanitizedDesc = desc.replaceAll("[^a-zA-Z0-9\\s\\-_.]", " ").replaceAll("\\s+", " ").trim();
 
-        // Fallback test-mode checkout goes through an interactive confirmation page rather than jumping straight to returnUrl
-        String checkoutUrl = baseUrl + "/checkout/sandbox?tx_ref=" + URLEncoder.encode(ref, StandardCharsets.UTF_8)
-                + "&amount=" + URLEncoder.encode(amount.toPlainString(), StandardCharsets.UTF_8)
-                + "&rail=" + URLEncoder.encode(method, StandardCharsets.UTF_8)
-                + "&title=" + URLEncoder.encode(title, StandardCharsets.UTF_8)
-                + "&return_url=" + URLEncoder.encode(returnUrl, StandardCharsets.UTF_8);
-        String mode = "SANDBOX_SIMULATED";
-        String message = "Hosted Link [TEST MODE CHECKOUT - " + railLabel.toUpperCase() + "]";
-        String initialTxStatus = "SIMULATED_PENDING";
+        String checkoutUrl = null;
+        String mode = "CHAPA_LIVE_SANDBOX";
+        String message = "Hosted Link [LIVE CHAPA GATEWAY]";
+        String initialTxStatus = "PENDING_GATEWAY";
 
         String key = (chapaSecretKey != null && !chapaSecretKey.isBlank()) ? chapaSecretKey : System.getenv("CHAPA_SECRET_KEY");
 
-        if (key != null && key.startsWith("CHASECK_")) {
-            try {
+        if (key == null || !key.startsWith("CHASECK_")) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Chapa payment gateway is not configured. Please set CHAPA_SECRET_KEY.");
+        }
+
+        try {
                 HttpClient client = HttpClient.newBuilder()
                         .connectTimeout(Duration.ofSeconds(10))
                         .build();
@@ -302,9 +300,12 @@ public class PaymentService {
                 } else {
                     log.warn("Chapa API returned non-200 status {}: {}", response.statusCode(), response.body());
                 }
-            } catch (Exception e) {
-                log.warn("Failed to reach Chapa API: {}", e.getMessage());
-            }
+        } catch (Exception e) {
+            log.warn("Failed to reach Chapa API: {}", e.getMessage());
+        }
+
+        if (checkoutUrl == null || checkoutUrl.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Failed to initialize Chapa checkout. Please try again.");
         }
 
         PaymentTransaction tx = new PaymentTransaction(contractId, milestoneId, userId, amount, method, ref, initialTxStatus);
