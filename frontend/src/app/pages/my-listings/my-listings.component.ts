@@ -648,6 +648,22 @@ export class MyListingsComponent implements OnInit {
         const targetUrl = res?.checkoutUrl || res?.checkout_url;
         if (targetUrl) {
           this.closePromoteModal();
+          if (targetUrl.includes('/checkout/sandbox')) {
+            const txMatch = targetUrl.match(/tx_ref=([^&]+)/);
+            const txRef = txMatch ? decodeURIComponent(txMatch[1]) : res?.txRef;
+            if (txRef) {
+              this.apiService.verifyFeaturedListingPayment(txRef).subscribe({
+                next: () => {
+                  this.toastService.success('Listing promoted to Featured for 14 days via Chapa Test Mode!');
+                  this.loadMyListings();
+                },
+                error: () => {
+                  window.location.href = targetUrl;
+                }
+              });
+              return;
+            }
+          }
           this.toastService.info('Redirecting to secure Ethiopian payment portal (Chapa / Telebirr / CBE)...', 'Payment Gateway');
           window.location.href = targetUrl;
         } else {
