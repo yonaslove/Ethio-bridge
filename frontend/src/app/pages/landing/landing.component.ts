@@ -27,19 +27,6 @@ import { Listing, User } from '../../models/models';
             </p>
 
             <!-- Social proof avatar stack of happy workers & professionals -->
-            <div class="hero-social-proof">
-              <div class="avatar-stack">
-                <img src="/images/workplace/avatar-user1.jpg" alt="Active Developer" class="avatar-sm" />
-                <img src="/images/workplace/avatar-user2.jpg" alt="Hiring Client" class="avatar-sm" />
-                <img src="/images/workplace/avatar-user3.jpg" alt="Tech Lead" class="avatar-sm" />
-                <img src="/images/workplace/avatar-user4.jpg" alt="Freelancer" class="avatar-sm" />
-              </div>
-              <div class="proof-text">
-                <div class="stars">★★★★★ <span class="rating-num">4.9/5</span></div>
-                <span>{{ i18n.translate('Trusted by Ethiopian developers, tradespeople & clients', 'በኢትዮጵያ ባለሙያዎች እና አሰሪዎች የታመነ') }}</span>
-              </div>
-            </div>
-
             <!-- Visitor Actions (When logged out) -->
             <div *ngIf="!currentUser" class="hero-actions">
               <a routerLink="/register" class="btn btn-primary btn-lg">{{ i18n.t('hero.createAccBtn') }}</a>
@@ -62,22 +49,6 @@ import { Listing, User } from '../../models/models';
               </div>
             </div>
 
-            <div class="hero-stats">
-              <div class="stat-item">
-                <div class="stat-value">{{ i18n.t('hero.stat1Val') }}</div>
-                <div class="stat-label">{{ i18n.t('hero.stat1Label') }}</div>
-              </div>
-              <div class="stat-divider"></div>
-              <div class="stat-item">
-                <div class="stat-value">{{ i18n.t('hero.stat2Val') }}</div>
-                <div class="stat-label">{{ i18n.t('hero.stat2Label') }}</div>
-              </div>
-              <div class="stat-divider"></div>
-              <div class="stat-item">
-                <div class="stat-value">{{ i18n.t('hero.stat3Val') }}</div>
-                <div class="stat-label">{{ i18n.t('hero.stat3Label') }}</div>
-              </div>
-            </div>
           </div>
 
           <!-- Hero Visual: Explainable AI Match Preview -->
