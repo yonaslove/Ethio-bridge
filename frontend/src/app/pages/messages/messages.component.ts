@@ -1310,7 +1310,11 @@ import { RealtimeService } from '../../services/realtime.service';
       .threads-sidebar {
         border-right: none;
         border-bottom: 1px solid var(--color-border);
-        max-height: 360px;
+        max-height: none;
+      }
+      .threads-list {
+        max-height: 240px;
+        overflow-y: auto;
       }
     }
     .messages-stream {
