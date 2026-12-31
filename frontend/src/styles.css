@@ -1,5 +1,28 @@
 @import "leaflet/dist/leaflet.css";
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 10000;
+  padding: 8px 16px;
+  background: var(--color-primary, #159B62);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 0 0 6px 0;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 8px;
+  top: 8px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary, #159B62);
+  outline-offset: 2px;
+}
+
 /* ==========================================================================
    ETHIOBRIDGE GLOBAL STYLES & DAHLIA COLOR PALETTE
    Palette inspired by Beauregard Dahlia:

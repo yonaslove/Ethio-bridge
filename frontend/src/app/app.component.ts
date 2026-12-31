@@ -19,6 +19,7 @@ import { environment } from '../environments/environment';
   imports: [CommonModule, RouterOutlet, NavbarComponent, SidebarComponent, FooterComponent, ToastContainerComponent],
   template: `
     <div class="app-shell">
+      <a class="skip-link" href="#main-content">Skip to content</a>
       <div *ngIf="isOffline()" style="background:#b91c1c;color:#fff;padding:8px 16px;text-align:center;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:12px;z-index:9999;">
         <span>You are currently offline. Some features may be unavailable.</span>
         <button type="button" (click)="retryConnection()" style="background:#fff;color:#b91c1c;border:none;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;">Retry</button>
@@ -32,7 +33,7 @@ import { environment } from '../environments/environment';
         <div
           class="main-viewport"
           [class.sidebar-docked]="sidebarService.isAllowedOnCurrentRoute() && sidebarService.isOpen()">
-          <main class="main-content">
+          <main id="main-content" class="main-content" tabindex="-1">
             <router-outlet></router-outlet>
           </main>
           <!-- Footer ONLY rendered on landing page ('/') and removed from all other pages -->
