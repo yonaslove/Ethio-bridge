@@ -1301,6 +1301,18 @@ import { RealtimeService } from '../../services/realtime.service';
         white-space: normal;
       }
     }
+    @media (max-width: 768px) {
+      .messaging-card {
+        grid-template-columns: 1fr;
+        height: auto;
+        overflow: visible;
+      }
+      .threads-sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--color-border);
+        max-height: 360px;
+      }
+    }
     .messages-stream {
       flex: 1 1 0;
       min-height: 0;

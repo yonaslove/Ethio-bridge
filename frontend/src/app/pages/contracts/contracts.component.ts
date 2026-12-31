@@ -1105,10 +1105,20 @@ import { environment } from '../../../environments/environment';
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 0.75rem;
       padding: 1rem;
       background: var(--color-surface-subtle);
       border: 1px solid var(--color-border);
       border-radius: 8px;
+    }
+    @media (max-width: 768px) {
+      .milestone-item {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .m-title-row {
+        flex-wrap: wrap;
+      }
     }
     .m-title-row {
       display: flex;
