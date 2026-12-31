@@ -9,8 +9,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import et.ethiobridge.app.ui.screens.admin.AdminScreen
+import et.ethiobridge.app.ui.screens.admin.AdminTab
 import et.ethiobridge.app.ui.screens.admin.AdminViewModel
 import et.ethiobridge.app.ui.screens.admin.EvaluationScreen
+
+object AppNavDeepLink {
+    var browseTab: Int? = null
+    var adminTab: AdminTab? = null
+}
 import et.ethiobridge.app.ui.screens.applications.ApplicationsScreen
 import et.ethiobridge.app.ui.screens.applications.ApplicationsViewModel
 import et.ethiobridge.app.ui.screens.assessments.AssessmentsScreen

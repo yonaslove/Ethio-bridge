@@ -41,6 +41,13 @@ fun AdminScreen(
     var arbitrationAction by remember { mutableStateOf("RELEASE_PROVIDER") }
     var arbitrationNotes by remember { mutableStateOf("") }
 
+    LaunchedEffect(Unit) {
+        et.ethiobridge.app.ui.navigation.AppNavDeepLink.adminTab?.let { target ->
+            viewModel.selectTab(target)
+            et.ethiobridge.app.ui.navigation.AppNavDeepLink.adminTab = null
+        }
+    }
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()

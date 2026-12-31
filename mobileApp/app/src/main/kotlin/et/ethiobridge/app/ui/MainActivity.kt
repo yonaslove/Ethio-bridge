@@ -39,8 +39,10 @@ import et.ethiobridge.app.data.repository.AuthRepository
 import et.ethiobridge.app.ui.components.BottomNavBar
 import et.ethiobridge.app.ui.components.EthioBridgeLogo
 import et.ethiobridge.app.ui.components.LanguageToggleButton
+import et.ethiobridge.app.ui.navigation.AppNavDeepLink
 import et.ethiobridge.app.ui.navigation.AppNavGraph
 import et.ethiobridge.app.ui.navigation.Screen
+import et.ethiobridge.app.ui.screens.admin.AdminTab
 import et.ethiobridge.app.ui.theme.*
 import et.ethiobridge.app.util.LocaleManager
 import kotlinx.coroutines.delay
@@ -232,7 +234,10 @@ class MainActivity : ComponentActivity() {
                                                 icon = Icons.Default.AdminPanelSettings,
                                                 label = "Moderation & Users",
                                                 selected = currentRoute == Screen.Admin.route,
-                                                onClick = { navigateFromDrawer(Screen.Admin.route) }
+                                                onClick = {
+                                                    AppNavDeepLink.adminTab = AdminTab.FINANCIAL
+                                                    navigateFromDrawer(Screen.Admin.route)
+                                                }
                                             )
                                             DrawerNavItem(
                                                 icon = Icons.Default.Analytics,
@@ -244,7 +249,10 @@ class MainActivity : ComponentActivity() {
                                                 icon = Icons.Default.Badge,
                                                 label = "ID Approvals Queue",
                                                 selected = false,
-                                                onClick = { navigateFromDrawer(Screen.Admin.route) }
+                                                onClick = {
+                                                    AppNavDeepLink.adminTab = AdminTab.VERIFICATIONS
+                                                    navigateFromDrawer(Screen.Admin.route)
+                                                }
                                             )
                                             DrawerNavItem(
                                                 icon = Icons.Default.Chat,
@@ -262,13 +270,19 @@ class MainActivity : ComponentActivity() {
                                                 icon = Icons.Default.Search,
                                                 label = "Browse Marketplace",
                                                 selected = currentRoute == Screen.Browse.route,
-                                                onClick = { navigateFromDrawer(Screen.Browse.route) }
+                                                onClick = {
+                                                    AppNavDeepLink.browseTab = 0
+                                                    navigateFromDrawer(Screen.Browse.route)
+                                                }
                                             )
                                             DrawerNavItem(
                                                 icon = Icons.Default.LocationOn,
                                                 label = "Live Ethiopian Map",
                                                 selected = false,
-                                                onClick = { navigateFromDrawer(Screen.Browse.route) }
+                                                onClick = {
+                                                    AppNavDeepLink.browseTab = 2
+                                                    navigateFromDrawer(Screen.Browse.route)
+                                                }
                                             )
                                             DrawerNavItem(
                                                 icon = Icons.Default.Bookmark,
@@ -465,6 +479,33 @@ class MainActivity : ComponentActivity() {
                                             label = stringResource(R.string.drawer_fayda_verification),
                                             selected = currentRoute == Screen.FaydaVerification.route,
                                             onClick = { navigateFromDrawer(Screen.FaydaVerification.route) }
+                                        )
+                                        DrawerNavItem(
+                                            icon = Icons.Default.LocationOn,
+                                            label = "Live Ethiopian Map",
+                                            selected = false,
+                                            onClick = {
+                                                AppNavDeepLink.browseTab = 2
+                                                navigateFromDrawer(Screen.Browse.route)
+                                            }
+                                        )
+                                        DrawerNavItem(
+                                            icon = Icons.Default.Description,
+                                            label = "Terms of Service",
+                                            selected = false,
+                                            onClick = {
+                                                scope.launch { drawerState.close() }
+                                                policyDialogTitle = "Terms of Service"
+                                            }
+                                        )
+                                        DrawerNavItem(
+                                            icon = Icons.Default.VerifiedUser,
+                                            label = "Privacy Policy",
+                                            selected = false,
+                                            onClick = {
+                                                scope.launch { drawerState.close() }
+                                                policyDialogTitle = "Privacy Policy"
+                                            }
                                         )
                                         }
                                     }

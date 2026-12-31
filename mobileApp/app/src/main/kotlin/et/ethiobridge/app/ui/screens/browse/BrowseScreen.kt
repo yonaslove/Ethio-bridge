@@ -144,6 +144,13 @@ fun BrowseScreen(
     var activeMode by remember { mutableIntStateOf(0) } // 0=Jobs, 1=Talent, 2=Map
     var alertBanner by remember { mutableStateOf<String?>(null) }
 
+    LaunchedEffect(Unit) {
+        et.ethiobridge.app.ui.navigation.AppNavDeepLink.browseTab?.let { target ->
+            activeMode = target
+            et.ethiobridge.app.ui.navigation.AppNavDeepLink.browseTab = null
+        }
+    }
+
     // Providers state
     var providerQuery by remember { mutableStateOf("") }
     var selectedProviderLocation by remember { mutableStateOf("All Locations") }
