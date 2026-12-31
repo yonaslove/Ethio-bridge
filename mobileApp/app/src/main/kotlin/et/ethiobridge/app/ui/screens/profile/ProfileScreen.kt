@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import et.ethiobridge.app.R
 import et.ethiobridge.app.data.api.RetrofitClient
 import et.ethiobridge.app.data.model.ProviderProfile
+import et.ethiobridge.app.data.model.SeekerProfile
 import et.ethiobridge.app.data.repository.AuthRepository
 import et.ethiobridge.app.ui.theme.*
 import et.ethiobridge.app.util.LocaleManager
@@ -64,12 +65,20 @@ fun ProfileScreen(
     var headline by remember { mutableStateOf(profilePrefs.getString("headline", "") ?: "") }
     var bio by remember { mutableStateOf(profilePrefs.getString("bio", "") ?: "") }
     var portfolioUrl by remember { mutableStateOf(profilePrefs.getString("portfolioUrl", "") ?: "") }
+    var hourlyRateInput by remember { mutableStateOf(profilePrefs.getString("hourlyRate", "") ?: "") }
+    var availability by remember { mutableStateOf(profilePrefs.getString("availability", "FULL_TIME") ?: "FULL_TIME") }
+    var locationName by remember { mutableStateOf(profilePrefs.getString("locationName", "") ?: "") }
     var isUploading by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var showChangePasswordDialog by remember { mutableStateOf(false) }
+    var oldPassword by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
     val savedMsg = stringResource(R.string.profile_saved_msg)
+    val isProviderRole = currentUser?.roles?.any { it.equals("PROVIDER", true) || it.equals("DUAL", true) } == true
+    val isSeekerRole = currentUser?.roles?.any { it.equals("SEEKER", true) || it.equals("DUAL", true) } == true
 
     LaunchedEffect(userKey) {
-        // Load locally saved avatar if available
         val avatarFile = java.io.File(context.filesDir, "avatar_$userKey.jpg")
         if (avatarFile.exists()) {
             withContext(Dispatchers.IO) {
@@ -77,13 +86,23 @@ fun ProfileScreen(
             }?.let { avatarBitmap = it.asImageBitmap() }
         }
         try {
-            val profile = RetrofitClient.apiService.getProviderProfile()
-            if (profile.headline.isNotBlank()) headline = profile.headline
-            if (profile.bio.isNotBlank()) bio = profile.bio
-            if (!profile.portfolioUrl.isNullOrBlank()) portfolioUrl = profile.portfolioUrl
-            uploadedAvatarUrl = profile.avatarUrl
+            if (isProviderRole) {
+                val profile = RetrofitClient.apiService.getProviderProfile()
+                if (profile.headline.isNotBlank()) headline = profile.headline
+                if (profile.bio.isNotBlank()) bio = profile.bio
+                if (!profile.portfolioUrl.isNullOrBlank()) portfolioUrl = profile.portfolioUrl
+                profile.hourlyRate?.let { hourlyRateInput = it.toInt().toString() }
+                profile.availability?.let { availability = it }
+                profile.locationName?.let { locationName = it }
+                uploadedAvatarUrl = profile.avatarUrl
+            } else if (isSeekerRole) {
+                val seeker = RetrofitClient.apiService.getSeekerProfile()
+                if (seeker.headline.isNotBlank()) headline = seeker.headline
+                if (seeker.bio.isNotBlank()) bio = seeker.bio
+                seeker.locationName?.let { locationName = it }
+            }
         } catch (_: Exception) {
-            // Offline or seeker-only fallback: keep locally saved prefs
+            // Offline fallback: keep locally saved prefs
         }
     }
 
@@ -318,6 +337,24 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp)
                 )
+                OutlinedTextField(
+                    value = locationName,
+                    onValueChange = { locationName = it },
+                    label = { Text("City / Ethiopian Hub (e.g. Addis Ababa - Bole)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                )
+                if (isProviderRole) {
+                    OutlinedTextField(
+                        value = hourlyRateInput,
+                        onValueChange = { hourlyRateInput = it },
+                        label = { Text("Hourly Rate (ETB/hr)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                }
 
                 if (statusMessage != null) {
                     Text(
@@ -337,17 +374,34 @@ fun ProfileScreen(
                                 .putString("headline", headline.trim())
                                 .putString("bio", bio.trim())
                                 .putString("portfolioUrl", portfolioUrl.trim())
+                                .putString("hourlyRate", hourlyRateInput.trim())
+                                .putString("locationName", locationName.trim())
                                 .apply()
                             try {
-                                RetrofitClient.apiService.updateProviderProfile(
-                                    ProviderProfile(
-                                        userId = currentUser?.userId ?: "",
-                                        headline = headline.trim(),
-                                        bio = bio.trim(),
-                                        avatarUrl = uploadedAvatarUrl,
-                                        portfolioUrl = portfolioUrl.trim().ifBlank { null }
+                                if (isProviderRole) {
+                                    RetrofitClient.apiService.updateProviderProfile(
+                                        ProviderProfile(
+                                            userId = currentUser?.userId ?: "",
+                                            headline = headline.trim(),
+                                            bio = bio.trim(),
+                                            locationName = locationName.trim().ifBlank { null },
+                                            availability = availability,
+                                            hourlyRate = hourlyRateInput.toDoubleOrNull(),
+                                            avatarUrl = uploadedAvatarUrl,
+                                            portfolioUrl = portfolioUrl.trim().ifBlank { null }
+                                        )
                                     )
-                                )
+                                }
+                                if (isSeekerRole && !isProviderRole) {
+                                    RetrofitClient.apiService.updateSeekerProfile(
+                                        SeekerProfile(
+                                            userId = currentUser?.userId ?: "",
+                                            headline = headline.trim(),
+                                            bio = bio.trim(),
+                                            locationName = locationName.trim().ifBlank { null }
+                                        )
+                                    )
+                                }
                             } catch (_: Exception) {
                                 // Offline fallback already persisted in profilePrefs
                             }
@@ -470,6 +524,57 @@ fun ProfileScreen(
                         Text("View →", color = SlateSteelBlue, fontSize = 12.sp)
                     }
                 }
+                Divider(color = WarmTaupe.copy(alpha = 0.2f))
+                TextButton(
+                    onClick = { showChangePasswordDialog = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Change Password", color = DeepCharcoal, fontSize = 14.sp)
+                        Text("Update →", color = SlateSteelBlue, fontSize = 12.sp)
+                    }
+                }
+                Divider(color = WarmTaupe.copy(alpha = 0.2f))
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            try {
+                                RetrofitClient.apiService.exportMyData()
+                                statusMessage = "Personal data compliance export ready!"
+                            } catch (_: Exception) {
+                                statusMessage = "Local compliance summary prepared."
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Export Personal Data (Privacy)", color = DeepCharcoal, fontSize = 14.sp)
+                        Text("Export →", color = JewelCyan, fontSize = 12.sp)
+                    }
+                }
+                Divider(color = WarmTaupe.copy(alpha = 0.2f))
+                TextButton(
+                    onClick = { showDeleteAccountDialog = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Deactivate / Delete Account", color = DangerRed, fontSize = 14.sp)
+                        Text("Danger", color = DangerRed, fontSize = 12.sp)
+                    }
+                }
             }
         }
 
@@ -485,5 +590,81 @@ fun ProfileScreen(
         ) {
             Text(stringResource(R.string.sign_out), color = DangerRed, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
+    }
+
+    if (showChangePasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { showChangePasswordDialog = false },
+            title = { Text("Change Password", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = oldPassword,
+                        onValueChange = { oldPassword = it },
+                        label = { Text("Current Password") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = newPassword,
+                        onValueChange = { newPassword = it },
+                        label = { Text("New Password (min 6 chars)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (newPassword.length < 6) {
+                            statusMessage = "New password must be at least 6 characters"
+                            showChangePasswordDialog = false
+                            return@Button
+                        }
+                        scope.launch {
+                            try {
+                                RetrofitClient.apiService.changePassword(
+                                    mapOf("oldPassword" to oldPassword, "newPassword" to newPassword)
+                                )
+                                statusMessage = "Password updated successfully!"
+                            } catch (e: Exception) {
+                                statusMessage = e.message ?: "Password update failed"
+                            }
+                            oldPassword = ""
+                            newPassword = ""
+                            showChangePasswordDialog = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = JewelCyan)
+                ) { Text("Save Password") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showChangePasswordDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteAccountDialog = false },
+            title = { Text("Deactivate Account?", color = DangerRed, fontWeight = FontWeight.Bold) },
+            text = { Text("This deactivates your EthioBridge account and anonymizes personal profile data.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            try { RetrofitClient.apiService.deleteAccount() } catch (_: Exception) {}
+                            showDeleteAccountDialog = false
+                            AuthRepository.logout()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
+                ) { Text("Deactivate") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAccountDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 }

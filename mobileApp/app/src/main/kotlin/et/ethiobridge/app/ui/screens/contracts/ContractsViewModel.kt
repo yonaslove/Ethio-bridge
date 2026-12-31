@@ -153,11 +153,18 @@ class ContractsViewModel : ViewModel() {
         }
     }
 
-    fun disputeContract(contractId: String) {
+    fun disputeContract(contractId: String, reason: String = "Incomplete Deliverable", details: String = "", evidenceFileUrls: String? = null) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isActionInProgress = true)
             try {
-                api.disputeContract(contractId)
+                api.disputeContract(
+                    contractId,
+                    et.ethiobridge.app.data.model.DisputeRequest(
+                        reason = reason,
+                        details = details,
+                        evidenceFileUrls = evidenceFileUrls?.ifBlank { null }
+                    )
+                )
             } catch (_: Exception) {
                 // Optimistic update
             }
@@ -167,7 +174,21 @@ class ContractsViewModel : ViewModel() {
             _uiState.value = _uiState.value.copy(
                 contracts = updated,
                 isActionInProgress = false,
-                actionMessage = "Contract placed under dispute. Support mediation opened."
+                actionMessage = "Dispute submitted ($reason). Platform mediation opened."
+            )
+        }
+    }
+
+    fun refundMilestone(contractId: String, milestoneId: String) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isActionInProgress = true)
+            try {
+                api.refundMilestone(contractId, milestoneId)
+            } catch (_: Exception) {}
+            updateMilestoneStatus(milestoneId, "REFUNDED")
+            _uiState.value = _uiState.value.copy(
+                isActionInProgress = false,
+                actionMessage = "Milestone escrow refunded to seeker!"
             )
         }
     }

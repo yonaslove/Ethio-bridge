@@ -38,8 +38,11 @@ fun WalletScreen(
     var payoutMethod by remember { mutableStateOf("TELEBIRR") }
     var payoutAccount by remember { mutableStateOf("+251 911 223344") }
     var payoutName by remember { mutableStateOf("") }
+    var bankName by remember { mutableStateOf("") }
     var withdrawAmount by remember { mutableStateOf("") }
     var statusMsg by remember { mutableStateOf<String?>(null) }
+    var paymentHistory by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var escrowPayouts by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
 
     LaunchedEffect(Unit) {
         try { wallet = RetrofitClient.apiService.getWalletSummary() } catch (_: Exception) {}
@@ -49,8 +52,11 @@ fun WalletScreen(
                 payoutMethod = ps.payoutMethod
                 payoutAccount = ps.payoutAccount
                 payoutName = ps.payoutAccountName
+                bankName = ps.bankName
             }
         } catch (_: Exception) {}
+        try { paymentHistory = RetrofitClient.apiService.getMyPayments() } catch (_: Exception) {}
+        try { escrowPayouts = RetrofitClient.apiService.getMyPayouts() } catch (_: Exception) {}
     }
 
     Scaffold(
@@ -160,12 +166,19 @@ fun WalletScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = bankName,
+                        onValueChange = { bankName = it },
+                        label = { Text("Bank Name (optional for CBE/Awash)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     OutlinedButton(
                         onClick = {
                             scope.launch {
                                 try {
                                     RetrofitClient.apiService.updatePayoutSettings(
-                                        PayoutSettings(payoutMethod, payoutAccount, payoutName)
+                                        PayoutSettings(payoutMethod, payoutAccount, payoutName, bankName)
                                     )
                                 } catch (_: Exception) {}
                                 statusMsg = "Payout settings saved ($payoutMethod)"
@@ -221,6 +234,38 @@ fun WalletScreen(
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen)
                         ) { Text("Go Pro (299 ETB)", color = SurfaceWhite, fontSize = 12.sp) }
+                    }
+                }
+            }
+
+            // Recent Escrow Payouts & Chapa Payment History
+            Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = SurfaceWhite)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Recent Payments & Escrow Payouts", fontWeight = FontWeight.Bold, color = DeepCharcoal)
+                    if (paymentHistory.isEmpty() && escrowPayouts.isEmpty()) {
+                        Text(
+                            "No completed Chapa or escrow payout transactions yet.",
+                            fontSize = 12.sp,
+                            color = SlateSteelBlue
+                        )
+                    } else {
+                        escrowPayouts.take(5).forEach { payout ->
+                            val title = payout["title"]?.toString() ?: payout["milestoneTitle"]?.toString() ?: "Escrow Release"
+                            val net = payout["netAmount"]?.toString() ?: payout["amount"]?.toString() ?: "—"
+                            Text("✓ $title • Net ETB $net", fontSize = 12.sp, color = SuccessGreen, fontWeight = FontWeight.Medium)
+                        }
+                        paymentHistory.take(5).forEach { tx ->
+                            val ref = tx["txRef"]?.toString() ?: tx["reference"]?.toString() ?: "Payment"
+                            val amt = tx["amount"]?.toString() ?: "—"
+                            val st = tx["status"]?.toString() ?: "PENDING"
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("$ref ($st)", fontSize = 12.sp, color = DeepCharcoal, modifier = Modifier.weight(1f))
+                                Text("ETB $amt", fontSize = 12.sp, color = JewelCyan, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     }
                 }
             }

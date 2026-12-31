@@ -28,8 +28,17 @@ interface ApiService {
     @POST("auth/forgot-password")
     suspend fun forgotPassword(@Body body: Map<String, String>): Map<String, String>
 
+    @DELETE("auth/account")
+    suspend fun deleteAccount(): Map<String, String>
+
     @GET("me")
     suspend fun getMe(): User
+
+    @PUT("me/password")
+    suspend fun changePassword(@Body body: Map<String, String>): Map<String, String>
+
+    @GET("me/export")
+    suspend fun exportMyData(): Map<String, Any>
 
     // Listings
     @GET("listings")
@@ -174,6 +183,15 @@ interface ApiService {
 
     @POST("monetization/pro/subscribe")
     suspend fun subscribePro(@Body body: Map<String, @JvmSuppressWildcards Any>): Map<String, Any>
+
+    @POST("monetization/listings/{id}/feature")
+    suspend fun featureListing(
+        @Path("id") listingId: String,
+        @Body body: Map<String, String> = mapOf("paymentMethod" to "TELEBIRR")
+    ): Map<String, Any>
+
+    @GET("payments/escrow/ledger/{contractId}")
+    suspend fun getEscrowLedger(@Path("contractId") contractId: String): List<Map<String, Any>>
 
     // Saved Searches & Service Bookings
     @GET("saved-searches")
@@ -433,6 +451,15 @@ interface ApiService {
 
     @GET("admin/verifications")
     suspend fun getAdminVerifications(): List<AdminVerificationItem>
+
+    @POST("admin/verifications/{id}/ai-analyze")
+    suspend fun analyzeAdminVerification(@Path("id") verificationId: String): AdminVerificationItem
+
+    @POST("admin/skills")
+    suspend fun createAdminSkill(@Body body: Map<String, String>): ReferenceItem
+
+    @DELETE("admin/skills/{id}")
+    suspend fun deprecateAdminSkill(@Path("id") skillId: Int): Unit
 
     @PUT("admin/verifications/{id}")
     suspend fun updateAdminVerification(

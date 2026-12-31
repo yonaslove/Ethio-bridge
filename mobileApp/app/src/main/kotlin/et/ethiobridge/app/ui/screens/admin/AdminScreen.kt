@@ -40,6 +40,8 @@ fun AdminScreen(
     var arbitrationDispute by remember { mutableStateOf<et.ethiobridge.app.data.model.AdminDisputeItem?>(null) }
     var arbitrationAction by remember { mutableStateOf("RELEASE_PROVIDER") }
     var arbitrationNotes by remember { mutableStateOf("") }
+    var newSkillName by remember { mutableStateOf("") }
+    var newSkillCategory by remember { mutableStateOf("Technology") }
 
     LaunchedEffect(Unit) {
         et.ethiobridge.app.ui.navigation.AppNavDeepLink.adminTab?.let { target ->
@@ -226,6 +228,9 @@ fun AdminScreen(
                             if (safeStatus == "PENDING") {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = { viewModel.analyzeVerificationWithAi(item) }) {
+                                        Text("AI Analyze", color = JewelCyan, fontSize = 12.sp)
+                                    }
                                     Button(
                                         onClick = { viewModel.decideVerification(item, "APPROVED") },
                                         colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen)
@@ -253,7 +258,7 @@ fun AdminScreen(
                         Column(modifier = Modifier.padding(14.dp)) {
                             Text(safeReason, fontWeight = FontWeight.Bold, color = DeepCharcoal)
                             Text("$safeTarget • Status: $safeStatus", fontSize = 12.sp, color = SlateSteelBlue)
-                            if (safeStatus == "OPEN") {
+                            if (safeStatus == "OPEN" || safeStatus == "PENDING") {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(
@@ -263,6 +268,11 @@ fun AdminScreen(
                                     OutlinedButton(onClick = { viewModel.resolveReport(report, "DISMISSED") }) {
                                         Text("Dismiss", fontSize = 12.sp)
                                     }
+                                }
+                            } else {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedButton(onClick = { viewModel.resolveReport(report, "PENDING") }) {
+                                    Text("Reopen Report", fontSize = 11.sp, color = DeepCharcoal)
                                 }
                             }
                         }
@@ -466,6 +476,46 @@ fun AdminScreen(
             }
 
             AdminTab.TAXONOMY -> {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Skill Taxonomy Catalog", fontWeight = FontWeight.Bold, color = DeepCharcoal)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(
+                                    value = newSkillName,
+                                    onValueChange = { newSkillName = it },
+                                    placeholder = { Text("New skill name (e.g. Flutter)", fontSize = 12.sp) },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Button(
+                                    onClick = {
+                                        viewModel.createAdminSkill(newSkillName, newSkillCategory)
+                                        newSkillName = ""
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = JewelCyan),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text("+ Add", color = Color.White, fontSize = 12.sp)
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("Technology", "Trades", "Languages", "Design").forEach { cat ->
+                                    FilterChip(
+                                        selected = newSkillCategory == cat,
+                                        onClick = { newSkillCategory = cat },
+                                        label = { Text(cat, fontSize = 11.sp) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 itemsIndexed(state.skills) { _, skill ->
                     Card(
                         shape = RoundedCornerShape(10.dp),
@@ -473,11 +523,17 @@ fun AdminScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp).fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text((skill.name as String?).orEmpty(), fontWeight = FontWeight.SemiBold, color = DeepCharcoal)
-                            Text(skill.slug ?: "", fontSize = 12.sp, color = SlateSteelBlue)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text((skill.name as String?).orEmpty(), fontWeight = FontWeight.SemiBold, color = DeepCharcoal)
+                                Text(skill.slug ?: "", fontSize = 11.sp, color = SlateSteelBlue)
+                            }
+                            TextButton(onClick = { viewModel.deprecateAdminSkill(skill) }) {
+                                Text("Remove", color = DangerRed, fontSize = 11.sp)
+                            }
                         }
                     }
                 }

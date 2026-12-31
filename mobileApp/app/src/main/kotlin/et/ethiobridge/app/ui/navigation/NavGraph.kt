@@ -32,10 +32,12 @@ import et.ethiobridge.app.ui.screens.contracts.ContractsViewModel
 import et.ethiobridge.app.ui.screens.extras.WorkspaceExtrasScreen
 import et.ethiobridge.app.ui.screens.home.HomeScreen
 import et.ethiobridge.app.ui.screens.home.HomeViewModel
+import et.ethiobridge.app.ui.screens.home.RecommendedListingsScreen
 import et.ethiobridge.app.ui.screens.listings.CreateListingScreen
 import et.ethiobridge.app.ui.screens.listings.CreateListingViewModel
 import et.ethiobridge.app.ui.screens.listings.ListingDetailScreen
 import et.ethiobridge.app.ui.screens.listings.ListingDetailViewModel
+import et.ethiobridge.app.ui.screens.listings.MyListingsScreen
 import et.ethiobridge.app.ui.screens.messages.MessagesScreen
 import et.ethiobridge.app.ui.screens.profile.ProfileScreen
 import et.ethiobridge.app.ui.screens.profile.SkillsManagementScreen
@@ -234,6 +236,24 @@ fun AppNavGraph(
         // 19. AI Benchmark Audit
         composable(Screen.Evaluation.route) {
             EvaluationScreen(onBackClick = { navController.popBackStack() })
+        }
+
+        // 20. My Listings (Seeker / Dual)
+        composable(Screen.MyListings.route) {
+            MyListingsScreen(
+                onBackClick = { navController.popBackStack() },
+                onCreateClick = { navController.navigate(Screen.CreateListing.route) },
+                onListingClick = { id -> navController.navigate(Screen.ListingDetail.createRoute(id)) },
+                onCandidatesClick = { id, title -> navController.navigate(Screen.Candidates.createRoute(id, title)) }
+            )
+        }
+
+        // 21. AI Recommended Listings (Provider / Dual)
+        composable(Screen.RecommendedListings.route) {
+            RecommendedListingsScreen(
+                onBackClick = { navController.popBackStack() },
+                onListingClick = { id -> navController.navigate(Screen.ListingDetail.createRoute(id)) }
+            )
         }
     }
 }

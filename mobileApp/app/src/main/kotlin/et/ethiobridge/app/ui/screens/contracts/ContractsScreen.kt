@@ -26,7 +26,12 @@ fun ContractsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     var selectedMilestoneForFund by remember { mutableStateOf<Milestone?>(null) }
+    var selectedMilestoneForRevision by remember { mutableStateOf<Milestone?>(null) }
+    var revisionReason by remember { mutableStateOf("") }
     var selectedContractForDispute by remember { mutableStateOf<Contract?>(null) }
+    var disputeReason by remember { mutableStateOf("Incomplete Deliverable") }
+    var disputeDetails by remember { mutableStateOf("") }
+    var disputeEvidenceUrl by remember { mutableStateOf("") }
     var selectedContractForReview by remember { mutableStateOf<Contract?>(null) }
     var reviewRating by remember { mutableStateOf(5) }
     var reviewComment by remember { mutableStateOf("") }
@@ -88,8 +93,18 @@ fun ContractsScreen(
                         contract = contract,
                         onFundClick = { milestone -> selectedMilestoneForFund = milestone },
                         onDeliverClick = { milestone -> viewModel.deliverMilestone(milestone.id) },
+                        onRevisionClick = { milestone ->
+                            revisionReason = ""
+                            selectedMilestoneForRevision = milestone
+                        },
+                        onRefundClick = { milestone -> viewModel.refundMilestone(contract.id, milestone.id) },
                         onReleaseClick = { milestone -> viewModel.releaseMilestone(milestone.id) },
-                        onDisputeClick = { selectedContractForDispute = contract },
+                        onDisputeClick = {
+                            disputeReason = "Incomplete Deliverable"
+                            disputeDetails = ""
+                            disputeEvidenceUrl = ""
+                            selectedContractForDispute = contract
+                        },
                         onReviewClick = { selectedContractForReview = contract }
                     )
                 }
@@ -134,27 +149,87 @@ fun ContractsScreen(
         )
     }
 
+    // Revision Modal
+    if (selectedMilestoneForRevision != null) {
+        val ms = selectedMilestoneForRevision!!
+        AlertDialog(
+            onDismissRequest = { selectedMilestoneForRevision = null },
+            title = { Text("Request Milestone Revision", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Milestone: ${ms.title}", fontSize = 13.sp, color = DeepCharcoal)
+                    OutlinedTextField(
+                        value = revisionReason,
+                        onValueChange = { revisionReason = it },
+                        label = { Text("What needs to be revised?") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.requestRevision(ms.id, revisionReason.ifBlank { "Additional changes requested" })
+                        selectedMilestoneForRevision = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = WarningAmber)
+                ) { Text("Send Revision Request", color = SurfaceWhite) }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedMilestoneForRevision = null }) { Text("Cancel") }
+            }
+        )
+    }
+
     // Dispute Modal
     if (selectedContractForDispute != null) {
         val c = selectedContractForDispute!!
         AlertDialog(
             onDismissRequest = { selectedContractForDispute = null },
-            title = { Text("Open Contract Dispute", color = DangerRed) },
+            title = { Text("Open Escrow Dispute", color = DangerRed, fontWeight = FontWeight.Bold) },
             text = {
-                Text(
-                    "Are you sure you want to pause escrow and request platform mediation for \"${c.listingTitle}\"? Our support team will review submissions within 24 hours.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Contract: ${c.listingTitle}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = DeepCharcoal)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Incomplete Deliverable", "Quality Divergence", "Missed Deadline").forEach { reason ->
+                            FilterChip(
+                                selected = disputeReason == reason,
+                                onClick = { disputeReason = reason },
+                                label = { Text(reason.substringBefore(" "), fontSize = 10.sp) }
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = disputeDetails,
+                        onValueChange = { disputeDetails = it },
+                        label = { Text("Claim Details *") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = disputeEvidenceUrl,
+                        onValueChange = { disputeEvidenceUrl = it },
+                        label = { Text("Supporting Evidence URL (optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.disputeContract(c.id)
+                        viewModel.disputeContract(
+                            c.id,
+                            reason = disputeReason,
+                            details = disputeDetails.trim(),
+                            evidenceFileUrls = disputeEvidenceUrl.trim().ifBlank { null }
+                        )
                         selectedContractForDispute = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
                 ) {
-                    Text("Confirm Dispute", color = SurfaceWhite)
+                    Text("Submit Dispute", color = SurfaceWhite)
                 }
             },
             dismissButton = {
@@ -212,6 +287,8 @@ private fun ContractCard(
     contract: Contract,
     onFundClick: (Milestone) -> Unit,
     onDeliverClick: (Milestone) -> Unit,
+    onRevisionClick: (Milestone) -> Unit,
+    onRefundClick: (Milestone) -> Unit,
     onReleaseClick: (Milestone) -> Unit,
     onDisputeClick: () -> Unit,
     onReviewClick: () -> Unit
@@ -284,6 +361,8 @@ private fun ContractCard(
                         milestone = ms,
                         onFundClick = { onFundClick(ms) },
                         onDeliverClick = { onDeliverClick(ms) },
+                        onRevisionClick = { onRevisionClick(ms) },
+                        onRefundClick = { onRefundClick(ms) },
                         onReleaseClick = { onReleaseClick(ms) }
                     )
                     Spacer(modifier = Modifier.height(6.dp))
@@ -315,6 +394,8 @@ private fun MilestoneRow(
     milestone: Milestone,
     onFundClick: () -> Unit,
     onDeliverClick: () -> Unit,
+    onRevisionClick: () -> Unit,
+    onRefundClick: () -> Unit,
     onReleaseClick: () -> Unit
 ) {
     val statusBg = when (milestone.status) {
@@ -371,27 +452,48 @@ private fun MilestoneRow(
                     }
                 }
                 "FUNDED" -> {
-                    Button(
-                        onClick = onDeliverClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = WarningAmber),
-                        shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text("Submit Work", fontSize = 11.sp, color = SurfaceWhite)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Button(
+                            onClick = onDeliverClick,
+                            colors = ButtonDefaults.buttonColors(containerColor = WarningAmber),
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text("Submit Work", fontSize = 10.sp, color = SurfaceWhite)
+                        }
+                        OutlinedButton(
+                            onClick = onRefundClick,
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text("Refund", fontSize = 10.sp, color = DangerRed)
+                        }
                     }
                 }
                 "DELIVERED" -> {
-                    Button(
-                        onClick = onReleaseClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
-                        shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text("Release Escrow", fontSize = 11.sp, color = SurfaceWhite)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        OutlinedButton(
+                            onClick = onRevisionClick,
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text("Revision", fontSize = 10.sp, color = WarningAmber)
+                        }
+                        Button(
+                            onClick = onReleaseClick,
+                            colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text("Release", fontSize = 10.sp, color = SurfaceWhite)
+                        }
                     }
                 }
                 "RELEASED" -> {
                     Text("Paid ✓", color = SuccessGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+                "REFUNDED" -> {
+                    Text("Refunded", color = DangerRed, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
         }

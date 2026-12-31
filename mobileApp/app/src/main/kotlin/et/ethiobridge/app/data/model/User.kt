@@ -313,11 +313,27 @@ data class ProviderProfile(
     @SerializedName("userId") val userId: String = "",
     @SerializedName("headline") val headline: String = "",
     @SerializedName("bio") val bio: String = "",
+    @SerializedName("yearsExperience") val yearsExperience: Int? = null,
+    @SerializedName("locationName") val locationName: String? = null,
+    @SerializedName("availability") val availability: String? = null,
+    @SerializedName("hourlyRate") val hourlyRate: Double? = null,
     @SerializedName("avatarUrl") val avatarUrl: String? = null,
     @SerializedName("portfolioUrl") val portfolioUrl: String? = null,
     @SerializedName("education") val education: String? = null,
     @SerializedName("languages") val languages: String? = null,
+    @SerializedName("isPro") val isPro: Boolean = false,
     @SerializedName("skills") val skills: List<ProfileSkill> = emptyList()
+)
+
+data class SeekerProfile(
+    @SerializedName("id") val id: String? = null,
+    @SerializedName("userId") val userId: String = "",
+    @SerializedName("fullName") val fullName: String? = null,
+    @SerializedName("email") val email: String? = null,
+    @SerializedName("headline") val headline: String = "",
+    @SerializedName("bio") val bio: String = "",
+    @SerializedName("locationName") val locationName: String? = null,
+    @SerializedName("isVerified") val isVerified: Boolean = false
 )
 
 data class FileUploadResponse(

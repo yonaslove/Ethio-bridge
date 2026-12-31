@@ -74,7 +74,8 @@ class MainActivity : ComponentActivity() {
                     Screen.CreateListing.route, Screen.Admin.route,
                     Screen.Wallet.route, Screen.SavedAndBookings.route,
                     Screen.Assessments.route, Screen.WorkspaceExtras.route,
-                    Screen.Providers.route, Screen.Evaluation.route
+                    Screen.Providers.route, Screen.Evaluation.route,
+                    Screen.MyListings.route, Screen.RecommendedListings.route
                 )
                 val isOnProtectedRoute = protectedRoutes.any { currentRoute?.startsWith(it.substringBefore("{")) == true }
                 LaunchedEffect(currentUser, isOnProtectedRoute) {
@@ -348,6 +349,12 @@ class MainActivity : ComponentActivity() {
                                             DrawerNavItem(
                                                 icon = Icons.Default.Work,
                                                 label = "My Listings",
+                                                selected = currentRoute == Screen.MyListings.route,
+                                                onClick = { navigateFromDrawer(Screen.MyListings.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.AddCircleOutline,
+                                                label = "Post Opportunity",
                                                 selected = currentRoute == Screen.CreateListing.route,
                                                 onClick = { navigateFromDrawer(Screen.CreateListing.route) }
                                             )
@@ -390,6 +397,12 @@ class MainActivity : ComponentActivity() {
                                                 label = "Find Opportunities",
                                                 selected = currentRoute == Screen.Browse.route,
                                                 onClick = { navigateFromDrawer(Screen.Browse.route) }
+                                            )
+                                            DrawerNavItem(
+                                                icon = Icons.Default.AutoAwesome,
+                                                label = "AI Recommended Jobs",
+                                                selected = currentRoute == Screen.RecommendedListings.route,
+                                                onClick = { navigateFromDrawer(Screen.RecommendedListings.route) }
                                             )
                                             DrawerNavItem(
                                                 icon = Icons.Default.Assignment,
